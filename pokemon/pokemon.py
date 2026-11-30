@@ -333,7 +333,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.32";__author__="SickProdigy"
+    __version__="1.4.33";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -431,14 +431,28 @@ class Pokemon(commands.Cog):
                     embed,files=await self.rendered_expired_encounter(raw);await message.edit(content=None,embed=embed,attachments=files,view=None)
                 return True
             if state=="expired":
-                species=SPECIES.get(int(raw.get("species_id",0)));name=(("Shiny " if raw.get("shiny") else "")+species.name) if species else "Pokemon"
-                await message.edit(content=f"The wild {name} escaped.",view=None);return True
+                await message.edit(content=None,embed=self.closed_encounter_embed(raw),attachments=[],view=None);return True
             if raw.get("battle"):
                 battle=Battle.from_raw(raw["battle"]);embed,files=await self.rendered_battle(battle)
                 await message.edit(content=None,embed=embed,attachments=files,view=None);return True
         except discord.NotFound:return True
         except (discord.Forbidden,discord.HTTPException,OSError,asyncio.TimeoutError,KeyError,TypeError,ValueError):return False
         return True
+    @staticmethod
+    def closed_encounter_embed(raw,staff=False):
+        """A terminal card must never retain the previous battle's art or controls."""
+        battle=raw.get("battle") or {}
+        if raw.get("kind")=="gym" or battle.get("battle_kind")=="gym":
+            title="Gym challenge ended" if staff else "Gym challenge timed out"
+            description="This Gym challenge was ended by server staff." if staff else "The battle ended because the trainer did not finish in time."
+        else:
+            species=SPECIES.get(int(raw.get("species_id") or battle.get("wild_species_id",0)))
+            shiny=raw.get("shiny",battle.get("wild_shiny",False))
+            name=(("Shiny " if shiny else "")+species.name) if species else "Pokemon"
+            title=f"The wild {name} ran away!"
+            description="This encounter was ended by server staff." if staff else "The battle ended because the trainer did not finish in time."
+        return discord.Embed(title=title,description=description,color=discord.Color.light_grey())
+
     async def mark_encounter_message_synced(self,eid):
         async with self.lock("encounters"):
             encounters=await self.config.encounters();raw=encounters.get(str(eid))
@@ -1495,13 +1509,13 @@ class Pokemon(commands.Cog):
             try:await source_message.delete()
             except (discord.Forbidden,discord.NotFound,discord.HTTPException):pass
 
-    async def collection_party_choice(self,interaction,identity):
+    async def collection_party_choice(self,interaction,identity,page=1,sort="name_asc"):
         conf=await self.config.user(interaction.user).all();owned={raw["instance_id"]:raw for raw in conf.get("collection",[])};raw=owned.get(identity)
         if not raw:await interaction.response.send_message("That Pokemon is no longer in your collection.",ephemeral=True);return
         name=raw.get("nickname") or SPECIES[raw["species_id"]].name
-        await interaction.response.send_message(f"Manage **{name} · Lv.{raw['level']}**. Choose a party position or release it.",view=PartyPlacementView(self,interaction.user.id,identity,list(conf.get("party",[])),owned,getattr(interaction,"message",None)),ephemeral=True)
+        await interaction.response.send_message(f"Manage **{name} · Lv.{raw['level']}**. Choose a party position or release it.",view=PartyPlacementView(self,interaction.user.id,identity,list(conf.get("party",[])),owned,getattr(interaction,"message",None),page,sort),ephemeral=True)
 
-    async def place_collection_pokemon(self,interaction,identity,target=None,source_message=None):
+    async def place_collection_pokemon(self,interaction,identity,target=None,source_message=None,page=1,sort="name_asc"):
         async with self.lock(("user",interaction.user.id)):
             conf=await self.config.user(interaction.user).all();owned={raw["instance_id"]:raw for raw in conf.get("collection",[])}
             if identity not in owned:await interaction.response.edit_message(content="That Pokemon is no longer in your collection.",view=None);return
@@ -1514,18 +1528,20 @@ class Pokemon(commands.Cog):
                 party.append(identity);message=f"Added **{name}** to party slot {len(party)}."
             elif target in party:
                 slot=party.index(target)
-                if source is None:party[slot]=identity;message=f"Placed **{name}** in party slot {slot+1}."
+                displaced=owned[target].get("nickname") or SPECIES[owned[target]["species_id"]].name
+                if source is None:party[slot]=identity;message=f"Placed **{name}** in party slot {slot+1}; **{displaced}** returned to the collection."
                 else:
-                    displaced=owned[target].get("nickname") or SPECIES[owned[target]["species_id"]].name
                     party[source],party[slot]=party[slot],party[source];message=f"Moved **{name}** to party slot {slot+1}; **{displaced}** moved to slot {source+1}."
             else:await interaction.response.edit_message(content="That party slot is no longer available.",view=None);return
             conf["party"]=party;await self.config.user(interaction.user).set(conf)
         if source_message is not None:
             await interaction.response.defer()
-            try:await source_message.delete()
-            except (discord.Forbidden,discord.NotFound,discord.HTTPException):pass
-            try:await interaction.delete_original_response()
-            except (discord.Forbidden,discord.NotFound,discord.HTTPException):pass
+            try:
+                embed,files,page,pages,items=await self.rendered_collection(interaction.user,page,sort=sort)
+                await source_message.edit(content=message,embed=embed,attachments=files,view=CollectionBrowserView(self,interaction.user.id,page,pages,items,sort))
+            except (discord.Forbidden,discord.NotFound,discord.HTTPException,OSError,asyncio.TimeoutError):
+                message+=" Reopen `pokemon collection` to see your updated party."
+            await interaction.edit_original_response(content=message,view=None)
             return
         await interaction.response.edit_message(content=message,view=None)
 
@@ -2249,7 +2265,7 @@ class Pokemon(commands.Cog):
     async def pokemon_set(self,ctx):
         """Configure Pokemon without cluttering player commands.
 
-        Server administrators control channels and slower local pacing. Bot-owner-only subcommands control global fairness and availability.
+        Server administrators control channels, enable/disable, and slower local pacing. Bot-owner-only subcommands control global fairness and availability.
         """
         await ctx.send_help()
     @pokemon_set.command(name="channel")
@@ -2787,16 +2803,37 @@ class Pokemon(commands.Cog):
             if channel:
                 try:
                     message=await channel.fetch_message(int(raw["message_id"]))
-                    if raw.get("kind")=="gym":await message.edit(content="This Gym challenge was ended by server staff.",view=None)
-                    else:
-                        species=SPECIES.get(int(raw.get("species_id",0)));name=species.name if species else "Pokemon"
-                        await message.edit(content=f"The wild {name} escaped.",view=None)
+                    await message.edit(content=None,embed=self.closed_encounter_embed(raw,staff=True),attachments=[],view=None)
                 except (discord.Forbidden,discord.NotFound,discord.HTTPException,KeyError,TypeError,ValueError):pass
         await ctx.send("Active encounter cleared." if raw else "There is no active encounter to clear here.")
+    @pokemon_set.command(name="enable")
+    async def enable(self,ctx):
+        """Enable wild encounters using this server's saved channels.
+
+        Configure a channel first with `[p]pokeset channel #channel`.
+        Use `[p]pokeset disable` to pause encounters without losing settings.
+        """
+        section=self.config.guild(ctx.guild)
+        if not await section.channels():
+            await ctx.send("Choose a spawn channel first with `"+ctx.clean_prefix+"pokeset channel #channel`.");return
+        if await section.enabled():
+            await ctx.send("Wild encounters are already enabled in this server.");return
+        if await section.spawn_mode()=="timed":
+            now=datetime.now(timezone.utc)
+            try:due=datetime.fromisoformat(await section.next_spawn_at() or "")
+            except (TypeError,ValueError):due=None
+            if due is None or due.tzinfo is None or due<=now:
+                conf=await section.all();policy=await self.config.all()
+                await section.next_spawn_at.set(jittered_spawn_due(now,effective_timer_minutes(conf,policy)).isoformat())
+        await section.enabled.set(True)
+        await ctx.send("Wild encounters enabled in this server's configured channels.")
+
     @pokemon_set.command(name="disable")
     async def disable(self,ctx):
-        """Disable wild encounters in this server."""
-        await self.config.guild(ctx.guild).enabled.set(False);await ctx.send("Wild encounters disabled.")
+        """Pause wild encounters; use `[p]pokeset enable` to resume saved channels."""
+        section=self.config.guild(ctx.guild);was_enabled=await section.enabled()
+        await section.enabled.set(False)
+        await ctx.send("Wild encounters disabled. Use `"+ctx.clean_prefix+"pokeset enable` to resume." if was_enabled else "Wild encounters are already disabled. Use `"+ctx.clean_prefix+"pokeset enable` to resume.")
     async def reset_player_data(self,user_id):
         await self.recover_trades();removed=[];cancelled=[]
         async with self.lock("trades"),self.lock(("user",user_id)),self.lock("encounters"):

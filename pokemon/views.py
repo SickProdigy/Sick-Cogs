@@ -277,7 +277,7 @@ class CollectionPokemonSelect(discord.ui.Select):
         super().__init__(placeholder="Select a Pokemon to manage…",options=options,row=0)
         self.cog=cog;self.user_id=user_id
     async def callback(self,interaction):
-        await self.cog.collection_party_choice(interaction,self.values[0])
+        await self.cog.collection_party_choice(interaction,self.values[0],page=self.view.page,sort=self.view.sort)
 
 class CollectionSortSelect(discord.ui.Select):
     OPTIONS=(("A–Z","name_asc"),("Z–A","name_desc"),("Highest level","level_desc"),("Lowest level","level_asc"))
@@ -305,25 +305,29 @@ class CollectionBrowserView(discord.ui.View):
     async def previous(self,interaction,button):await self.refresh(interaction,self.page-1)
     @discord.ui.button(label="Next",style=discord.ButtonStyle.secondary,row=2)
     async def next(self,interaction,button):await self.refresh(interaction,self.page+1)
+    @discord.ui.button(label="Done",style=discord.ButtonStyle.secondary,row=2)
+    async def done(self,interaction,button):
+        await interaction.response.edit_message(content="Collection closed.",embed=None,attachments=[],view=None)
+        self.stop()
 
 class PartyPlacementButton(discord.ui.Button):
-    def __init__(self,cog,user_id,identity,target,label,row,source_message=None):
+    def __init__(self,cog,user_id,identity,target,label,row,source_message=None,page=1,sort="name_asc"):
         super().__init__(label=label,style=discord.ButtonStyle.success if target is None else discord.ButtonStyle.primary,row=row)
-        self.cog=cog;self.user_id=user_id;self.identity=identity;self.target=target;self.source_message=source_message
+        self.cog=cog;self.user_id=user_id;self.identity=identity;self.target=target;self.source_message=source_message;self.page=page;self.sort=sort
     async def callback(self,interaction):
-        await self.cog.place_collection_pokemon(interaction,self.identity,self.target,self.source_message)
+        await self.cog.place_collection_pokemon(interaction,self.identity,self.target,self.source_message,page=self.page,sort=self.sort)
 
 class PartyPlacementView(discord.ui.View):
-    def __init__(self,cog,user_id,identity,party,owned,source_message=None):
+    def __init__(self,cog,user_id,identity,party,owned,source_message=None,page=1,sort="name_asc"):
         super().__init__(timeout=120);self.user_id=user_id
         moving=identity in party
-        if not moving and len(party)<6:self.add_item(PartyPlacementButton(cog,user_id,identity,None,"Add to open slot",0,source_message))
+        if not moving and len(party)<6:self.add_item(PartyPlacementButton(cog,user_id,identity,None,"Add to open slot",0,source_message,page,sort))
         for index,target in enumerate(party):
             raw=owned.get(target);name=(raw.get("nickname") or SPECIES[raw["species_id"]].name) if raw else "Empty";level=f" · Lv.{raw['level']}" if raw else ""
             if target==identity:continue
             action="Move to" if moving else "Replace"
             label=f"{action} {index+1}: {name}{level}"
-            self.add_item(PartyPlacementButton(cog,user_id,identity,target,label[:80],1+index//3,source_message))
+            self.add_item(PartyPlacementButton(cog,user_id,identity,target,label[:80],1+index//3,source_message,page,sort))
         release=discord.ui.Button(label="Remove from party to release" if moving else "Release Pokemon",emoji="🕊️",style=discord.ButtonStyle.danger,row=4,disabled=moving)
         release.callback=self.release
         self.add_item(release)
