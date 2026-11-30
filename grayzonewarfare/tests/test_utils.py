@@ -214,9 +214,25 @@ class CogTests(unittest.IsolatedAsyncioTestCase):
         result=await cog.enrich_guide(page())
         self.assertEqual(result["walkthrough"],[]);self.assertEqual(len(cog.session.calls),1)
 
-    def test_all_five_location_images_are_displayed(self):
-        result=attach_guide(page(),{"images":[{"url":f"https://images.example/{i}.png"} for i in range(5)]})
-        self.assertEqual(len(GrayZoneWarfare.quest_embeds(result)),5)
+    def test_guide_images_use_up_to_ten_embeds_in_source_order(self):
+        for count in (0,1,5,10,11):
+            with self.subTest(count=count):
+                result=attach_guide(page(),{"images":[{"url":f"https://images.example/{i}.png","caption":f"Location {i}"} for i in range(count)]})
+                embeds=GrayZoneWarfare.quest_embeds(result)
+                self.assertEqual(len(embeds),max(1,min(count,10)))
+                self.assertEqual([embed.image.url for embed in embeds if embed.image.url],
+                                 [f"https://images.example/{i}.png" for i in range(min(count,10))])
+                self.assertEqual(embeds[0].title,result["title"])
+                if count>1:self.assertEqual(embeds[1].title,"Location 1")
+
+    def test_ten_images_keep_combined_embed_text_within_discord_limit(self):
+        result=attach_guide(page("Q"*256,vendor="V"*1024,location="L"*1024,objectives="O"*1024),
+                            {"steps":["S"*1024],"images":[{"url":f"https://images.example/{i}.jpg","caption":"C"*256} for i in range(10)]})
+        embeds=GrayZoneWarfare.quest_embeds(result)
+        self.assertEqual(len(embeds),10)
+        self.assertLessEqual(sum(len(embed) for embed in embeds),6000)
+        self.assertEqual(embeds[0].fields[-1].value,"S"*1024)
+        self.assertEqual(embeds[-1].image.url,"https://images.example/9.jpg")
 
     async def test_search_reports_http_and_shape_failures(self):
         with self.assertRaises(WikiUnavailable):await self.make_cog([FakeResponse(503,{})]).search_quests("First Recon")
