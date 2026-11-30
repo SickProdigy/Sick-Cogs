@@ -650,13 +650,18 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Tentacool",message);self.assertIn("Charmander",message);self.assertNotIn("catch-22",message)
         moving=PartyPlacementView(cog,42,"catch-22",section.value["party"],{"catch-22":tentacool.raw(),"377af4fb":charmander.raw()})
         self.assertEqual([item.label for item in moving.children],["Move to 2: Charmander · Lv.1","Remove from party to release"]);self.assertTrue(moving.children[-1].disabled)
-        source_message=SimpleNamespace(delete=AsyncMock());choice_response=SimpleNamespace(send_message=AsyncMock());choice=SimpleNamespace(user=SimpleNamespace(id=42),message=source_message,response=choice_response)
+        source_message=SimpleNamespace(edit=AsyncMock());choice_response=SimpleNamespace(send_message=AsyncMock());choice=SimpleNamespace(user=SimpleNamespace(id=42),message=source_message,response=choice_response)
         await cog.collection_party_choice(choice,"catch-22")
         self.assertEqual(choice_response.send_message.await_args.args[0],"Manage **Tentacool · Lv.5**. Choose a party position or release it.")
         self.assertEqual([item.label for item in choice_response.send_message.await_args.kwargs["view"].children],["Move to 2: Charmander · Lv.1","Remove from party to release"])
-        cleanup_response=SimpleNamespace(defer=AsyncMock(),edit_message=AsyncMock());cleanup=SimpleNamespace(user=SimpleNamespace(id=42),response=cleanup_response,delete_original_response=AsyncMock())
-        await cog.place_collection_pokemon(cleanup,"catch-22","377af4fb",source_message)
-        cleanup_response.defer.assert_awaited_once();source_message.delete.assert_awaited_once();cleanup.delete_original_response.assert_awaited_once();cleanup_response.edit_message.assert_not_awaited()
+        cleanup_response=SimpleNamespace(defer=AsyncMock(),edit_message=AsyncMock());cleanup=SimpleNamespace(user=SimpleNamespace(id=42),response=cleanup_response,edit_original_response=AsyncMock())
+        cog.rendered_collection=AsyncMock(return_value=(discord.Embed(title="Updated collection"),[],2,3,[]))
+        await cog.place_collection_pokemon(cleanup,"catch-22","377af4fb",source_message,page=2,sort="level_desc")
+        cleanup_response.defer.assert_awaited_once();source_message.edit.assert_awaited_once();cleanup.edit_original_response.assert_awaited_once();cleanup_response.edit_message.assert_not_awaited()
+        cog.rendered_collection.assert_awaited_once_with(cleanup.user,2,sort="level_desc")
+        refreshed=source_message.edit.await_args.kwargs
+        self.assertEqual((refreshed["view"].page,refreshed["view"].sort),(2,"level_desc"))
+        self.assertIn("Tentacool",refreshed["content"]);self.assertIn("Charmander",refreshed["content"])
 
     async def test_move_choice_replaces_a_move_and_clears_persisted_prompt(self):
         pokemon=OwnedPokemon.create("full",19,23,seed=4)
