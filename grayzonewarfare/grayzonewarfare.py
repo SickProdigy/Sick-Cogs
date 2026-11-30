@@ -11,7 +11,7 @@ from .utils import TTLCache,attach_guide,normalize_text,parse_guide_html,parse_p
 
 
 log=logging.getLogger("red.sick-cogs.GrayZoneWarfare")
-VERSION="1.0.4"
+VERSION="1.0.5"
 WIKI_NAME="Gray Zone Warfare Wiki"
 WIKI_BASE="https://gray-zone-warfare.fandom.com"
 API_NAME="GZW Data API"
@@ -168,11 +168,15 @@ class GrayZoneWarfare(commands.Cog):
 
     @staticmethod
     def quest_embeds(page):
-        quest=parse_page(page);main=GrayZoneWarfare.quest_embed(page);images=quest["guide_images"][:5]
+        quest=parse_page(page);main=GrayZoneWarfare.quest_embed(page);images=quest["guide_images"][:10]
         if images:main.set_image(url=images[0]["url"])
-        embeds=[main]
+        if len(main)>6000:
+            main.description=(main.description or "")[:max(0,len(main.description or "")-(len(main)-6000))]
+        embeds=[main];remaining=max(0,6000-len(main))
         for number,item in enumerate(images[1:],start=2):
-            image=discord.Embed(title=(item.get("caption") or f"Guide image {number}")[:256],url=quest["url"] or None,colour=main.colour)
+            caption=(item.get("caption") or f"Guide image {number}")[:min(256,remaining)]
+            image=discord.Embed(title=caption or None,url=quest["url"] or None,colour=main.colour)
+            remaining-=len(image)
             image.set_image(url=item["url"]);embeds.append(image)
         return embeds
 
