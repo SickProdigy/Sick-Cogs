@@ -11,7 +11,7 @@ from .utils import TTLCache,attach_guide,normalize_text,parse_guide_html,parse_p
 
 
 log=logging.getLogger("red.sick-cogs.GrayZoneWarfare")
-VERSION="1.0.5"
+VERSION="1.0.6"
 WIKI_NAME="Gray Zone Warfare Wiki"
 WIKI_BASE="https://gray-zone-warfare.fandom.com"
 API_NAME="GZW Data API"
@@ -192,6 +192,16 @@ class GrayZoneWarfare(commands.Cog):
         if quest["location"]:embed.add_field(name="Location",value=quest["location"][:1024],inline=True)
         if quest["objectives"]:
             value="\n".join(f"• {item}" for item in quest["objectives"]);embed.add_field(name="Mission check",value=value[:1024],inline=False)
+        if quest["required_items"]:
+            lines=[]
+            for item in quest["required_items"]:
+                line=item["name"]
+                if item.get("amount"):line=f"{item['amount']} × {line}"
+                details=[f"{label}: {item[key]}" for key,label in (("faction","Faction"),("provided","Provided"),("notes","Notes")) if item.get(key)]
+                lines.append("• "+line+(" — "+"; ".join(details) if details else ""))
+            embed.add_field(name="Required Items",value="\n".join(lines)[:1024],inline=False)
+            icons=[image for item in quest["required_items"] for image in item.get("images",[]) if image.get("url","").startswith("https://")]
+            if icons:embed.set_thumbnail(url=icons[0]["url"])
         if quest["walkthrough"]:
             value="\n".join(quest["walkthrough"]);embed.add_field(name="How to complete it",value=value[:1024],inline=False)
         elif quest["guide"]:
