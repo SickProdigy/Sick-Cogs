@@ -82,6 +82,44 @@ class UtilityTests(unittest.TestCase):
         self.assertEqual(guide["images"],[{"url":"https://images.example/c.jpg","caption":"Key location 205/137"}])
         self.assertEqual(guide["steps"],["Key location 205/137"])
 
+    def test_required_items_preserve_table_details_and_item_thumbnail(self):
+        html="""<h2>Guide</h2><h3><span>Required Items</span><span class="mw-editsection">edit</span></h3>
+        <table><tr><th>Faction</th><th>Icon</th><th>Item name</th><th>Provided</th><th>Amount</th><th>Notes</th></tr>
+        <tr><td>All Factions</td><td><img src="data:image/gif;base64,x" data-src="https://images.example/Tracker.png" alt="Tracker"></td>
+        <td><a>GPS Tracker</a></td><td><img src="https://images.example/Checkmark.svg" alt="Yes"></td><td>1</td>
+        <td>This item is provided by the quest giver via the in game Messenger</td></tr></table>
+        <h3>Plant a GPS Tracker on a drug shipment</h3><p>Head to the Stash House (162, 161).</p>
+        <img src="https://images.example/Stash_house.jpg" alt="Stash House">"""
+        guide=parse_guide_html(html)
+        self.assertEqual(len(guide["required_items"]),1)
+        item=guide["required_items"][0]
+        self.assertEqual(item["name"],"GPS Tracker")
+        self.assertEqual(item["amount"],"1")
+        self.assertEqual(item["provided"],"Yes")
+        self.assertEqual(item["faction"],"All Factions")
+        self.assertIn("Messenger",item["notes"])
+        self.assertEqual(len(guide["images"]),1)
+        self.assertNotIn("Required Items"," ".join(guide["steps"]))
+        embeds=GrayZoneWarfare.quest_embeds(attach_guide(page("Controlled Delivery VI"),guide))
+        field=next(field for field in embeds[0].fields if field.name=="Required Items")
+        self.assertIn("1 × GPS Tracker",field.value)
+        self.assertIn("Provided: Yes",field.value)
+        self.assertEqual(embeds[0].thumbnail.url,"https://images.example/Tracker.png")
+        self.assertEqual(embeds[0].image.url,"https://images.example/Stash_house.jpg")
+
+    def test_required_item_key_art_is_kept_only_in_explicit_item_table(self):
+        html="""<h3>Required Items</h3><table><tr><th>Item name</th><th>Icon</th><th>Amount</th></tr>
+        <tr><td>Room Key</td><td><img src="https://images.example/Room_Key.png" alt="Key inventory icon"></td><td>2</td></tr>
+        <tr><td>Sample</td><td><img src="https://images.example/Placeholder.png" alt="Placeholder"></td><td>1</td></tr></table>
+        <h3>Location</h3><img src="https://images.example/Room_Key.png" alt="Key inventory icon">
+        <p>Use the key.</p>"""
+        guide=parse_guide_html(html)
+        self.assertEqual(len(guide["required_items"]),2)
+        self.assertEqual(len(guide["required_items"][0]["images"]),1)
+        self.assertEqual(guide["required_items"][1]["images"],[])
+        self.assertEqual(guide["images"],[])
+        self.assertIn("Use the key.",guide["steps"])
+
     def test_cache_expires_and_evicts_oldest(self):
         now=[0.0];cache=TTLCache(ttl=10,max_entries=2,clock=lambda:now[0])
         cache.set("one",[1]);cache.set("two",[2]);self.assertEqual(cache.get("one"),[1])
