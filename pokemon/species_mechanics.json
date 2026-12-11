@@ -1,0 +1,3032 @@
+{
+  "schema": 1,
+  "species": {
+    "1": {
+      "ev_yield": {
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "monster",
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "2": {
+      "ev_yield": {
+        "special_attack": 1,
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "monster",
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 1,
+      "is_baby": false
+    },
+    "3": {
+      "ev_yield": {
+        "special_attack": 2,
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "monster",
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 2,
+      "is_baby": false
+    },
+    "4": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "monster",
+        "dragon"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "5": {
+      "ev_yield": {
+        "special_attack": 1,
+        "speed": 1
+      },
+      "egg_groups": [
+        "monster",
+        "dragon"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 4,
+      "is_baby": false
+    },
+    "6": {
+      "ev_yield": {
+        "special_attack": 3
+      },
+      "egg_groups": [
+        "monster",
+        "dragon"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 5,
+      "is_baby": false
+    },
+    "7": {
+      "ev_yield": {
+        "defense": 1
+      },
+      "egg_groups": [
+        "monster",
+        "water1"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "8": {
+      "ev_yield": {
+        "defense": 1,
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "monster",
+        "water1"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 7,
+      "is_baby": false
+    },
+    "9": {
+      "ev_yield": {
+        "special_defense": 3
+      },
+      "egg_groups": [
+        "monster",
+        "water1"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 8,
+      "is_baby": false
+    },
+    "10": {
+      "ev_yield": {
+        "hp": 1
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "11": {
+      "ev_yield": {
+        "defense": 2
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": 10,
+      "is_baby": false
+    },
+    "12": {
+      "ev_yield": {
+        "special_attack": 2,
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": 11,
+      "is_baby": false
+    },
+    "13": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "14": {
+      "ev_yield": {
+        "defense": 2
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": 13,
+      "is_baby": false
+    },
+    "15": {
+      "ev_yield": {
+        "attack": 2,
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": 14,
+      "is_baby": false
+    },
+    "16": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "flying"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "17": {
+      "ev_yield": {
+        "speed": 2
+      },
+      "egg_groups": [
+        "flying"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": 16,
+      "is_baby": false
+    },
+    "18": {
+      "ev_yield": {
+        "speed": 3
+      },
+      "egg_groups": [
+        "flying"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": 17,
+      "is_baby": false
+    },
+    "19": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "20": {
+      "ev_yield": {
+        "speed": 2
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": 19,
+      "is_baby": false
+    },
+    "21": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "flying"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "22": {
+      "ev_yield": {
+        "speed": 2
+      },
+      "egg_groups": [
+        "flying"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": 21,
+      "is_baby": false
+    },
+    "23": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "ground",
+        "dragon"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "24": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "ground",
+        "dragon"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 23,
+      "is_baby": false
+    },
+    "25": {
+      "ev_yield": {
+        "speed": 2
+      },
+      "egg_groups": [
+        "ground",
+        "fairy"
+      ],
+      "hatch_cycles": 10,
+      "evolves_from": 172,
+      "is_baby": false
+    },
+    "26": {
+      "ev_yield": {
+        "speed": 3
+      },
+      "egg_groups": [
+        "ground",
+        "fairy"
+      ],
+      "hatch_cycles": 10,
+      "evolves_from": 25,
+      "is_baby": false
+    },
+    "27": {
+      "ev_yield": {
+        "defense": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "28": {
+      "ev_yield": {
+        "defense": 2
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 27,
+      "is_baby": false
+    },
+    "29": {
+      "ev_yield": {
+        "hp": 1
+      },
+      "egg_groups": [
+        "monster",
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "30": {
+      "ev_yield": {
+        "hp": 2
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 29,
+      "is_baby": false
+    },
+    "31": {
+      "ev_yield": {
+        "hp": 3
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 30,
+      "is_baby": false
+    },
+    "32": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "monster",
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "33": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "monster",
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 32,
+      "is_baby": false
+    },
+    "34": {
+      "ev_yield": {
+        "attack": 3
+      },
+      "egg_groups": [
+        "monster",
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 33,
+      "is_baby": false
+    },
+    "35": {
+      "ev_yield": {
+        "hp": 2
+      },
+      "egg_groups": [
+        "fairy"
+      ],
+      "hatch_cycles": 10,
+      "evolves_from": 173,
+      "is_baby": false
+    },
+    "36": {
+      "ev_yield": {
+        "hp": 3
+      },
+      "egg_groups": [
+        "fairy"
+      ],
+      "hatch_cycles": 10,
+      "evolves_from": 35,
+      "is_baby": false
+    },
+    "37": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "38": {
+      "ev_yield": {
+        "special_defense": 1,
+        "speed": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 37,
+      "is_baby": false
+    },
+    "39": {
+      "ev_yield": {
+        "hp": 2
+      },
+      "egg_groups": [
+        "fairy"
+      ],
+      "hatch_cycles": 10,
+      "evolves_from": 174,
+      "is_baby": false
+    },
+    "40": {
+      "ev_yield": {
+        "hp": 3
+      },
+      "egg_groups": [
+        "fairy"
+      ],
+      "hatch_cycles": 10,
+      "evolves_from": 39,
+      "is_baby": false
+    },
+    "41": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "flying"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "42": {
+      "ev_yield": {
+        "speed": 2
+      },
+      "egg_groups": [
+        "flying"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": 41,
+      "is_baby": false
+    },
+    "43": {
+      "ev_yield": {
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "44": {
+      "ev_yield": {
+        "special_attack": 2
+      },
+      "egg_groups": [
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 43,
+      "is_baby": false
+    },
+    "45": {
+      "ev_yield": {
+        "special_attack": 3
+      },
+      "egg_groups": [
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 44,
+      "is_baby": false
+    },
+    "46": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "bug",
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "47": {
+      "ev_yield": {
+        "attack": 2,
+        "defense": 1
+      },
+      "egg_groups": [
+        "bug",
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 46,
+      "is_baby": false
+    },
+    "48": {
+      "ev_yield": {
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "49": {
+      "ev_yield": {
+        "special_attack": 1,
+        "speed": 1
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 48,
+      "is_baby": false
+    },
+    "50": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "51": {
+      "ev_yield": {
+        "speed": 2
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 50,
+      "is_baby": false
+    },
+    "52": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "53": {
+      "ev_yield": {
+        "speed": 2
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 52,
+      "is_baby": false
+    },
+    "54": {
+      "ev_yield": {
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "water1",
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "55": {
+      "ev_yield": {
+        "special_attack": 2
+      },
+      "egg_groups": [
+        "water1",
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 54,
+      "is_baby": false
+    },
+    "56": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "57": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 56,
+      "is_baby": false
+    },
+    "58": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "59": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 58,
+      "is_baby": false
+    },
+    "60": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "water1"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "61": {
+      "ev_yield": {
+        "speed": 2
+      },
+      "egg_groups": [
+        "water1"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 60,
+      "is_baby": false
+    },
+    "62": {
+      "ev_yield": {
+        "defense": 3
+      },
+      "egg_groups": [
+        "water1"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 61,
+      "is_baby": false
+    },
+    "63": {
+      "ev_yield": {
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "humanshape"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "64": {
+      "ev_yield": {
+        "special_attack": 2
+      },
+      "egg_groups": [
+        "humanshape"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 63,
+      "is_baby": false
+    },
+    "65": {
+      "ev_yield": {
+        "special_attack": 3
+      },
+      "egg_groups": [
+        "humanshape"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 64,
+      "is_baby": false
+    },
+    "66": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "humanshape"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "67": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "humanshape"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 66,
+      "is_baby": false
+    },
+    "68": {
+      "ev_yield": {
+        "attack": 3
+      },
+      "egg_groups": [
+        "humanshape"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 67,
+      "is_baby": false
+    },
+    "69": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "70": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 69,
+      "is_baby": false
+    },
+    "71": {
+      "ev_yield": {
+        "attack": 3
+      },
+      "egg_groups": [
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 70,
+      "is_baby": false
+    },
+    "72": {
+      "ev_yield": {
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "water3"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "73": {
+      "ev_yield": {
+        "special_defense": 2
+      },
+      "egg_groups": [
+        "water3"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 72,
+      "is_baby": false
+    },
+    "74": {
+      "ev_yield": {
+        "defense": 1
+      },
+      "egg_groups": [
+        "mineral"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "75": {
+      "ev_yield": {
+        "defense": 2
+      },
+      "egg_groups": [
+        "mineral"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": 74,
+      "is_baby": false
+    },
+    "76": {
+      "ev_yield": {
+        "defense": 3
+      },
+      "egg_groups": [
+        "mineral"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": 75,
+      "is_baby": false
+    },
+    "77": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "78": {
+      "ev_yield": {
+        "speed": 2
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 77,
+      "is_baby": false
+    },
+    "79": {
+      "ev_yield": {
+        "hp": 1
+      },
+      "egg_groups": [
+        "monster",
+        "water1"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "80": {
+      "ev_yield": {
+        "defense": 2
+      },
+      "egg_groups": [
+        "monster",
+        "water1"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 79,
+      "is_baby": false
+    },
+    "81": {
+      "ev_yield": {
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "mineral"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "82": {
+      "ev_yield": {
+        "special_attack": 2
+      },
+      "egg_groups": [
+        "mineral"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 81,
+      "is_baby": false
+    },
+    "83": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "flying",
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "84": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "flying"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "85": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "flying"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 84,
+      "is_baby": false
+    },
+    "86": {
+      "ev_yield": {
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "water1",
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "87": {
+      "ev_yield": {
+        "special_defense": 2
+      },
+      "egg_groups": [
+        "water1",
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 86,
+      "is_baby": false
+    },
+    "88": {
+      "ev_yield": {
+        "hp": 1
+      },
+      "egg_groups": [
+        "indeterminate"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "89": {
+      "ev_yield": {
+        "hp": 1,
+        "attack": 1
+      },
+      "egg_groups": [
+        "indeterminate"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 88,
+      "is_baby": false
+    },
+    "90": {
+      "ev_yield": {
+        "defense": 1
+      },
+      "egg_groups": [
+        "water3"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "91": {
+      "ev_yield": {
+        "defense": 2
+      },
+      "egg_groups": [
+        "water3"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 90,
+      "is_baby": false
+    },
+    "92": {
+      "ev_yield": {
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "indeterminate"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "93": {
+      "ev_yield": {
+        "special_attack": 2
+      },
+      "egg_groups": [
+        "indeterminate"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 92,
+      "is_baby": false
+    },
+    "94": {
+      "ev_yield": {
+        "special_attack": 3
+      },
+      "egg_groups": [
+        "indeterminate"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 93,
+      "is_baby": false
+    },
+    "95": {
+      "ev_yield": {
+        "defense": 1
+      },
+      "egg_groups": [
+        "mineral"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "96": {
+      "ev_yield": {
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "humanshape"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "97": {
+      "ev_yield": {
+        "special_defense": 2
+      },
+      "egg_groups": [
+        "humanshape"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 96,
+      "is_baby": false
+    },
+    "98": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "water3"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "99": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "water3"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 98,
+      "is_baby": false
+    },
+    "100": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "mineral"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "101": {
+      "ev_yield": {
+        "speed": 2
+      },
+      "egg_groups": [
+        "mineral"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 100,
+      "is_baby": false
+    },
+    "102": {
+      "ev_yield": {
+        "defense": 1
+      },
+      "egg_groups": [
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "103": {
+      "ev_yield": {
+        "special_attack": 2
+      },
+      "egg_groups": [
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 102,
+      "is_baby": false
+    },
+    "104": {
+      "ev_yield": {
+        "defense": 1
+      },
+      "egg_groups": [
+        "monster"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "105": {
+      "ev_yield": {
+        "defense": 2
+      },
+      "egg_groups": [
+        "monster"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 104,
+      "is_baby": false
+    },
+    "106": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "humanshape"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": 236,
+      "is_baby": false
+    },
+    "107": {
+      "ev_yield": {
+        "special_defense": 2
+      },
+      "egg_groups": [
+        "humanshape"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": 236,
+      "is_baby": false
+    },
+    "108": {
+      "ev_yield": {
+        "hp": 2
+      },
+      "egg_groups": [
+        "monster"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "109": {
+      "ev_yield": {
+        "defense": 1
+      },
+      "egg_groups": [
+        "indeterminate"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "110": {
+      "ev_yield": {
+        "defense": 2
+      },
+      "egg_groups": [
+        "indeterminate"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 109,
+      "is_baby": false
+    },
+    "111": {
+      "ev_yield": {
+        "defense": 1
+      },
+      "egg_groups": [
+        "monster",
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "112": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "monster",
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 111,
+      "is_baby": false
+    },
+    "113": {
+      "ev_yield": {
+        "hp": 2
+      },
+      "egg_groups": [
+        "fairy"
+      ],
+      "hatch_cycles": 40,
+      "evolves_from": 440,
+      "is_baby": false
+    },
+    "114": {
+      "ev_yield": {
+        "defense": 1
+      },
+      "egg_groups": [
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "115": {
+      "ev_yield": {
+        "hp": 2
+      },
+      "egg_groups": [
+        "monster"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "116": {
+      "ev_yield": {
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "water1",
+        "dragon"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "117": {
+      "ev_yield": {
+        "defense": 1,
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "water1",
+        "dragon"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 116,
+      "is_baby": false
+    },
+    "118": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "water2"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "119": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "water2"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 118,
+      "is_baby": false
+    },
+    "120": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "water3"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "121": {
+      "ev_yield": {
+        "speed": 2
+      },
+      "egg_groups": [
+        "water3"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 120,
+      "is_baby": false
+    },
+    "122": {
+      "ev_yield": {
+        "special_defense": 2
+      },
+      "egg_groups": [
+        "humanshape"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": 439,
+      "is_baby": false
+    },
+    "123": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "124": {
+      "ev_yield": {
+        "special_attack": 2
+      },
+      "egg_groups": [
+        "humanshape"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": 238,
+      "is_baby": false
+    },
+    "125": {
+      "ev_yield": {
+        "speed": 2
+      },
+      "egg_groups": [
+        "humanshape"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": 239,
+      "is_baby": false
+    },
+    "126": {
+      "ev_yield": {
+        "special_attack": 2
+      },
+      "egg_groups": [
+        "humanshape"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": 240,
+      "is_baby": false
+    },
+    "127": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "128": {
+      "ev_yield": {
+        "attack": 1,
+        "speed": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "129": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "water2",
+        "dragon"
+      ],
+      "hatch_cycles": 5,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "130": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "water2",
+        "dragon"
+      ],
+      "hatch_cycles": 5,
+      "evolves_from": 129,
+      "is_baby": false
+    },
+    "131": {
+      "ev_yield": {
+        "hp": 2
+      },
+      "egg_groups": [
+        "monster",
+        "water1"
+      ],
+      "hatch_cycles": 40,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "132": {
+      "ev_yield": {
+        "hp": 1
+      },
+      "egg_groups": [
+        "ditto"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "133": {
+      "ev_yield": {
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 35,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "134": {
+      "ev_yield": {
+        "hp": 2
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 35,
+      "evolves_from": 133,
+      "is_baby": false
+    },
+    "135": {
+      "ev_yield": {
+        "speed": 2
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 35,
+      "evolves_from": 133,
+      "is_baby": false
+    },
+    "136": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 35,
+      "evolves_from": 133,
+      "is_baby": false
+    },
+    "137": {
+      "ev_yield": {
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "mineral"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "138": {
+      "ev_yield": {
+        "defense": 1
+      },
+      "egg_groups": [
+        "water1",
+        "water3"
+      ],
+      "hatch_cycles": 30,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "139": {
+      "ev_yield": {
+        "defense": 2
+      },
+      "egg_groups": [
+        "water1",
+        "water3"
+      ],
+      "hatch_cycles": 30,
+      "evolves_from": 138,
+      "is_baby": false
+    },
+    "140": {
+      "ev_yield": {
+        "defense": 1
+      },
+      "egg_groups": [
+        "water1",
+        "water3"
+      ],
+      "hatch_cycles": 30,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "141": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "water1",
+        "water3"
+      ],
+      "hatch_cycles": 30,
+      "evolves_from": 140,
+      "is_baby": false
+    },
+    "142": {
+      "ev_yield": {
+        "speed": 2
+      },
+      "egg_groups": [
+        "flying"
+      ],
+      "hatch_cycles": 35,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "143": {
+      "ev_yield": {
+        "hp": 2
+      },
+      "egg_groups": [
+        "monster"
+      ],
+      "hatch_cycles": 40,
+      "evolves_from": 446,
+      "is_baby": false
+    },
+    "144": {
+      "ev_yield": {
+        "special_defense": 3
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 80,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "145": {
+      "ev_yield": {
+        "special_attack": 3
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 80,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "146": {
+      "ev_yield": {
+        "special_attack": 3
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 80,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "147": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "water1",
+        "dragon"
+      ],
+      "hatch_cycles": 40,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "148": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "water1",
+        "dragon"
+      ],
+      "hatch_cycles": 40,
+      "evolves_from": 147,
+      "is_baby": false
+    },
+    "149": {
+      "ev_yield": {
+        "attack": 3
+      },
+      "egg_groups": [
+        "water1",
+        "dragon"
+      ],
+      "hatch_cycles": 40,
+      "evolves_from": 148,
+      "is_baby": false
+    },
+    "150": {
+      "ev_yield": {
+        "special_attack": 3
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 120,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "151": {
+      "ev_yield": {
+        "hp": 3
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 120,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "152": {
+      "ev_yield": {
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "monster",
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "153": {
+      "ev_yield": {
+        "defense": 1,
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "monster",
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 152,
+      "is_baby": false
+    },
+    "154": {
+      "ev_yield": {
+        "defense": 1,
+        "special_defense": 2
+      },
+      "egg_groups": [
+        "monster",
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 153,
+      "is_baby": false
+    },
+    "155": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "156": {
+      "ev_yield": {
+        "special_attack": 1,
+        "speed": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 155,
+      "is_baby": false
+    },
+    "157": {
+      "ev_yield": {
+        "special_attack": 3
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 156,
+      "is_baby": false
+    },
+    "158": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "monster",
+        "water1"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "159": {
+      "ev_yield": {
+        "attack": 1,
+        "defense": 1
+      },
+      "egg_groups": [
+        "monster",
+        "water1"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 158,
+      "is_baby": false
+    },
+    "160": {
+      "ev_yield": {
+        "attack": 2,
+        "defense": 1
+      },
+      "egg_groups": [
+        "monster",
+        "water1"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 159,
+      "is_baby": false
+    },
+    "161": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "162": {
+      "ev_yield": {
+        "speed": 2
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": 161,
+      "is_baby": false
+    },
+    "163": {
+      "ev_yield": {
+        "hp": 1
+      },
+      "egg_groups": [
+        "flying"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "164": {
+      "ev_yield": {
+        "hp": 2
+      },
+      "egg_groups": [
+        "flying"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": 163,
+      "is_baby": false
+    },
+    "165": {
+      "ev_yield": {
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "166": {
+      "ev_yield": {
+        "special_defense": 2
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": 165,
+      "is_baby": false
+    },
+    "167": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "168": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": 167,
+      "is_baby": false
+    },
+    "169": {
+      "ev_yield": {
+        "speed": 3
+      },
+      "egg_groups": [
+        "flying"
+      ],
+      "hatch_cycles": 15,
+      "evolves_from": 42,
+      "is_baby": false
+    },
+    "170": {
+      "ev_yield": {
+        "hp": 1
+      },
+      "egg_groups": [
+        "water2"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "171": {
+      "ev_yield": {
+        "hp": 2
+      },
+      "egg_groups": [
+        "water2"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 170,
+      "is_baby": false
+    },
+    "172": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 10,
+      "evolves_from": null,
+      "is_baby": true
+    },
+    "173": {
+      "ev_yield": {
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 10,
+      "evolves_from": null,
+      "is_baby": true
+    },
+    "174": {
+      "ev_yield": {
+        "hp": 1
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 10,
+      "evolves_from": null,
+      "is_baby": true
+    },
+    "175": {
+      "ev_yield": {
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 10,
+      "evolves_from": null,
+      "is_baby": true
+    },
+    "176": {
+      "ev_yield": {
+        "special_defense": 2
+      },
+      "egg_groups": [
+        "flying",
+        "fairy"
+      ],
+      "hatch_cycles": 10,
+      "evolves_from": 175,
+      "is_baby": false
+    },
+    "177": {
+      "ev_yield": {
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "flying"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "178": {
+      "ev_yield": {
+        "special_attack": 1,
+        "speed": 1
+      },
+      "egg_groups": [
+        "flying"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 177,
+      "is_baby": false
+    },
+    "179": {
+      "ev_yield": {
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "monster",
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "180": {
+      "ev_yield": {
+        "special_attack": 2
+      },
+      "egg_groups": [
+        "monster",
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 179,
+      "is_baby": false
+    },
+    "181": {
+      "ev_yield": {
+        "special_attack": 3
+      },
+      "egg_groups": [
+        "monster",
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 180,
+      "is_baby": false
+    },
+    "182": {
+      "ev_yield": {
+        "special_defense": 3
+      },
+      "egg_groups": [
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 44,
+      "is_baby": false
+    },
+    "183": {
+      "ev_yield": {
+        "hp": 2
+      },
+      "egg_groups": [
+        "water1",
+        "fairy"
+      ],
+      "hatch_cycles": 10,
+      "evolves_from": 298,
+      "is_baby": false
+    },
+    "184": {
+      "ev_yield": {
+        "hp": 3
+      },
+      "egg_groups": [
+        "water1",
+        "fairy"
+      ],
+      "hatch_cycles": 10,
+      "evolves_from": 183,
+      "is_baby": false
+    },
+    "185": {
+      "ev_yield": {
+        "defense": 2
+      },
+      "egg_groups": [
+        "mineral"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 438,
+      "is_baby": false
+    },
+    "186": {
+      "ev_yield": {
+        "special_defense": 3
+      },
+      "egg_groups": [
+        "water1"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 61,
+      "is_baby": false
+    },
+    "187": {
+      "ev_yield": {
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "fairy",
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "188": {
+      "ev_yield": {
+        "speed": 2
+      },
+      "egg_groups": [
+        "fairy",
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 187,
+      "is_baby": false
+    },
+    "189": {
+      "ev_yield": {
+        "speed": 3
+      },
+      "egg_groups": [
+        "fairy",
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 188,
+      "is_baby": false
+    },
+    "190": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "191": {
+      "ev_yield": {
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "192": {
+      "ev_yield": {
+        "special_attack": 2
+      },
+      "egg_groups": [
+        "plant"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 191,
+      "is_baby": false
+    },
+    "193": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "194": {
+      "ev_yield": {
+        "hp": 1
+      },
+      "egg_groups": [
+        "water1",
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "195": {
+      "ev_yield": {
+        "hp": 2
+      },
+      "egg_groups": [
+        "water1",
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 194,
+      "is_baby": false
+    },
+    "196": {
+      "ev_yield": {
+        "special_attack": 2
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 35,
+      "evolves_from": 133,
+      "is_baby": false
+    },
+    "197": {
+      "ev_yield": {
+        "special_defense": 2
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 35,
+      "evolves_from": 133,
+      "is_baby": false
+    },
+    "198": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "flying"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "199": {
+      "ev_yield": {
+        "special_defense": 2
+      },
+      "egg_groups": [
+        "monster",
+        "water1"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 79,
+      "is_baby": false
+    },
+    "200": {
+      "ev_yield": {
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "indeterminate"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "201": {
+      "ev_yield": {
+        "attack": 1,
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 40,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "202": {
+      "ev_yield": {
+        "hp": 2
+      },
+      "egg_groups": [
+        "indeterminate"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 360,
+      "is_baby": false
+    },
+    "203": {
+      "ev_yield": {
+        "special_attack": 2
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "204": {
+      "ev_yield": {
+        "defense": 1
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "205": {
+      "ev_yield": {
+        "defense": 2
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 204,
+      "is_baby": false
+    },
+    "206": {
+      "ev_yield": {
+        "hp": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "207": {
+      "ev_yield": {
+        "defense": 1
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "208": {
+      "ev_yield": {
+        "defense": 2
+      },
+      "egg_groups": [
+        "mineral"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": 95,
+      "is_baby": false
+    },
+    "209": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "ground",
+        "fairy"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "210": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "ground",
+        "fairy"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 209,
+      "is_baby": false
+    },
+    "211": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "water2"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "212": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": 123,
+      "is_baby": false
+    },
+    "213": {
+      "ev_yield": {
+        "defense": 1,
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "214": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "bug"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "215": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "216": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "217": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 216,
+      "is_baby": false
+    },
+    "218": {
+      "ev_yield": {
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "indeterminate"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "219": {
+      "ev_yield": {
+        "defense": 2
+      },
+      "egg_groups": [
+        "indeterminate"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 218,
+      "is_baby": false
+    },
+    "220": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "221": {
+      "ev_yield": {
+        "hp": 1,
+        "attack": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 220,
+      "is_baby": false
+    },
+    "222": {
+      "ev_yield": {
+        "defense": 1,
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "water1",
+        "water3"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "223": {
+      "ev_yield": {
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "water1",
+        "water2"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "224": {
+      "ev_yield": {
+        "attack": 1,
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "water1",
+        "water2"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 223,
+      "is_baby": false
+    },
+    "225": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "water1",
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "226": {
+      "ev_yield": {
+        "special_defense": 2
+      },
+      "egg_groups": [
+        "water1"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": 458,
+      "is_baby": false
+    },
+    "227": {
+      "ev_yield": {
+        "defense": 2
+      },
+      "egg_groups": [
+        "flying"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "228": {
+      "ev_yield": {
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "229": {
+      "ev_yield": {
+        "special_attack": 2
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 228,
+      "is_baby": false
+    },
+    "230": {
+      "ev_yield": {
+        "attack": 1,
+        "special_attack": 1,
+        "special_defense": 1
+      },
+      "egg_groups": [
+        "water1",
+        "dragon"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 117,
+      "is_baby": false
+    },
+    "231": {
+      "ev_yield": {
+        "hp": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "232": {
+      "ev_yield": {
+        "attack": 1,
+        "defense": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 231,
+      "is_baby": false
+    },
+    "233": {
+      "ev_yield": {
+        "special_attack": 2
+      },
+      "egg_groups": [
+        "mineral"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": 137,
+      "is_baby": false
+    },
+    "234": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "235": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "236": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": null,
+      "is_baby": true
+    },
+    "237": {
+      "ev_yield": {
+        "special_defense": 2
+      },
+      "egg_groups": [
+        "humanshape"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": 236,
+      "is_baby": false
+    },
+    "238": {
+      "ev_yield": {
+        "special_attack": 1
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": null,
+      "is_baby": true
+    },
+    "239": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": null,
+      "is_baby": true
+    },
+    "240": {
+      "ev_yield": {
+        "speed": 1
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 25,
+      "evolves_from": null,
+      "is_baby": true
+    },
+    "241": {
+      "ev_yield": {
+        "defense": 2
+      },
+      "egg_groups": [
+        "ground"
+      ],
+      "hatch_cycles": 20,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "242": {
+      "ev_yield": {
+        "hp": 3
+      },
+      "egg_groups": [
+        "fairy"
+      ],
+      "hatch_cycles": 40,
+      "evolves_from": 113,
+      "is_baby": false
+    },
+    "243": {
+      "ev_yield": {
+        "special_attack": 1,
+        "speed": 2
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 80,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "244": {
+      "ev_yield": {
+        "hp": 1,
+        "attack": 2
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 80,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "245": {
+      "ev_yield": {
+        "defense": 1,
+        "special_defense": 2
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 80,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "246": {
+      "ev_yield": {
+        "attack": 1
+      },
+      "egg_groups": [
+        "monster"
+      ],
+      "hatch_cycles": 40,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "247": {
+      "ev_yield": {
+        "attack": 2
+      },
+      "egg_groups": [
+        "monster"
+      ],
+      "hatch_cycles": 40,
+      "evolves_from": 246,
+      "is_baby": false
+    },
+    "248": {
+      "ev_yield": {
+        "attack": 3
+      },
+      "egg_groups": [
+        "monster"
+      ],
+      "hatch_cycles": 40,
+      "evolves_from": 247,
+      "is_baby": false
+    },
+    "249": {
+      "ev_yield": {
+        "special_defense": 3
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 120,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "250": {
+      "ev_yield": {
+        "special_defense": 3
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 120,
+      "evolves_from": null,
+      "is_baby": false
+    },
+    "251": {
+      "ev_yield": {
+        "hp": 3
+      },
+      "egg_groups": [
+        "no-eggs"
+      ],
+      "hatch_cycles": 120,
+      "evolves_from": null,
+      "is_baby": false
+    }
+  },
+  "ability_flags": {
+    "Adaptability": [],
+    "Anger Point": [],
+    "Arena Trap": [],
+    "Battle Armor": [
+      "breakable"
+    ],
+    "Blaze": [],
+    "Chlorophyll": [],
+    "Clear Body": [
+      "breakable"
+    ],
+    "Cloud Nine": [],
+    "Competitive": [],
+    "Compound Eyes": [],
+    "Cursed Body": [],
+    "Cute Charm": [],
+    "Damp": [
+      "breakable"
+    ],
+    "Download": [],
+    "Dry Skin": [
+      "breakable"
+    ],
+    "Early Bird": [],
+    "Effect Spore": [],
+    "Filter": [
+      "breakable"
+    ],
+    "Flame Body": [],
+    "Flash Fire": [
+      "breakable"
+    ],
+    "Forewarn": [],
+    "Frisk": [],
+    "Gluttony": [],
+    "Guts": [],
+    "Huge Power": [],
+    "Hustle": [],
+    "Hydration": [],
+    "Hyper Cutter": [
+      "breakable"
+    ],
+    "Illuminate": [
+      "breakable"
+    ],
+    "Immunity": [
+      "breakable"
+    ],
+    "Inner Focus": [
+      "breakable"
+    ],
+    "Insomnia": [
+      "breakable"
+    ],
+    "Intimidate": [],
+    "Iron Fist": [],
+    "Keen Eye": [
+      "breakable"
+    ],
+    "Leaf Guard": [
+      "breakable"
+    ],
+    "Levitate": [
+      "breakable"
+    ],
+    "Lightning Rod": [
+      "breakable"
+    ],
+    "Limber": [
+      "breakable"
+    ],
+    "Liquid Ooze": [],
+    "Magic Guard": [],
+    "Magma Armor": [
+      "breakable"
+    ],
+    "Magnet Pull": [],
+    "Mold Breaker": [],
+    "Natural Cure": [],
+    "Neutralizing Gas": [
+      "failroleplay",
+      "noreceiver",
+      "noentrain",
+      "notrace",
+      "failskillswap",
+      "notransform"
+    ],
+    "No Guard": [],
+    "Oblivious": [
+      "breakable"
+    ],
+    "Overgrow": [],
+    "Own Tempo": [
+      "breakable"
+    ],
+    "Pickup": [],
+    "Poison Point": [],
+    "Pressure": [],
+    "Quick Feet": [],
+    "Reckless": [],
+    "Rivalry": [],
+    "Rock Head": [],
+    "Run Away": [],
+    "Sand Stream": [],
+    "Sand Veil": [
+      "breakable"
+    ],
+    "Scrappy": [],
+    "Serene Grace": [],
+    "Shadow Tag": [],
+    "Shed Skin": [],
+    "Shell Armor": [
+      "breakable"
+    ],
+    "Shield Dust": [
+      "breakable"
+    ],
+    "Skill Link": [],
+    "Sniper": [],
+    "Snow Cloak": [
+      "breakable"
+    ],
+    "Solar Power": [],
+    "Soundproof": [
+      "breakable"
+    ],
+    "Speed Boost": [],
+    "Static": [],
+    "Steadfast": [],
+    "Stench": [],
+    "Sticky Hold": [
+      "breakable"
+    ],
+    "Sturdy": [
+      "breakable"
+    ],
+    "Suction Cups": [
+      "breakable"
+    ],
+    "Super Luck": [],
+    "Swarm": [],
+    "Swift Swim": [],
+    "Synchronize": [],
+    "Tangled Feet": [
+      "breakable"
+    ],
+    "Technician": [],
+    "Thick Fat": [
+      "breakable"
+    ],
+    "Tinted Lens": [],
+    "Torrent": [],
+    "Trace": [
+      "failroleplay",
+      "noreceiver",
+      "noentrain",
+      "notrace"
+    ],
+    "Vital Spirit": [
+      "breakable"
+    ],
+    "Volt Absorb": [
+      "breakable"
+    ],
+    "Water Absorb": [
+      "breakable"
+    ],
+    "Water Veil": [
+      "breakable"
+    ]
+  }
+}

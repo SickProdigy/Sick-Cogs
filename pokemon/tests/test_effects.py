@@ -13,6 +13,7 @@ from pokemon.pokemon import Pokemon
 def encounter(player_id=241,wild_id=19):
     player=OwnedPokemon.create("player",player_id,35,seed=4)
     current=Battle(900,42,1,2,3,player,wild_id,35,pokemon_max_hp(player),1,seed=92)
+    current.player.ability="";current.effect_side(False)["ability_override"]=""
     current.wild_hp=current.wild_max_hp
     return current
 

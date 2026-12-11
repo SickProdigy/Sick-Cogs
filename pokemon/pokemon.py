@@ -1,4 +1,5 @@
 import io
+import copy
 import asyncio
 import logging
 import random
@@ -24,7 +25,7 @@ from .views import STARTERS,HeldItemView,BagView,BattleView,CollectionBrowserVie
 log=logging.getLogger("red.sick-cogs.Pokemon")
 CONFIG_IDENTIFIER=813604927242
 GUILD={"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
-USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
+USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
 MART_ITEMS={
     "poke_ball":("Poke Ball","balls",50),
     "great_ball":("Great Ball","great_ball",150),
@@ -344,7 +345,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.36";__author__="SickProdigy"
+    __version__="1.4.37";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -1141,6 +1142,7 @@ class Pokemon(commands.Cog):
             if done:await self.send_progression(i,battle)
     @staticmethod
     def apply_battle_party(conf,battle):
+        battle.ability_after_battle()
         battle.party_hp[battle.player.instance_id]=battle.player_hp
         battle.party_status[battle.player.instance_id]=battle.player_status
         battle.party_status_turns[battle.player.instance_id]=battle.player_status_turns
@@ -1214,9 +1216,14 @@ class Pokemon(commands.Cog):
             elif battle.state=="caught":entry["caught"]+=1
             elif battle.state in {"lost","ran","expired"}:entry["escaped"]+=1
         recorded.append(key);conf["recorded_battles"]=recorded[-500:]
-        return self.grant_achievement_rewards(conf)+self.grant_daily_research(conf)
+        rewards=self.grant_achievement_rewards(conf)+self.grant_daily_research(conf)
+        if battle.state in {"won","caught"} and battle.effects.get("pay_day"):
+            credit=max(0,int(battle.effects["pay_day"]));conf["pay_day_credit"]=max(0,int(conf.get("pay_day_credit",0)))+credit
+            rewards.append(f"Pay Day: {credit:,} credit for the Poke Mart")
+        return rewards
 
     async def sync_battle_player(self,battle):
+        battle.ability_after_battle()
         conf=await self.config.user_from_id(battle.user_id).all()
         self.apply_battle_party(conf,battle)
         rewards=self.record_battle_result(conf,battle);gym=GYMS.get(battle.gym_key) if battle.battle_kind=="gym" else None
@@ -1912,6 +1919,18 @@ class Pokemon(commands.Cog):
         """Return a Pokemon's held item to your Bag."""
         success,message=await self.apply_held_item(ctx.author,None,identifier);await ctx.send(message)
 
+    @pokemon.command(name="stats")
+    async def pokemon_stats(self,ctx,*,identifier:str="1"):
+        """Inspect a Pokemon's stats, nature, ability, IVs and EV training."""
+        conf=await self.config.user(ctx.author).all();raw=self.find_owned(conf,identifier)
+        if not raw:await ctx.send("Choose a party slot or unique Pokemon name.");return
+        pokemon=OwnedPokemon.from_raw(raw);embed=discord.Embed(title=f"{pokemon.nickname or SPECIES[pokemon.species_id].name} · Lv. {pokemon.level}",color=discord.Color.gold())
+        embed.description=f"Nature: **{pokemon.nature}** · Ability: **{pokemon.ability or 'None'}**"
+        for stat in ("hp","attack","defense","special_attack","special_defense","speed"):
+            embed.add_field(name=stat.replace("_"," ").title(),value=f"**{Battle.stat(pokemon,stat)}** · IV {pokemon.ivs.get(stat,0)}/31 · EV {pokemon.evs.get(stat,0)}/252")
+        embed.set_footer(text=f"EVs: {sum(pokemon.evs.values())}/510 · Pay Day credit: {conf.get('pay_day_credit',0):,}")
+        await ctx.send(embed=embed)
+
     @pokemon.command(name="friendship")
     async def friendship(self,ctx,*,identifier:str=None):
         """Show friendship, held items, and evolution requirements."""
@@ -2042,19 +2061,22 @@ class Pokemon(commands.Cog):
     async def purchase_mart_item(self,user,guild,key,quantity):
         if key not in MART_ITEMS:return False,"Choose an item shown in the Poke Mart."
         if not 1<=quantity<=100:return False,"Choose a quantity from 1 to 100."
-        prices=mart_prices(await self.config.mart_prices());cost=prices[key]*quantity;currency=await bank.get_currency_name(guild);label=MART_ITEMS[key][0]
+        prices=mart_prices(await self.config.mart_prices());total=prices[key]*quantity;currency=await bank.get_currency_name(guild);label=MART_ITEMS[key][0]
         async with self.lock(("user",user.id)):
-            if not await bank.can_spend(user,cost):
-                balance=await bank.get_balance(user);return False,f"You need **{cost:,} {currency}** but only have **{balance:,} {currency}**."
+            conf=copy.deepcopy(await self.config.user(user).all());credit=min(total,max(0,int(conf.get("pay_day_credit",0))));cost=total-credit
+            if cost and not await bank.can_spend(user,cost):
+                balance=await bank.get_balance(user);return False,f"You need **{cost:,} {currency}** after Pay Day credit but only have **{balance:,} {currency}**."
             charged=False
             try:
-                await bank.withdraw_credits(user,cost);charged=True;conf=await self.config.user(user).all();grant_mart_item(conf,key,quantity);await self.config.user(user).set(conf)
+                if cost:await bank.withdraw_credits(user,cost);charged=True
+                conf["pay_day_credit"]=max(0,int(conf.get("pay_day_credit",0)))-credit;grant_mart_item(conf,key,quantity);await self.config.user(user).set(conf)
             except Exception:
                 if charged:
                     try:await bank.deposit_credits(user,cost)
                     except Exception:log.critical("Could not refund failed Poke Mart purchase for user %s",user.id,exc_info=True);return False,"The purchase failed and its refund also failed. Please contact the bot owner."
                 log.exception("Poke Mart purchase failed for user %s",user.id);return False,"The purchase failed. Your payment was returned."
-        balance=await bank.get_balance(user);plural="" if quantity==1 else "s";return True,f"Purchased **{quantity} {label}{plural}** for **{cost:,} {currency}**. Balance: **{balance:,} {currency}**."
+        balance=await bank.get_balance(user);plural="" if quantity==1 else "s";credit_line=f" Used {credit:,} Pay Day credit." if credit else ""
+        return True,f"Purchased **{quantity} {label}{plural}** for **{total:,} {currency}**.{credit_line} Balance: **{balance:,} {currency}**."
 
     async def mart_button_purchase(self,interaction,key):
         success,message=await self.purchase_mart_item(interaction.user,interaction.guild,key,1)

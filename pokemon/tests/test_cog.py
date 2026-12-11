@@ -782,6 +782,27 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(section.value["items"]["great_ball"],5)
         self.assertIn("2 Great Balls",ctx.send.await_args.args[0])
 
+    async def test_pay_day_credit_settles_once_and_offsets_mart_payment(self):
+        current=battle();current.state="won";current.effects["pay_day"]=75
+        conf={"pokedex_caught":[],"pokedex_stats":{},"recorded_battles":[],"items":{},"balls":0}
+        cog=Pokemon.__new__(Pokemon);cog.record_battle_result(conf,current);cog.record_battle_result(conf,current)
+        self.assertEqual(conf["pay_day_credit"],75)
+        section=StoredSection(conf);cog.locks={};cog.config=SimpleNamespace(mart_prices=StoredValue({key:value[2] for key,value in MART_ITEMS.items()}),user=lambda user:section)
+        user=SimpleNamespace(id=7);guild=SimpleNamespace(id=42)
+        with patch("pokemon.pokemon.bank.get_currency_name",AsyncMock(return_value="credits")),patch("pokemon.pokemon.bank.can_spend",AsyncMock(return_value=True)),patch("pokemon.pokemon.bank.withdraw_credits",AsyncMock()) as withdraw,patch("pokemon.pokemon.bank.get_balance",AsyncMock(return_value=100)):
+            success,_=await cog.purchase_mart_item(user,guild,"poke_ball",2)
+        self.assertTrue(success);withdraw.assert_awaited_once_with(user,25);self.assertEqual(section.value["pay_day_credit"],0)
+
+    async def test_pay_day_credit_and_inventory_survive_failed_purchase(self):
+        original={"balls":10,"items":{},"pay_day_credit":75}
+        section=SimpleNamespace(all=AsyncMock(return_value=original),set=AsyncMock(side_effect=RuntimeError("storage failed")))
+        cog=Pokemon.__new__(Pokemon);cog.locks={};cog.config=SimpleNamespace(mart_prices=StoredValue({key:value[2] for key,value in MART_ITEMS.items()}),user=lambda user:section)
+        user=SimpleNamespace(id=7)
+        with patch("pokemon.pokemon.bank.get_currency_name",AsyncMock(return_value="credits")),patch("pokemon.pokemon.bank.can_spend",AsyncMock(return_value=True)),patch("pokemon.pokemon.bank.withdraw_credits",AsyncMock()),patch("pokemon.pokemon.bank.deposit_credits",AsyncMock()) as refund:
+            with self.assertLogs("red.sick-cogs.Pokemon",level="ERROR"):
+                success,_=await cog.purchase_mart_item(user,SimpleNamespace(id=42),"poke_ball",2)
+        self.assertFalse(success);refund.assert_awaited_once_with(user,25);self.assertEqual(original,{"balls":10,"items":{},"pay_day_credit":75})
+
     async def test_stone_purchase_and_use_preserve_level_and_moves(self):
         pikachu=OwnedPokemon.create("pikachu",25,10,seed=3);before_moves=pikachu.moves;section=StoredSection({"collection":[pikachu.raw()],"party":["pikachu"],"items":{"thunder_stone":1},"pokedex_seen":[25],"pokedex_caught":[25]})
         cog=Pokemon.__new__(Pokemon);cog.locks={};cog.battles={};cog.config=SimpleNamespace(user=lambda user:section,trades=StoredValue({}));cog.rendered_progression=AsyncMock(return_value=(discord.Embed(title="Pikachu evolved!",description="Evolution complete."),[]))

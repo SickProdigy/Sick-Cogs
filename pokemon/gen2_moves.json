@@ -19,7 +19,19 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "protect",
+        "bypasssub",
+        "allyanim",
+        "failencore",
+        "nosleeptalk",
+        "noassist",
+        "failcopycat",
+        "failmimic",
+        "failinstruct"
+      ],
+      "target": "normal"
     },
     "bide": {
       "name": "Bide",
@@ -39,7 +51,15 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "contact",
+        "protect",
+        "metronome",
+        "nosleeptalk",
+        "failinstruct"
+      ],
+      "target": "self"
     },
     "egg_bomb": {
       "name": "Egg Bomb",
@@ -58,7 +78,15 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror",
+        "metronome",
+        "bullet"
+      ],
+      "target": "normal"
     },
     "fire_blast": {
       "name": "Fire Blast",
@@ -77,7 +105,14 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "soft_boiled": {
       "name": "Soft-Boiled",
@@ -97,7 +132,13 @@
       "drain": 0,
       "healing": 50,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "snatch",
+        "heal",
+        "metronome"
+      ],
+      "target": "self"
     },
     "psywave": {
       "name": "Psywave",
@@ -116,7 +157,14 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "rock_slide": {
       "name": "Rock Slide",
@@ -135,7 +183,14 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "allAdjacentFoes"
     },
     "sketch": {
       "name": "Sketch",
@@ -155,7 +210,19 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "bypasssub",
+        "allyanim",
+        "failencore",
+        "nosleeptalk",
+        "noassist",
+        "failcopycat",
+        "failmimic",
+        "failinstruct",
+        "nosketch"
+      ],
+      "target": "normal"
     },
     "triple_kick": {
       "name": "Triple Kick",
@@ -174,7 +241,15 @@
       "max_hits": 3,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "contact",
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "spider_web": {
       "name": "Spider Web",
@@ -194,7 +269,14 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "protect",
+        "reflectable",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "flame_wheel": {
       "name": "Flame Wheel",
@@ -213,7 +295,16 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "contact",
+        "protect",
+        "mirror",
+        "defrost",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "snore": {
       "name": "Snore",
@@ -232,7 +323,15 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror",
+        "sound",
+        "bypasssub"
+      ],
+      "target": "normal"
     },
     "curse": {
       "name": "Curse",
@@ -252,7 +351,12 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "bypasssub",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "flail": {
       "name": "Flail",
@@ -271,7 +375,15 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "contact",
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "conversion_2": {
       "name": "Conversion 2",
@@ -291,7 +403,12 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "bypasssub",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "aeroblast": {
       "name": "Aeroblast",
@@ -310,7 +427,16 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 1
+      "crit_rate": 1,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror",
+        "distance",
+        "metronome",
+        "wind"
+      ],
+      "target": "any"
     },
     "cotton_spore": {
       "name": "Cotton Spore",
@@ -334,7 +460,16 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "reflectable",
+        "mirror",
+        "metronome",
+        "powder"
+      ],
+      "target": "allAdjacentFoes"
     },
     "reversal": {
       "name": "Reversal",
@@ -353,7 +488,15 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "contact",
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "spite": {
       "name": "Spite",
@@ -372,7 +515,16 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "reflectable",
+        "mirror",
+        "bypasssub",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "powder_snow": {
       "name": "Powder Snow",
@@ -391,7 +543,14 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "allAdjacentFoes"
     },
     "protect": {
       "name": "Protect",
@@ -411,7 +570,12 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "noassist",
+        "failcopycat"
+      ],
+      "target": "self"
     },
     "scary_face": {
       "name": "Scary Face",
@@ -435,7 +599,16 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "reflectable",
+        "mirror",
+        "allyanim",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "feint_attack": {
       "name": "Feint Attack",
@@ -455,7 +628,14 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "contact",
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "sweet_kiss": {
       "name": "Sweet Kiss",
@@ -474,7 +654,15 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "reflectable",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "octazooka": {
       "name": "Octazooka",
@@ -498,7 +686,15 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror",
+        "metronome",
+        "bullet"
+      ],
+      "target": "normal"
     },
     "spikes": {
       "name": "Spikes",
@@ -518,7 +714,14 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "reflectable",
+        "nonsky",
+        "metronome",
+        "mustpressure"
+      ],
+      "target": "foeSide"
     },
     "zap_cannon": {
       "name": "Zap Cannon",
@@ -537,7 +740,15 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror",
+        "metronome",
+        "bullet"
+      ],
+      "target": "normal"
     },
     "foresight": {
       "name": "Foresight",
@@ -557,7 +768,15 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "protect",
+        "reflectable",
+        "mirror",
+        "bypasssub",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "destiny_bond": {
       "name": "Destiny Bond",
@@ -577,7 +796,13 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "bypasssub",
+        "noassist",
+        "failcopycat"
+      ],
+      "target": "self"
     },
     "perish_song": {
       "name": "Perish Song",
@@ -597,7 +822,14 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "sound",
+        "distance",
+        "bypasssub",
+        "metronome"
+      ],
+      "target": "all"
     },
     "detect": {
       "name": "Detect",
@@ -617,7 +849,12 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "noassist",
+        "failcopycat"
+      ],
+      "target": "self"
     },
     "lock_on": {
       "name": "Lock-On",
@@ -637,7 +874,13 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "sandstorm": {
       "name": "Sandstorm",
@@ -657,7 +900,12 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "metronome",
+        "wind"
+      ],
+      "target": "all"
     },
     "giga_drain": {
       "name": "Giga Drain",
@@ -676,7 +924,15 @@
       "max_hits": 1,
       "drain": 50,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror",
+        "heal",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "endure": {
       "name": "Endure",
@@ -696,7 +952,12 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "noassist",
+        "failcopycat"
+      ],
+      "target": "self"
     },
     "charm": {
       "name": "Charm",
@@ -720,7 +981,16 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "reflectable",
+        "mirror",
+        "allyanim",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "rollout": {
       "name": "Rollout",
@@ -739,7 +1009,17 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "contact",
+        "protect",
+        "mirror",
+        "metronome",
+        "failinstruct",
+        "noparentalbond"
+      ],
+      "target": "normal"
     },
     "false_swipe": {
       "name": "False Swipe",
@@ -758,7 +1038,15 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "contact",
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "swagger": {
       "name": "Swagger",
@@ -767,17 +1055,31 @@
       "accuracy": 85,
       "pp": 15,
       "priority": 0,
-      "status": "",
+      "status": "confusion",
       "status_chance": 100,
       "category": "status",
       "effect": "unique",
-      "stat_changes": [],
-      "stat_chance": 0,
+      "stat_changes": [
+        [
+          "attack",
+          2
+        ]
+      ],
+      "stat_chance": 100,
       "min_hits": 1,
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "reflectable",
+        "mirror",
+        "allyanim",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "milk_drink": {
       "name": "Milk Drink",
@@ -797,7 +1099,13 @@
       "drain": 0,
       "healing": 50,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "snatch",
+        "heal",
+        "metronome"
+      ],
+      "target": "self"
     },
     "spark": {
       "name": "Spark",
@@ -816,7 +1124,15 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "contact",
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "steel_wing": {
       "name": "Steel Wing",
@@ -840,7 +1156,15 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "contact",
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "mean_look": {
       "name": "Mean Look",
@@ -860,7 +1184,13 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "reflectable",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "heal_bell": {
       "name": "Heal Bell",
@@ -880,7 +1210,15 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "snatch",
+        "sound",
+        "distance",
+        "bypasssub",
+        "metronome"
+      ],
+      "target": "allyTeam"
     },
     "present": {
       "name": "Present",
@@ -899,7 +1237,14 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "safeguard": {
       "name": "Safeguard",
@@ -919,7 +1264,12 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "snatch",
+        "metronome"
+      ],
+      "target": "allySide"
     },
     "pain_split": {
       "name": "Pain Split",
@@ -939,7 +1289,14 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "protect",
+        "mirror",
+        "allyanim",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "sacred_fire": {
       "name": "Sacred Fire",
@@ -958,7 +1315,15 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror",
+        "defrost",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "megahorn": {
       "name": "Megahorn",
@@ -977,7 +1342,15 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "contact",
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "baton_pass": {
       "name": "Baton Pass",
@@ -997,7 +1370,11 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "metronome"
+      ],
+      "target": "self"
     },
     "encore": {
       "name": "Encore",
@@ -1016,7 +1393,17 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "reflectable",
+        "mirror",
+        "bypasssub",
+        "metronome",
+        "failencore"
+      ],
+      "target": "normal"
     },
     "pursuit": {
       "name": "Pursuit",
@@ -1035,7 +1422,15 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "contact",
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "rapid_spin": {
       "name": "Rapid Spin",
@@ -1059,7 +1454,15 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "contact",
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "sweet_scent": {
       "name": "Sweet Scent",
@@ -1083,7 +1486,15 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "reflectable",
+        "mirror",
+        "metronome"
+      ],
+      "target": "allAdjacentFoes"
     },
     "metal_claw": {
       "name": "Metal Claw",
@@ -1107,7 +1518,15 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "contact",
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "morning_sun": {
       "name": "Morning Sun",
@@ -1127,7 +1546,13 @@
       "drain": 0,
       "healing": 50,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "snatch",
+        "heal",
+        "metronome"
+      ],
+      "target": "self"
     },
     "synthesis": {
       "name": "Synthesis",
@@ -1147,7 +1572,13 @@
       "drain": 0,
       "healing": 50,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "snatch",
+        "heal",
+        "metronome"
+      ],
+      "target": "self"
     },
     "moonlight": {
       "name": "Moonlight",
@@ -1167,7 +1598,13 @@
       "drain": 0,
       "healing": 50,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "snatch",
+        "heal",
+        "metronome"
+      ],
+      "target": "self"
     },
     "hidden_power": {
       "name": "Hidden Power",
@@ -1186,7 +1623,13 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror"
+      ],
+      "target": "normal"
     },
     "twister": {
       "name": "Twister",
@@ -1205,7 +1648,15 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror",
+        "metronome",
+        "wind"
+      ],
+      "target": "allAdjacentFoes"
     },
     "rain_dance": {
       "name": "Rain Dance",
@@ -1225,7 +1676,11 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "metronome"
+      ],
+      "target": "all"
     },
     "sunny_day": {
       "name": "Sunny Day",
@@ -1245,7 +1700,11 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "metronome"
+      ],
+      "target": "all"
     },
     "crunch": {
       "name": "Crunch",
@@ -1269,7 +1728,16 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "contact",
+        "protect",
+        "mirror",
+        "metronome",
+        "bite"
+      ],
+      "target": "normal"
     },
     "mirror_coat": {
       "name": "Mirror Coat",
@@ -1288,7 +1756,14 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "failmefirst",
+        "noassist"
+      ],
+      "target": "scripted"
     },
     "psych_up": {
       "name": "Psych Up",
@@ -1308,7 +1783,13 @@
       "drain": 0,
       "healing": 0,
       "crit_rate": 0,
-      "always_hit": true
+      "always_hit": true,
+      "flags": [
+        "bypasssub",
+        "allyanim",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "ancient_power": {
       "name": "Ancient Power",
@@ -1348,7 +1829,14 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "future_sight": {
       "name": "Future Sight",
@@ -1367,7 +1855,14 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "allyanim",
+        "metronome",
+        "futuremove"
+      ],
+      "target": "normal"
     },
     "beat_up": {
       "name": "Beat Up",
@@ -1386,7 +1881,15 @@
       "max_hits": 6,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror",
+        "allyanim",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "bubble_beam": {
       "name": "Bubble Beam",
@@ -1410,7 +1913,14 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "mega_drain": {
       "name": "Mega Drain",
@@ -1429,7 +1939,15 @@
       "max_hits": 1,
       "drain": 50,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": false,
+      "flags": [
+        "protect",
+        "mirror",
+        "heal",
+        "metronome"
+      ],
+      "target": "normal"
     },
     "struggle": {
       "name": "Struggle",
@@ -1439,7 +1957,8 @@
       "pp": 1,
       "category": "physical",
       "effect": "damage",
-      "always_hit": true
+      "always_hit": true,
+      "target": "normal"
     }
   }
 }

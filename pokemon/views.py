@@ -466,9 +466,9 @@ class FightView(BattleMenu):
         battle = cog.battles.get(encounter_id)
         if battle:
             for index, move_key in enumerate(battle.effect_moves(True)[:4]):
-                pp = battle.player.move_pp.get(move_key, MOVES[move_key].pp)
+                pp = battle.effect_pp(True).get(move_key, MOVES[move_key].pp)
                 forced=battle.effect_forced_move(True)
-                self.add_item(MoveButton(cog, encounter_id, index, move_key, (pp<=0 and move_key!=forced) or (forced is not None and move_key!=forced)))
+                self.add_item(MoveButton(cog, encounter_id, index, move_key, (pp<=0 and move_key!=forced) or (forced is not None and move_key!=forced) or battle.effects.get("player",{}).get("disabled")==move_key))
         self.add_item(BackButton(cog, encounter_id, row=2))
 
 
