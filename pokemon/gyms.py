@@ -116,7 +116,7 @@ def gym_status_embed(user,conf,challenge_command="[p]poke gym challenge",leader_
             embed.add_field(name="Next challenge · Locked",value=f"{upcoming.leader} · {upcoming.city}\nThis Gym is still under development.",inline=True);embed.set_footer(text="Only completed Gym Leader battles can be challenged.")
     else:
         embed.add_field(name="Journey",value=f"All eight {region.title()} badges earned.",inline=True)
-        embed.set_footer(text=f"You completed the {region.title()} Gym challenge.")
+        embed.set_footer(text=f"You completed the {region.title()} Gym challenge. Continue with poke league.")
     return embed
 
 
@@ -141,6 +141,8 @@ def trainer_profile_embed(user,conf,max_collection):
         embed.add_field(name="Partner",value=f"{SPECIES[lead['species_id']].name} · Lv. {lead['level']}\nHP {current}/{maximum} · {progress}",inline=False)
     else:
         embed.add_field(name="Partner",value="Choose a starter to begin your journey.",inline=False)
+    titles=[f"{key.replace('_',' ').title()}: {value.get('wins',0)}" for key,value in conf.get("league",{}).items() if value.get("wins",0)]
+    if titles:embed.add_field(name="League victories",value=" · ".join(titles),inline=False)
     upcoming=next_gym(badges,gym_region(conf))
     embed.set_footer(text=(f"Next: {upcoming.leader} in {upcoming.city}" if upcoming and upcoming.key in COMPLETED_GYMS else f"Next: {upcoming.leader} · Locked while under development" if upcoming else f"{gym_region(conf).title()} Gym challenge complete"))
     return embed

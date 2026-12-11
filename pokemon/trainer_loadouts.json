@@ -1,0 +1,1615 @@
+{
+  "schema": 1,
+  "source": "pret/pokefirered src/data/trainer_parties.h and pret/pokecrystal data/trainers/parties.asm. Existing Gym roster order and Giovanni Rhydon are preserved; moves are matched by species/level. Blue uses the Charizard variant.",
+  "trainers": {
+    "boulder": [
+      {
+        "species_id": 74,
+        "level": 12,
+        "moves": [
+          "tackle",
+          "defense_curl"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 95,
+        "level": 14,
+        "moves": [
+          "tackle",
+          "bind",
+          "rock_tomb"
+        ],
+        "held_item": "",
+        "iv": 0
+      }
+    ],
+    "cascade": [
+      {
+        "species_id": 120,
+        "level": 18,
+        "moves": [
+          "tackle",
+          "harden",
+          "recover",
+          "water_pulse"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 121,
+        "level": 21,
+        "moves": [
+          "swift",
+          "recover",
+          "rapid_spin",
+          "water_pulse"
+        ],
+        "held_item": "",
+        "iv": 0
+      }
+    ],
+    "thunder": [
+      {
+        "species_id": 100,
+        "level": 21,
+        "moves": [
+          "sonic_boom",
+          "tackle",
+          "screech",
+          "shock_wave"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 25,
+        "level": 18,
+        "moves": [
+          "quick_attack",
+          "thunder_wave",
+          "double_team",
+          "shock_wave"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 26,
+        "level": 24,
+        "moves": [
+          "quick_attack",
+          "thunder_wave",
+          "double_team",
+          "shock_wave"
+        ],
+        "held_item": "",
+        "iv": 0
+      }
+    ],
+    "rainbow": [
+      {
+        "species_id": 71,
+        "level": 29,
+        "moves": [
+          "stun_spore",
+          "acid",
+          "poison_powder",
+          "giga_drain"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 114,
+        "level": 24,
+        "moves": [
+          "poison_powder",
+          "constrict",
+          "ingrain",
+          "giga_drain"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 45,
+        "level": 29,
+        "moves": [
+          "sleep_powder",
+          "acid",
+          "stun_spore",
+          "giga_drain"
+        ],
+        "held_item": "",
+        "iv": 0
+      }
+    ],
+    "soul": [
+      {
+        "species_id": 109,
+        "level": 37,
+        "moves": [
+          "self_destruct",
+          "sludge",
+          "smokescreen",
+          "toxic"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 89,
+        "level": 39,
+        "moves": [
+          "minimize",
+          "sludge",
+          "acid_armor",
+          "toxic"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 109,
+        "level": 37,
+        "moves": [
+          "self_destruct",
+          "sludge",
+          "smokescreen",
+          "toxic"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 110,
+        "level": 43,
+        "moves": [
+          "tackle",
+          "sludge",
+          "smokescreen",
+          "toxic"
+        ],
+        "held_item": "",
+        "iv": 0
+      }
+    ],
+    "marsh": [
+      {
+        "species_id": 64,
+        "level": 38,
+        "moves": [
+          "psybeam",
+          "reflect",
+          "future_sight",
+          "calm_mind"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 122,
+        "level": 37,
+        "moves": [
+          "barrier",
+          "psybeam",
+          "baton_pass",
+          "calm_mind"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 49,
+        "level": 38,
+        "moves": [
+          "psybeam",
+          "gust",
+          "leech_life",
+          "supersonic"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 65,
+        "level": 43,
+        "moves": [
+          "psychic",
+          "recover",
+          "future_sight",
+          "calm_mind"
+        ],
+        "held_item": "",
+        "iv": 0
+      }
+    ],
+    "volcano": [
+      {
+        "species_id": 58,
+        "level": 42,
+        "moves": [
+          "bite",
+          "roar",
+          "take_down",
+          "fire_blast"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 77,
+        "level": 40,
+        "moves": [
+          "stomp",
+          "bounce",
+          "fire_spin",
+          "fire_blast"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 78,
+        "level": 42,
+        "moves": [
+          "stomp",
+          "bounce",
+          "fire_spin",
+          "fire_blast"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 59,
+        "level": 47,
+        "moves": [
+          "bite",
+          "roar",
+          "take_down",
+          "fire_blast"
+        ],
+        "held_item": "",
+        "iv": 0
+      }
+    ],
+    "earth": [
+      {
+        "species_id": 111,
+        "level": 45,
+        "moves": [
+          "take_down",
+          "rock_blast",
+          "scary_face",
+          "earthquake"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 51,
+        "level": 42,
+        "moves": [
+          "slash",
+          "sand_tomb",
+          "mud_slap",
+          "earthquake"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 31,
+        "level": 44,
+        "moves": [
+          "body_slam",
+          "double_kick",
+          "poison_sting",
+          "earthquake"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 34,
+        "level": 45,
+        "moves": [
+          "thrash",
+          "double_kick",
+          "poison_sting",
+          "earthquake"
+        ],
+        "held_item": "",
+        "iv": 0
+      },
+      {
+        "species_id": 112,
+        "level": 50,
+        "moves": [
+          "take_down",
+          "rock_blast",
+          "scary_face",
+          "earthquake"
+        ],
+        "held_item": "",
+        "iv": 0,
+        "source_species_id": 111
+      }
+    ],
+    "zephyr": [
+      {
+        "species_id": 16,
+        "level": 7,
+        "moves": [
+          "tackle",
+          "mud_slap"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 17,
+        "level": 9,
+        "moves": [
+          "tackle",
+          "mud_slap",
+          "gust"
+        ],
+        "held_item": ""
+      }
+    ],
+    "hive": [
+      {
+        "species_id": 11,
+        "level": 14,
+        "moves": [
+          "tackle",
+          "string_shot",
+          "harden"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 14,
+        "level": 14,
+        "moves": [
+          "poison_sting",
+          "string_shot",
+          "harden"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 123,
+        "level": 16,
+        "moves": [
+          "quick_attack",
+          "leer",
+          "fury_cutter"
+        ],
+        "held_item": ""
+      }
+    ],
+    "plain": [
+      {
+        "species_id": 35,
+        "level": 18,
+        "moves": [
+          "double_slap",
+          "mimic",
+          "encore",
+          "metronome"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 241,
+        "level": 20,
+        "moves": [
+          "rollout",
+          "attract",
+          "stomp",
+          "milk_drink"
+        ],
+        "held_item": ""
+      }
+    ],
+    "fog": [
+      {
+        "species_id": 92,
+        "level": 21,
+        "moves": [
+          "lick",
+          "spite",
+          "mean_look",
+          "curse"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 93,
+        "level": 21,
+        "moves": [
+          "hypnosis",
+          "mimic",
+          "curse",
+          "night_shade"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 94,
+        "level": 25,
+        "moves": [
+          "hypnosis",
+          "shadow_ball",
+          "mean_look",
+          "dream_eater"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 93,
+        "level": 23,
+        "moves": [
+          "spite",
+          "mean_look",
+          "mimic",
+          "night_shade"
+        ],
+        "held_item": ""
+      }
+    ],
+    "storm": [
+      {
+        "species_id": 57,
+        "level": 27,
+        "moves": [
+          "leer",
+          "rage",
+          "karate_chop",
+          "fury_swipes"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 62,
+        "level": 30,
+        "moves": [
+          "hypnosis",
+          "mind_reader",
+          "surf",
+          "dynamic_punch"
+        ],
+        "held_item": ""
+      }
+    ],
+    "mineral": [
+      {
+        "species_id": 81,
+        "level": 30,
+        "moves": [
+          "thunderbolt",
+          "supersonic",
+          "sonic_boom",
+          "thunder_wave"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 81,
+        "level": 30,
+        "moves": [
+          "thunderbolt",
+          "supersonic",
+          "sonic_boom",
+          "thunder_wave"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 208,
+        "level": 35,
+        "moves": [
+          "screech",
+          "sunny_day",
+          "rock_throw",
+          "iron_tail"
+        ],
+        "held_item": ""
+      }
+    ],
+    "glacier": [
+      {
+        "species_id": 86,
+        "level": 27,
+        "moves": [
+          "headbutt",
+          "icy_wind",
+          "aurora_beam",
+          "rest"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 87,
+        "level": 29,
+        "moves": [
+          "headbutt",
+          "icy_wind",
+          "aurora_beam",
+          "rest"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 221,
+        "level": 31,
+        "moves": [
+          "icy_wind",
+          "fury_attack",
+          "mist",
+          "blizzard"
+        ],
+        "held_item": ""
+      }
+    ],
+    "rising": [
+      {
+        "species_id": 148,
+        "level": 37,
+        "moves": [
+          "thunder_wave",
+          "surf",
+          "slam",
+          "dragon_breath"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 148,
+        "level": 37,
+        "moves": [
+          "thunder_wave",
+          "thunderbolt",
+          "slam",
+          "dragon_breath"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 148,
+        "level": 37,
+        "moves": [
+          "thunder_wave",
+          "ice_beam",
+          "slam",
+          "dragon_breath"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 230,
+        "level": 40,
+        "moves": [
+          "smokescreen",
+          "surf",
+          "hyper_beam",
+          "dragon_breath"
+        ],
+        "held_item": ""
+      }
+    ],
+    "league_kanto_lorelei": [
+      {
+        "species_id": 87,
+        "level": 52,
+        "moves": [
+          "ice_beam",
+          "surf",
+          "hail",
+          "safeguard"
+        ],
+        "held_item": "",
+        "iv": 30
+      },
+      {
+        "species_id": 91,
+        "level": 51,
+        "moves": [
+          "spikes",
+          "protect",
+          "hail",
+          "dive"
+        ],
+        "held_item": "",
+        "iv": 30
+      },
+      {
+        "species_id": 80,
+        "level": 52,
+        "moves": [
+          "ice_beam",
+          "surf",
+          "amnesia",
+          "yawn"
+        ],
+        "held_item": "",
+        "iv": 30
+      },
+      {
+        "species_id": 124,
+        "level": 54,
+        "moves": [
+          "ice_punch",
+          "double_slap",
+          "lovely_kiss",
+          "attract"
+        ],
+        "held_item": "",
+        "iv": 30
+      },
+      {
+        "species_id": 131,
+        "level": 54,
+        "moves": [
+          "confuse_ray",
+          "ice_beam",
+          "surf",
+          "body_slam"
+        ],
+        "held_item": "sitrus_berry",
+        "iv": 30
+      }
+    ],
+    "league_kanto_bruno": [
+      {
+        "species_id": 95,
+        "level": 51,
+        "moves": [
+          "earthquake",
+          "rock_tomb",
+          "iron_tail",
+          "roar"
+        ],
+        "held_item": "",
+        "iv": 30
+      },
+      {
+        "species_id": 107,
+        "level": 53,
+        "moves": [
+          "sky_uppercut",
+          "mach_punch",
+          "rock_tomb",
+          "counter"
+        ],
+        "held_item": "",
+        "iv": 30
+      },
+      {
+        "species_id": 106,
+        "level": 53,
+        "moves": [
+          "mega_kick",
+          "foresight",
+          "brick_break",
+          "facade"
+        ],
+        "held_item": "",
+        "iv": 30
+      },
+      {
+        "species_id": 95,
+        "level": 54,
+        "moves": [
+          "double_edge",
+          "earthquake",
+          "iron_tail",
+          "sand_tomb"
+        ],
+        "held_item": "",
+        "iv": 30
+      },
+      {
+        "species_id": 68,
+        "level": 56,
+        "moves": [
+          "cross_chop",
+          "bulk_up",
+          "scary_face",
+          "rock_tomb"
+        ],
+        "held_item": "sitrus_berry",
+        "iv": 30
+      }
+    ],
+    "league_kanto_agatha": [
+      {
+        "species_id": 94,
+        "level": 54,
+        "moves": [
+          "shadow_punch",
+          "confuse_ray",
+          "toxic",
+          "double_team"
+        ],
+        "held_item": "",
+        "iv": 30
+      },
+      {
+        "species_id": 42,
+        "level": 54,
+        "moves": [
+          "confuse_ray",
+          "poison_fang",
+          "air_cutter",
+          "bite"
+        ],
+        "held_item": "",
+        "iv": 30
+      },
+      {
+        "species_id": 93,
+        "level": 53,
+        "moves": [
+          "hypnosis",
+          "dream_eater",
+          "curse",
+          "mean_look"
+        ],
+        "held_item": "",
+        "iv": 30
+      },
+      {
+        "species_id": 24,
+        "level": 56,
+        "moves": [
+          "sludge_bomb",
+          "screech",
+          "iron_tail",
+          "bite"
+        ],
+        "held_item": "",
+        "iv": 30
+      },
+      {
+        "species_id": 94,
+        "level": 58,
+        "moves": [
+          "shadow_ball",
+          "sludge_bomb",
+          "hypnosis",
+          "nightmare"
+        ],
+        "held_item": "sitrus_berry",
+        "iv": 30
+      }
+    ],
+    "league_kanto_lance": [
+      {
+        "species_id": 130,
+        "level": 56,
+        "moves": [
+          "hyper_beam",
+          "dragon_rage",
+          "twister",
+          "bite"
+        ],
+        "held_item": "",
+        "iv": 30
+      },
+      {
+        "species_id": 148,
+        "level": 54,
+        "moves": [
+          "hyper_beam",
+          "safeguard",
+          "dragon_rage",
+          "outrage"
+        ],
+        "held_item": "",
+        "iv": 30
+      },
+      {
+        "species_id": 148,
+        "level": 54,
+        "moves": [
+          "hyper_beam",
+          "safeguard",
+          "thunder_wave",
+          "outrage"
+        ],
+        "held_item": "",
+        "iv": 30
+      },
+      {
+        "species_id": 142,
+        "level": 58,
+        "moves": [
+          "hyper_beam",
+          "ancient_power",
+          "wing_attack",
+          "scary_face"
+        ],
+        "held_item": "",
+        "iv": 30
+      },
+      {
+        "species_id": 149,
+        "level": 60,
+        "moves": [
+          "hyper_beam",
+          "safeguard",
+          "outrage",
+          "wing_attack"
+        ],
+        "held_item": "sitrus_berry",
+        "iv": 30
+      }
+    ],
+    "league_kanto_blue": [
+      {
+        "species_id": 18,
+        "level": 59,
+        "moves": [
+          "aerial_ace",
+          "feather_dance",
+          "sand_attack",
+          "whirlwind"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 65,
+        "level": 57,
+        "moves": [
+          "psychic",
+          "future_sight",
+          "recover",
+          "reflect"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 112,
+        "level": 59,
+        "moves": [
+          "take_down",
+          "earthquake",
+          "rock_tomb",
+          "scary_face"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 103,
+        "level": 59,
+        "moves": [
+          "giga_drain",
+          "egg_bomb",
+          "sleep_powder",
+          "light_screen"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 130,
+        "level": 61,
+        "moves": [
+          "hydro_pump",
+          "dragon_rage",
+          "bite",
+          "thrash"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 6,
+        "level": 63,
+        "moves": [
+          "fire_blast",
+          "aerial_ace",
+          "slash",
+          "fire_spin"
+        ],
+        "held_item": "sitrus_berry",
+        "iv": 31
+      }
+    ],
+    "league_rematch_lorelei": [
+      {
+        "species_id": 87,
+        "level": 64,
+        "moves": [
+          "ice_beam",
+          "surf",
+          "signal_beam",
+          "double_team"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 91,
+        "level": 63,
+        "moves": [
+          "ice_beam",
+          "surf",
+          "supersonic",
+          "rain_dance"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 221,
+        "level": 63,
+        "moves": [
+          "blizzard",
+          "earthquake",
+          "double_edge",
+          "rock_slide"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 124,
+        "level": 66,
+        "moves": [
+          "ice_beam",
+          "psychic",
+          "lovely_kiss",
+          "attract"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 131,
+        "level": 66,
+        "moves": [
+          "ice_beam",
+          "surf",
+          "psychic",
+          "thunder"
+        ],
+        "held_item": "cheri_berry",
+        "iv": 31
+      }
+    ],
+    "league_rematch_bruno": [
+      {
+        "species_id": 208,
+        "level": 65,
+        "moves": [
+          "earthquake",
+          "iron_tail",
+          "crunch",
+          "rock_tomb"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 107,
+        "level": 65,
+        "moves": [
+          "sky_uppercut",
+          "mach_punch",
+          "rock_slide",
+          "counter"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 106,
+        "level": 65,
+        "moves": [
+          "mega_kick",
+          "foresight",
+          "earthquake",
+          "rock_slide"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 208,
+        "level": 66,
+        "moves": [
+          "earthquake",
+          "iron_tail",
+          "crunch",
+          "dragon_breath"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 68,
+        "level": 68,
+        "moves": [
+          "cross_chop",
+          "earthquake",
+          "brick_break",
+          "rock_slide"
+        ],
+        "held_item": "persim_berry",
+        "iv": 31
+      }
+    ],
+    "league_rematch_agatha": [
+      {
+        "species_id": 94,
+        "level": 66,
+        "moves": [
+          "shadow_ball",
+          "psychic",
+          "confuse_ray",
+          "hypnosis"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 169,
+        "level": 66,
+        "moves": [
+          "sludge_bomb",
+          "air_cutter",
+          "shadow_ball",
+          "confuse_ray"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 200,
+        "level": 65,
+        "moves": [
+          "shadow_ball",
+          "psychic",
+          "thunderbolt",
+          "attract"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 24,
+        "level": 68,
+        "moves": [
+          "sludge_bomb",
+          "earthquake",
+          "giga_drain",
+          "double_team"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 94,
+        "level": 70,
+        "moves": [
+          "shadow_ball",
+          "psychic",
+          "thunderbolt",
+          "sludge_bomb"
+        ],
+        "held_item": "chesto_berry",
+        "iv": 31
+      }
+    ],
+    "league_rematch_lance": [
+      {
+        "species_id": 130,
+        "level": 68,
+        "moves": [
+          "hyper_beam",
+          "dragon_dance",
+          "earthquake",
+          "thunder_wave"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 149,
+        "level": 66,
+        "moves": [
+          "hyper_beam",
+          "earthquake",
+          "dragon_claw",
+          "flamethrower"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 230,
+        "level": 66,
+        "moves": [
+          "hyper_beam",
+          "dragon_dance",
+          "surf",
+          "ice_beam"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 142,
+        "level": 70,
+        "moves": [
+          "hyper_beam",
+          "ancient_power",
+          "aerial_ace",
+          "earthquake"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 149,
+        "level": 72,
+        "moves": [
+          "hyper_beam",
+          "outrage",
+          "thunderbolt",
+          "ice_beam"
+        ],
+        "held_item": "persim_berry",
+        "iv": 31
+      }
+    ],
+    "league_rematch_blue": [
+      {
+        "species_id": 214,
+        "level": 72,
+        "moves": [
+          "megahorn",
+          "earthquake",
+          "counter",
+          "rock_tomb"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 65,
+        "level": 73,
+        "moves": [
+          "psychic",
+          "shadow_ball",
+          "calm_mind",
+          "reflect"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 248,
+        "level": 72,
+        "moves": [
+          "crunch",
+          "earthquake",
+          "thunderbolt",
+          "aerial_ace"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 103,
+        "level": 73,
+        "moves": [
+          "giga_drain",
+          "psychic",
+          "sleep_powder",
+          "light_screen"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 130,
+        "level": 73,
+        "moves": [
+          "hydro_pump",
+          "dragon_dance",
+          "earthquake",
+          "hyper_beam"
+        ],
+        "held_item": "",
+        "iv": 31
+      },
+      {
+        "species_id": 6,
+        "level": 75,
+        "moves": [
+          "fire_blast",
+          "dragon_claw",
+          "aerial_ace",
+          "earthquake"
+        ],
+        "held_item": "sitrus_berry",
+        "iv": 31
+      }
+    ],
+    "league_johto_will": [
+      {
+        "species_id": 178,
+        "level": 40,
+        "moves": [
+          "quick_attack",
+          "future_sight",
+          "confuse_ray",
+          "psychic"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 124,
+        "level": 41,
+        "moves": [
+          "double_slap",
+          "lovely_kiss",
+          "ice_punch",
+          "psychic"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 103,
+        "level": 41,
+        "moves": [
+          "reflect",
+          "leech_seed",
+          "egg_bomb",
+          "psychic"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 80,
+        "level": 41,
+        "moves": [
+          "curse",
+          "amnesia",
+          "body_slam",
+          "psychic"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 178,
+        "level": 42,
+        "moves": [
+          "quick_attack",
+          "future_sight",
+          "confuse_ray",
+          "psychic"
+        ],
+        "held_item": ""
+      }
+    ],
+    "league_johto_koga": [
+      {
+        "species_id": 168,
+        "level": 40,
+        "moves": [
+          "double_team",
+          "spider_web",
+          "baton_pass",
+          "giga_drain"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 49,
+        "level": 41,
+        "moves": [
+          "supersonic",
+          "gust",
+          "psychic",
+          "toxic"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 205,
+        "level": 43,
+        "moves": [
+          "protect",
+          "swift",
+          "explosion",
+          "spikes"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 89,
+        "level": 42,
+        "moves": [
+          "minimize",
+          "acid_armor",
+          "sludge_bomb",
+          "toxic"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 169,
+        "level": 44,
+        "moves": [
+          "double_team",
+          "quick_attack",
+          "wing_attack",
+          "toxic"
+        ],
+        "held_item": ""
+      }
+    ],
+    "league_johto_bruno": [
+      {
+        "species_id": 237,
+        "level": 42,
+        "moves": [
+          "pursuit",
+          "quick_attack",
+          "dig",
+          "detect"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 106,
+        "level": 42,
+        "moves": [
+          "swagger",
+          "double_kick",
+          "high_jump_kick",
+          "foresight"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 107,
+        "level": 42,
+        "moves": [
+          "thunder_punch",
+          "ice_punch",
+          "fire_punch",
+          "mach_punch"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 95,
+        "level": 43,
+        "moves": [
+          "bind",
+          "earthquake",
+          "sandstorm",
+          "rock_slide"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 68,
+        "level": 46,
+        "moves": [
+          "rock_slide",
+          "foresight",
+          "vital_throw",
+          "cross_chop"
+        ],
+        "held_item": ""
+      }
+    ],
+    "league_johto_karen": [
+      {
+        "species_id": 197,
+        "level": 42,
+        "moves": [
+          "sand_attack",
+          "confuse_ray",
+          "feint_attack",
+          "mean_look"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 45,
+        "level": 42,
+        "moves": [
+          "stun_spore",
+          "acid",
+          "moonlight",
+          "petal_dance"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 94,
+        "level": 45,
+        "moves": [
+          "lick",
+          "spite",
+          "curse",
+          "destiny_bond"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 198,
+        "level": 44,
+        "moves": [
+          "quick_attack",
+          "whirlwind",
+          "pursuit",
+          "feint_attack"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 229,
+        "level": 47,
+        "moves": [
+          "roar",
+          "pursuit",
+          "flamethrower",
+          "crunch"
+        ],
+        "held_item": ""
+      }
+    ],
+    "league_johto_lance": [
+      {
+        "species_id": 130,
+        "level": 44,
+        "moves": [
+          "flail",
+          "rain_dance",
+          "surf",
+          "hyper_beam"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 149,
+        "level": 47,
+        "moves": [
+          "thunder_wave",
+          "twister",
+          "thunder",
+          "hyper_beam"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 149,
+        "level": 47,
+        "moves": [
+          "thunder_wave",
+          "twister",
+          "blizzard",
+          "hyper_beam"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 142,
+        "level": 46,
+        "moves": [
+          "wing_attack",
+          "ancient_power",
+          "rock_slide",
+          "hyper_beam"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 6,
+        "level": 46,
+        "moves": [
+          "flamethrower",
+          "wing_attack",
+          "slash",
+          "hyper_beam"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 149,
+        "level": 50,
+        "moves": [
+          "fire_blast",
+          "safeguard",
+          "outrage",
+          "hyper_beam"
+        ],
+        "held_item": ""
+      }
+    ],
+    "league_red": [
+      {
+        "species_id": 25,
+        "level": 81,
+        "moves": [
+          "charm",
+          "quick_attack",
+          "thunderbolt",
+          "thunder"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 196,
+        "level": 73,
+        "moves": [
+          "mud_slap",
+          "reflect",
+          "swift",
+          "psychic"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 143,
+        "level": 75,
+        "moves": [
+          "amnesia",
+          "snore",
+          "rest",
+          "body_slam"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 3,
+        "level": 77,
+        "moves": [
+          "sunny_day",
+          "giga_drain",
+          "synthesis",
+          "solar_beam"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 6,
+        "level": 77,
+        "moves": [
+          "flamethrower",
+          "wing_attack",
+          "slash",
+          "fire_spin"
+        ],
+        "held_item": ""
+      },
+      {
+        "species_id": 9,
+        "level": 77,
+        "moves": [
+          "rain_dance",
+          "surf",
+          "blizzard",
+          "whirlpool"
+        ],
+        "held_item": ""
+      }
+    ]
+  }
+}

@@ -549,7 +549,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         returning=ctx.send.await_args.kwargs
         self.assertEqual(returning["embed"].title,"Trainer’s Pokemon Menu")
         self.assertIsInstance(returning["view"],MainMenuView)
-        self.assertEqual(len(returning["view"].children),11)
+        self.assertEqual(len(returning["view"].children),13)
         self.assertIn("Trade",[item.label for item in returning["view"].children])
         ctx.send_help.assert_not_awaited()
 
@@ -1227,14 +1227,14 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("All eight",status.fields[1].value)
         self.assertIn("complete",trainer_profile_embed(user,stored,246).footer.text)
 
-    async def test_gym_view_removes_bag_and_rejects_poke_balls(self):
+    async def test_gym_view_allows_medicine_bag_and_rejects_poke_balls(self):
         current=battle();current.battle_kind="gym";current.gym_key="boulder"
         cog=Pokemon.__new__(Pokemon);cog.battles={1:current};cog.locks={}
         view=BattleView(cog,1)
-        self.assertEqual([item.label for item in view.children],["Fight","Pokemon","Run"])
+        self.assertEqual([item.label for item in view.children],["Fight","Pokemon","Bag","Run"])
         interaction=SimpleNamespace(user=SimpleNamespace(id=current.user_id),response=SimpleNamespace(send_message=AsyncMock()))
         await cog.throw_ball(interaction,1)
-        interaction.response.send_message.assert_awaited_once_with("Poke Balls cannot be used in a Gym battle.",ephemeral=True)
+        interaction.response.send_message.assert_awaited_once_with("Poke Balls cannot be used in a trainer battle.",ephemeral=True)
 
     async def test_server_settings_lists_channels_and_spawn_progress(self):
         conf={"enabled":True,"channels":[10,20],"center_channel":30,"max_active_encounters":4,"concurrency_owner_override":False,"threshold_min":8,"threshold_max":15,"threshold":12,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"active_encounter":None,"activity":0,"pace":"normal","battle_timeout":1800,"spawn_mode":"activity"}

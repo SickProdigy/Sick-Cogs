@@ -57,7 +57,7 @@ class MainMenuView(discord.ui.View):
     ITEMS=(
         ("party","Party","👥",0),("collection","Collection","📦",0),("pokedex","Pokedex","📕",0),("bag","Bag","🎒",0),("research","Research","📋",0),
         ("profile","Profile","🪪",1),("achievements","Goals","🏆",1),("gym","Gyms","🎖️",1),("mart","Mart","🛒",1),("style","Switch Style","🎨",1),
-        ("trade","Trade","🔄",2),
+        ("trade","Trade","🔄",2),("league","League","🏆",2),("daycare","Day Care","🥚",2),
     )
     def __init__(self,cog,user_id):
         super().__init__(timeout=180);self.cog=cog;self.user_id=user_id
@@ -425,6 +425,16 @@ class EncounterView(discord.ui.View):
         await self.cog.claim(interaction, self.encounter_id)
 
 
+class LeagueChallengeView(discord.ui.View):
+    def __init__(self,cog,user_id,route,leader,enabled=True):
+        super().__init__(timeout=180);self.cog=cog;self.user_id=user_id;self.route=route
+        self.challenge.label=f"Challenge {leader}";self.challenge.disabled=not enabled
+    async def interaction_check(self,interaction):
+        if interaction.user.id==self.user_id:return True
+        await interaction.response.send_message("This League challenge belongs to another trainer.",ephemeral=True);return False
+    @discord.ui.button(label="Challenge",style=discord.ButtonStyle.primary)
+    async def challenge(self,interaction,button):await self.cog.league_challenge_interaction(interaction,self.route)
+
 class BattleMenu(discord.ui.View):
     def __init__(self, cog, encounter_id):
         super().__init__(timeout=None)
@@ -443,8 +453,6 @@ class BattleView(BattleMenu):
     def __init__(self, cog, encounter_id):
         super().__init__(cog, encounter_id)
         battle=self.cog.battles.get(encounter_id)
-        if battle and battle.battle_kind=="gym":
-            self.remove_item(self.bag)
         if battle and battle.needs_switch:
             self.fight.disabled=True
         for item in self.children:
@@ -568,6 +576,9 @@ class BagView(BattleMenu):
             for button,key in ((self.ball,"poke_ball"),(self.great_ball,"great_ball"),(self.ultra_ball,"ultra_ball"),(self.potion,"potion"),(self.revive,"revive")):
                 button.label=f"{button.label} x{counts[key]}";button.disabled=counts[key]<1
         self.ball.custom_id=f"pokemon:{encounter_id}:bag:ball";self.great_ball.custom_id=f"pokemon:{encounter_id}:bag:great";self.ultra_ball.custom_id=f"pokemon:{encounter_id}:bag:ultra";self.potion.custom_id=f"pokemon:{encounter_id}:bag:potion";self.revive.custom_id=f"pokemon:{encounter_id}:bag:revive";self.back.custom_id=f"pokemon:{encounter_id}:bag:back"
+        battle=cog.battles.get(encounter_id)
+        if battle and battle.battle_kind=="gym":
+            for button in (self.ball,self.great_ball,self.ultra_ball):self.remove_item(button)
 
     @discord.ui.button(label="Poke Ball",emoji="🔴",style=discord.ButtonStyle.success,custom_id="ball",row=0)
     async def ball(self,interaction,button):await self.cog.throw_ball(interaction,self.encounter_id,"poke_ball")

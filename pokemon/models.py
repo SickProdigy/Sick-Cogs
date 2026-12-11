@@ -44,6 +44,7 @@ class OwnedPokemon:
     held_item: str = ""
     pending_sources: dict = field(default_factory=dict)
     in_daycare: bool = False
+    in_league: bool = False
 
     def __post_init__(self):
         self.friendship=max(0,min(255,int(self.friendship)))
@@ -350,12 +351,17 @@ class Battle(BattleEffects):
             side["native_key"]=key;side["native"]=native
         return side["native"]
 
-    def initialize_opponents(self,team):
+    def initialize_opponents(self,team,loadouts=None):
         self.opponent_party=[]
         for index,(species_id,level) in enumerate(team):
             native=OwnedPokemon.create(f"opponent-{index}",int(species_id),int(level),seed=self.seed+991+index*104729,catalog_version=self.catalog_version);native.caught_at=None
+            if loadouts:
+                given=loadouts[index]
+                if int(given['species_id'])!=int(species_id) or int(given['level'])!=int(level):raise BattleError("Bundled trainer loadout does not match its roster.")
+                native.moves=tuple(given['moves']);native.move_pp={key:MOVES[key].pp for key in native.moves};native.held_item=given.get('held_item','')
+                if given.get('iv') is not None:native.ivs={key:max(0,min(31,int(given['iv']))) for key in native.ivs}
             maximum=pokemon_max_hp(native)
-            self.opponent_party.append({"species_id":int(species_id),"level":int(level),"hp":maximum,"max_hp":maximum,"status":"","status_turns":0,"pp":{},"confusion_turns":0,"native":native.raw(),"ability":native.ability})
+            self.opponent_party.append({"species_id":int(species_id),"level":int(level),"hp":maximum,"max_hp":maximum,"status":"","status_turns":0,"pp":dict(native.move_pp) if loadouts else {},"confusion_turns":0,"native":native.raw(),"ability":native.ability,"held_item":native.held_item})
         self.opponent_index=0;self.opponents_defeated=[]
         if self.opponent_party:self._load_opponent(0)
 
@@ -718,7 +724,7 @@ class Battle(BattleEffects):
         self.state = "ran"
         self.escape_reason = ""
         trainer=" ".join(str(self.trainer_name or "Trainer").split())[:24] or "Trainer"
-        self.result = "You forfeited the Gym challenge." if self.battle_kind=="gym" else f"{trainer} got away safely!"
+        self.result = "You forfeited the League challenge." if self.effects.get("league_route") else "You forfeited the Gym challenge." if self.battle_kind=="gym" else f"{trainer} got away safely!"
         self._record("run")
 
     def caught(self, instance_id=None):

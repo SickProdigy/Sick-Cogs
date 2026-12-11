@@ -20,13 +20,14 @@ from .daycare import MAX_EGGS,daycare_state,breeding_pair,advance_daycare
 from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,evolution_hint
 from .gyms import COMPLETED_GYMS,GYMS,earned_badges,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
 from .pokedex import POKEDEX_STYLES,PokedexSession,PokedexView,render_pokedex,resolve_style
+from .league import TRAINERS,TRAINER_LOADOUTS,LEAGUE_ROUTES,LEAGUE_TRAINERS,league_state,league_unlocked,clear_league_run,settle_league
 from .renderer import BattleRenderer,ENCOUNTER_BACKDROPS,RenderError
-from .views import STARTERS,HeldItemView,BagView,BattleView,CollectionBrowserView,EncounterView,FieldBagView,FieldMedicineView,FieldStoneView,FieldEvolutionResultView,FightView,MedicineView,MoveLearnView,PartyPlacementView,PartyView,StarterView,MainMenuView,TradeView,TradeLobbyView,TradeSelectionView,GymChallengeView,TradeCollectionView,ReleasePokemonView,MartView
+from .views import STARTERS,LeagueChallengeView,HeldItemView,BagView,BattleView,CollectionBrowserView,EncounterView,FieldBagView,FieldMedicineView,FieldStoneView,FieldEvolutionResultView,FightView,MedicineView,MoveLearnView,PartyPlacementView,PartyView,StarterView,MainMenuView,TradeView,TradeLobbyView,TradeSelectionView,GymChallengeView,TradeCollectionView,ReleasePokemonView,MartView
 
 log=logging.getLogger("red.sick-cogs.Pokemon")
 CONFIG_IDENTIFIER=813604927242
 GUILD={"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
-USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
+USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","league":{},"badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
 HM_MOVES={"cut","fly","surf","strength","flash","rock_smash","waterfall","dive"}
 MACHINE_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["machine"]})
 TUTOR_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["tutor"]})
@@ -354,7 +355,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.40";__author__="SickProdigy"
+    __version__="1.4.41";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -365,6 +366,7 @@ class Pokemon(commands.Cog):
         await self._migrate()
         await self.recover_trades()
         for key,raw in (await self.config.encounters()).items():
+            raw=await self.recover_league_encounter(key,raw)
             if raw.get("battle") and encounter_state(raw)=="battle":
                 battle=Battle.from_raw(raw["battle"]);self.battles[battle.encounter_id]=battle
                 if battle.state=="active":
@@ -382,6 +384,25 @@ class Pokemon(commands.Cog):
                 self.bot.add_view(TradeLobbyView(self,int(key),raw),message_id=int(raw["message_id"]))
             elif raw.get("state")=="offered" and raw.get("message_id"):
                 self.bot.add_view(TradeView(self,int(key),int(raw["offerer_id"]),int(raw["recipient_id"])),message_id=int(raw["message_id"]))
+    async def recover_league_encounter(self,key,raw):
+        snapshot=raw.get("battle") or {}
+        if snapshot.get("effects",{}).get("league_route") not in LEAGUE_ROUTES:return raw
+        battle=Battle.from_raw(snapshot)
+        async with self.lock(("user",battle.user_id)):
+            conf=await self.config.user_from_id(battle.user_id).all();result=conf.get("league_results",{}).get(str(battle.encounter_id));changed=False
+            if result and (battle.state=="active" or encounter_state(raw)=="battle"):
+                battle.state=result['state'];battle.result="This League battle is already settled. Your saved League progress and team are preserved.";changed=True
+            elif encounter_state(raw)=="expired":
+                run=conf.get("league",{}).get(battle.effects['league_route'],{})
+                if run.get('active') and str(run.get('battle_id'))==str(battle.encounter_id):
+                    battle.state='expired';self.apply_battle_party(conf,battle);self.record_battle_result(conf,battle);await self.config.user_from_id(battle.user_id).set(conf)
+            if changed:
+                raw=dict(raw);raw.update(state=battle.state,battle=battle.raw(),message_sync_pending=True)
+                async with self.lock("encounters"):
+                    records=await self.config.encounters()
+                    if str(key) in records:records[str(key)]=raw;await self.config.encounters.set(records)
+        return raw
+
     def cog_unload(self):
         self.cleanup_loop.cancel();self.bot.loop.create_task(self.renderer.close())
     @tasks.loop(seconds=60)
@@ -484,7 +505,9 @@ class Pokemon(commands.Cog):
         except (KeyError,TypeError,ValueError):return
         battle.state="expired"
         async with self.lock(("user",battle.user_id)):
-            conf=await self.config.user_from_id(battle.user_id).all();self.apply_battle_party(conf,battle);self.record_battle_result(conf,battle)
+            conf=await self.config.user_from_id(battle.user_id).all()
+            if str(battle.encounter_id) in conf.get("recorded_battles",[]):return
+            self.apply_battle_party(conf,battle);self.record_battle_result(conf,battle)
             await self.config.user_from_id(battle.user_id).set(conf)
 
     async def process_timed_spawns(self,now=None):
@@ -707,13 +730,13 @@ class Pokemon(commands.Cog):
                     if self.trainer_in_active_battle(int(record["offerer_id"])) or self.trainer_in_active_battle(int(record.get("recipient_id") or 0)):raise ValueError("Finish both trainers’ active battles before accepting the trade.")
                     if gift:
                         offered_ids=list(record.get("offered_ids",[]));owned={raw.get("instance_id"):dict(raw) for raw in offerer.get("collection",[])};offered=[owned.get(identity) for identity in offered_ids]
-                        if not offered_ids or any(raw is None or raw.get("in_daycare") for raw in offered) or len(offerer.get("collection",[]))-len(offered_ids)<1:record["state"]="invalid";trades[str(trade_id)]=record;await self.config.trades.set(trades);return record
+                        if not offered_ids or any(raw is None or raw.get("in_daycare") or raw.get("in_league") for raw in offered) or len(offerer.get("collection",[]))-len(offered_ids)<1:record["state"]="invalid";trades[str(trade_id)]=record;await self.config.trades.set(trades);return record
                         capacity=await self.vip_capacity(int(record.get("recipient_id") or 0));needed=sum(1 for raw in offered if not any(item.get("instance_id")==raw["instance_id"] for item in recipient.get("collection",[])))
                         if len(recipient.get("collection",[]))+needed>capacity:raise ValueError(f"The receiving trainer does not have {needed} free collection slot(s).")
                         record["offered_pokemon"]=offered
                     else:
                         offered=next((dict(raw) for raw in offerer.get("collection",[]) if raw.get("instance_id")==record["offered_id"]),None);requested=next((dict(raw) for raw in recipient.get("collection",[]) if raw.get("instance_id")==record["requested_id"]),None)
-                        if not offered or not requested or offered.get("in_daycare") or requested.get("in_daycare"):record["state"]="invalid";trades[str(trade_id)]=record;await self.config.trades.set(trades);return record
+                        if not offered or not requested or offered.get("in_daycare") or requested.get("in_daycare") or offered.get("in_league") or requested.get("in_league"):record["state"]="invalid";trades[str(trade_id)]=record;await self.config.trades.set(trades);return record
                         record["offered_pokemon"]=offered;record["requested_pokemon"]=requested
                     record["state"]="settling";trades[str(trade_id)]=record;await self.config.trades.set(trades)
                 evolutions=[]
@@ -853,6 +876,8 @@ class Pokemon(commands.Cog):
             encounters=await self.config.encounters();raw=encounters.get(str(eid))
             if not raw or raw.get("state")!="open":await i.response.send_message("This encounter was already claimed.",ephemeral=True);return
             user=await self.config.user(i.user).all()
+            if any(item.get("in_league") for item in user.get("collection",[])):
+                await i.response.send_message("Finish or abandon your League run before another battle.",ephemeral=True);return
             if not user["party"]:
                 embed,files=await self.rendered_starter_choice(i.user)
                 await i.response.send_message(embed=embed,files=files,view=StarterView(self,i.user.id,eid),ephemeral=True)
@@ -1040,6 +1065,10 @@ class Pokemon(commands.Cog):
         if section=="profile":
             embed,files=await self.rendered_trainer_card(user,conf);await interaction.response.send_message(embed=embed,files=files,ephemeral=True);return
         if section=="achievements":await interaction.response.send_message(embed=self.accomplishments_embed(user,conf),ephemeral=True);return
+        if section=="league":
+            route=next((key for key,value in conf.get("league",{}).items() if value.get("active")),gym_region(conf));embed,files,view=self.rendered_league_status(user,conf,route)
+            await interaction.response.send_message(embed=embed,files=files,view=view,ephemeral=True);return
+        if section=="daycare":await interaction.response.send_message(embed=await self.daycare_status_embed(user),ephemeral=True);return
         if section=="gym":
             upcoming=next_gym(conf.get("badges",[]),gym_region(conf));view=GymChallengeView(self,user.id,upcoming.leader) if upcoming and upcoming.key in COMPLETED_GYMS else None
             leader_url,leader_files=self.gym_leader_attachment(upcoming)
@@ -1115,12 +1144,12 @@ class Pokemon(commands.Cog):
     def move_label(key):return MOVES[key].name[:80]
     def battle_embed(self,b):
         active=b.victory_player() if b.state=="won" else b.player;player=SPECIES[active.species_id];wild=SPECIES[b.wild_species_id];wild_name=("Shiny " if b.wild_shiny else "")+wild.name
-        gym=GYMS.get(b.gym_key) if b.battle_kind=="gym" else None
+        gym=TRAINERS.get(b.gym_key) if b.battle_kind=="gym" else None
         if b.state!="active":
             trainer=" ".join(str(b.trainer_name or "Trainer").split())[:24] or "Trainer"
             if b.state=="caught":title=f"Gotcha! {wild_name} was caught by {trainer}!"
-            elif b.state=="won":title=f"{trainer} defeated Gym Leader {gym.leader}!" if gym else f"{trainer} defeated {wild_name}!"
-            elif b.state=="lost":title=f"Gym Leader {gym.leader} defeated {trainer}!" if gym else f"{wild_name} escaped from {trainer}!"
+            elif b.state=="won":title=f"{trainer} defeated {getattr(gym,'title','Gym Leader')} {gym.leader}!" if gym else f"{trainer} defeated {wild_name}!"
+            elif b.state=="lost":title=f"{getattr(gym,'title','Gym Leader')} {gym.leader} defeated {trainer}!" if gym else f"{wild_name} escaped from {trainer}!"
             elif b.state=="ran":title=f"{wild_name} escaped!" if b.escape_reason else f"{trainer} got away safely!"
             else:title=f"{wild_name} escaped from {trainer}!"
             e=discord.Embed(title=title,description=b.result or b.last_action,color=discord.Color.gold())
@@ -1132,16 +1161,16 @@ class Pokemon(commands.Cog):
             needed=experience_to_next(active.species_id,active.level)
             e.add_field(name="Experience",value="MAX" if not needed else f"{active.experience}/{needed} XP",inline=True)
             return e
-        title=f"Gym Leader {gym.leader} · {wild.name} Lv. {b.wild_level} · Pokemon {b.opponent_index+1}/{b.opponent_total}" if gym else f"Wild {wild_name} · Lv. {b.wild_level}"
+        title=f"{getattr(gym,'title','Gym Leader')} {gym.leader} · {wild.name} Lv. {b.wild_level} · Pokemon {b.opponent_index+1}/{b.opponent_total}" if gym else f"Wild {wild_name} · Lv. {b.wild_level}"
         e=discord.Embed(title=title,description=b.result or b.last_action or f"Turn {b.turn}",color=discord.Color.gold() if gym else discord.Color.blurple())
         e.set_thumbnail(url=sprite(wild.id,shiny=b.wild_shiny))
         e.add_field(name=f"{wild_name} HP",value=f"{b.wild_hp}/{b.wild_max_hp}",inline=True)
         e.add_field(name=f"{player.name} HP",value=f"{b.player_hp}/{b.max_hp(b.player)}",inline=True)
-        e.add_field(name="Moves",value=" · ".join(f"{n+1}. {MOVES[k].name} ({b.player.move_pp.get(k,MOVES[k].pp)} PP)" for n,k in enumerate(b.player.moves)),inline=False)
+        e.add_field(name="Moves",value=" · ".join(f"{n+1}. {MOVES[k].name} ({b.effect_pp(True).get(k,MOVES[k].pp)} PP)" for n,k in enumerate(b.effect_moves(True))),inline=False)
         needed=experience_to_next(b.player.species_id,b.player.level)
         e.add_field(name="Experience",value="MAX" if not needed else f"{b.player.experience}/{needed} XP",inline=True)
         if b.effect_summary():e.add_field(name="Field effects",value=b.effect_summary(),inline=False)
-        e.set_footer(text="Defeat the Gym Leader to earn the badge; switch Pokemon or forfeit." if gym else "Defeat it for XP, catch it from Bag, switch Pokemon, or run.")
+        e.set_footer(text="Defeat the opposing trainer; use medicine, switch Pokemon, or forfeit." if gym else "Defeat it for XP, catch it from Bag, switch Pokemon, or run.")
         return e
     async def battle_action(self,i,eid,action):
         battle=self.battles.get(eid)
@@ -1174,6 +1203,9 @@ class Pokemon(commands.Cog):
             item.status_turns=battle.party_status_turns.get(item.instance_id,0)
             updates[item.instance_id]=battle.persistent_party_raw(item)
         updates[battle.player.instance_id]=battle.persistent_party_raw(battle.player)
+        for raw in conf["collection"]:
+            if raw["instance_id"] in updates:
+                for key in ("in_daycare","in_league"):updates[raw["instance_id"]][key]=bool(raw.get(key,False))
         conf["collection"]=[updates.get(raw["instance_id"],raw) for raw in conf["collection"]]
 
     @staticmethod
@@ -1238,6 +1270,8 @@ class Pokemon(commands.Cog):
             elif battle.state in {"lost","ran","expired"}:entry["escaped"]+=1
         recorded.append(key);conf["recorded_battles"]=recorded[-500:]
         rewards=self.grant_achievement_rewards(conf)+self.grant_daily_research(conf)+advance_daycare(conf,battle)
+        league_message=settle_league(conf,battle)
+        if league_message:rewards.append(league_message)
         if battle.state in {"won","caught"} and battle.effects.get("pay_day"):
             credit=max(0,int(battle.effects["pay_day"]));conf["pay_day_credit"]=max(0,int(conf.get("pay_day_credit",0)))+credit
             rewards.append(f"Pay Day: {credit:,} credit for the Poke Mart")
@@ -1246,6 +1280,7 @@ class Pokemon(commands.Cog):
     async def sync_battle_player(self,battle):
         battle.ability_after_battle()
         conf=await self.config.user_from_id(battle.user_id).all()
+        if str(battle.encounter_id) in conf.get("recorded_battles",[]):return
         self.apply_battle_party(conf,battle)
         rewards=self.record_battle_result(conf,battle);gym=GYMS.get(battle.gym_key) if battle.battle_kind=="gym" else None
         if gym and battle.state=="won":
@@ -1332,7 +1367,7 @@ class Pokemon(commands.Cog):
             if battle.state!="active" or battle.needs_switch:
                 await i.response.send_message("Switch Pokemon first." if battle.needs_switch else "This encounter is over.",ephemeral=True);return
             if battle.battle_kind=="gym":
-                await i.response.send_message("Poke Balls cannot be used in a Gym battle.",ephemeral=True);return
+                await i.response.send_message("Poke Balls cannot be used in a trainer battle.",ephemeral=True);return
             policy=await self.config.all();eligible=await self.is_vip(i.user.id,policy);capacity=VIP_MAX_COLLECTION if eligible else MAX_COLLECTION
             conf=await self.config.user(i.user).all();self.apply_vip_monthly(conf,eligible,vip_pack_values(policy.get("vip_monthly_pack")));tx_key=f"{eid}:{battle.rolls}";tx=conf["transactions"].get(tx_key,{})
             ball_names={"poke_ball":"Poke Balls","great_ball":"Great Balls","ultra_ball":"Ultra Balls"}
@@ -1523,7 +1558,7 @@ class Pokemon(commands.Cog):
         if len(conf.get("collection",[]))<=1:await ctx.send("You must keep at least one Pokemon.");return
         if identity in conf.get("party",[]):await ctx.send(f"Remove **{name}** from your party before releasing it.");return
         trades=await self.config.trades()
-        if raw.get("in_daycare") or self.trade_reserved(trades,identity):await ctx.send(f"**{name}** is reserved at Day Care or in a pending trade or gift.");return
+        if (raw.get("in_daycare") or raw.get("in_league")) or self.trade_reserved(trades,identity):await ctx.send(f"**{name}** is reserved in a League run, Day Care, or a pending trade or gift.");return
         if self.trainer_in_active_battle(ctx.author.id):await ctx.send("Finish your active battle before releasing a Pokemon.");return
         await ctx.send(f"Release **{name} · Lv.{raw['level']}** permanently? This cannot be undone.",view=ReleasePokemonView(self,ctx.author.id,identity,name))
 
@@ -1533,7 +1568,7 @@ class Pokemon(commands.Cog):
         name=raw.get("nickname") or SPECIES[raw["species_id"]].name
         if len(conf.get("collection",[]))<=1:await interaction.response.edit_message(content="You must keep at least one Pokemon.",view=None);return
         if identity in conf.get("party",[]):await interaction.response.edit_message(content=f"Remove **{name}** from your party before releasing it.",view=None);return
-        if raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),identity):await interaction.response.edit_message(content=f"**{name}** is reserved at Day Care or in a pending trade or gift.",view=None);return
+        if (raw.get("in_daycare") or raw.get("in_league")) or self.trade_reserved(await self.config.trades(),identity):await interaction.response.edit_message(content=f"**{name}** is reserved in a League run, Day Care, or a pending trade or gift.",view=None);return
         if self.trainer_in_active_battle(interaction.user.id):await interaction.response.edit_message(content="Finish your active battle before releasing a Pokemon.",view=None);return
         await interaction.response.edit_message(content=f"Release **{name} · Lv.{raw['level']}** permanently? This cannot be undone.",view=ReleasePokemonView(self,interaction.user.id,identity,name,source_message))
 
@@ -1543,7 +1578,7 @@ class Pokemon(commands.Cog):
             if identity not in owned:await interaction.response.edit_message(content="That Pokemon is no longer available.",view=None);return
             if len(conf.get("collection",[]))<=1 or identity in conf.get("party",[]):await interaction.response.edit_message(content="That Pokemon can no longer be released safely.",view=None);return
             if self.trainer_in_active_battle(interaction.user.id):await interaction.response.send_message("Finish your active battle first.",ephemeral=True);return
-            if owned[identity].get("in_daycare") or self.trade_reserved(await self.config.trades(),identity):await interaction.response.send_message("That Pokemon is reserved at Day Care or in a pending trade or gift.",ephemeral=True);return
+            if (owned[identity].get("in_daycare") or owned[identity].get("in_league")) or self.trade_reserved(await self.config.trades(),identity):await interaction.response.send_message("That Pokemon is reserved in a League run, Day Care, or a pending trade or gift.",ephemeral=True);return
             conf["collection"]=[raw for raw in conf["collection"] if raw.get("instance_id")!=identity];await self.config.user(interaction.user).set(conf)
         await interaction.response.edit_message(content=f"**{name}** was released. The collection slot is now free.",view=None)
         if source_message is not None:
@@ -1560,8 +1595,8 @@ class Pokemon(commands.Cog):
         async with self.lock(("user",interaction.user.id)):
             conf=await self.config.user(interaction.user).all();owned={raw["instance_id"]:raw for raw in conf.get("collection",[])}
             if identity not in owned:await interaction.response.edit_message(content="That Pokemon is no longer in your collection.",view=None);return
-            if owned[identity].get("in_daycare"):
-                await interaction.response.send_message("Withdraw that Pokemon from Day Care first.",ephemeral=True);return
+            if (owned[identity].get("in_daycare") or owned[identity].get("in_league")):
+                await interaction.response.send_message("Withdraw that Pokemon from Day Care or finish its League run first.",ephemeral=True);return
             party=[value for value in conf.get("party",[]) if value in owned];name=owned[identity].get("nickname") or SPECIES[owned[identity]["species_id"]].name
             if target==identity:await interaction.response.edit_message(content=f"**{name}** already occupies that slot.",view=None);return
             source=party.index(identity) if identity in party else None
@@ -1647,7 +1682,7 @@ class Pokemon(commands.Cog):
         side="offerer" if interaction.user.id==int(record["offerer_id"]) else "recipient"
         if record.get(f"{side}_locked"):await interaction.response.send_message("Unlock your offer before choosing a different Pokemon.",ephemeral=True);return
         conf=await self.config.user(interaction.user).all();ordered=self.sorted_collection(conf);trades=await self.config.trades();current=record.get("offered_id" if side=="offerer" else "requested_id")
-        available=[(index+1,item) for index,item in enumerate(ordered) if not item.get("in_daycare") and (item["instance_id"]==current or not self.trade_reserved(trades,item["instance_id"],trade_id))]
+        available=[(index+1,item) for index,item in enumerate(ordered) if not (item.get("in_daycare") or item.get("in_league")) and (item["instance_id"]==current or not self.trade_reserved(trades,item["instance_id"],trade_id))]
         per_page=25;pages=max(1,(len(available)+per_page-1)//per_page);page=max(1,min(page,pages));shown=available[(page-1)*per_page:page*per_page]
         embed=discord.Embed(title=f"Choose your trade Pokemon · Page {page}/{pages}",description="Your selection stays private until you choose it.",color=discord.Color.blurple());view=TradeSelectionView(self,trade_id,interaction.user.id,page,pages,shown)
         if edit:await interaction.response.edit_message(embed=embed,view=view)
@@ -1662,7 +1697,7 @@ class Pokemon(commands.Cog):
             else:await interaction.response.send_message("This trade belongs to other trainers.",ephemeral=True);return
             if record.get(f"{side}_locked"):await interaction.response.send_message("Unlock your offer before changing it.",ephemeral=True);return
             conf=await self.config.user(interaction.user).all();raw=next((item for item in conf.get("collection",[]) if item.get("instance_id")==instance_id),None)
-            if not raw or raw.get("in_daycare") or self.trade_reserved(trades,instance_id,trade_id):await interaction.response.edit_message(content="That Pokemon is unavailable for this trade.",embed=None,view=None);return
+            if not raw or (raw.get("in_daycare") or raw.get("in_league")) or self.trade_reserved(trades,instance_id,trade_id):await interaction.response.edit_message(content="That Pokemon is unavailable for this trade.",embed=None,view=None);return
             record[f"{field}_id"]=instance_id;record[f"{field}_name"]=raw.get("nickname") or SPECIES[raw["species_id"]].name;record[f"{field}_level"]=int(raw["level"]);record[f"{field}_gender"]=raw.get("gender","unknown");record[f"{field}_shiny"]=bool(raw.get("shiny",False))
             record["state"]="lobby";record["offerer_confirmed"]=False;record["recipient_confirmed"]=False;trades[str(trade_id)]=record;await self.config.trades.set(trades)
         await interaction.response.edit_message(content=f"Selected **{record[f'{field}_name']}**. Return to the trade card and lock your offer when ready.",embed=None,view=None);await self.refresh_trade_lobby(record)
@@ -1727,8 +1762,8 @@ class Pokemon(commands.Cog):
             if not 1<=your_slot<=len(offered_list):await ctx.send("Your collection number is unavailable. Check `pokemon collection`.");return
             if not 1<=their_slot<=len(requested_list):await ctx.send(f"{member.display_name}’s collection number is unavailable.");return
             offered=offered_list[your_slot-1];requested=requested_list[their_slot-1];trades=await self.config.trades()
-            if offered.get("in_daycare") or self.trade_reserved(trades,offered["instance_id"]):await ctx.send("Your selected Pokemon is reserved at Day Care or in another trade.");return
-            if requested.get("in_daycare") or self.trade_reserved(trades,requested["instance_id"]):await ctx.send("Their selected Pokemon is reserved at Day Care or in another trade.");return
+            if offered.get("in_daycare") or offered.get("in_league") or self.trade_reserved(trades,offered["instance_id"]):await ctx.send("Your selected Pokemon is reserved in a League run, Day Care, or another trade.");return
+            if requested.get("in_daycare") or requested.get("in_league") or self.trade_reserved(trades,requested["instance_id"]):await ctx.send("Their selected Pokemon is reserved in a League run, Day Care, or another trade.");return
             trade_id=int(await self.config.next_trade());await self.config.next_trade.set(trade_id+1);now=datetime.now(timezone.utc)
             record={"trade_id":trade_id,"state":"offered","offerer_id":ctx.author.id,"recipient_id":member.id,"offerer_name":ctx.author.display_name,"recipient_name":member.display_name,"offered_id":offered["instance_id"],"requested_id":requested["instance_id"],"offered_name":offered.get("nickname") or SPECIES[offered["species_id"]].name,"requested_name":requested.get("nickname") or SPECIES[requested["species_id"]].name,"offered_level":int(offered["level"]),"requested_level":int(requested["level"]),"offered_gender":offered.get("gender","unknown"),"requested_gender":requested.get("gender","unknown"),"offered_shiny":bool(offered.get("shiny",False)),"requested_shiny":bool(requested.get("shiny",False)),"created_at":now.isoformat(),"expires_at":(now+timedelta(seconds=TRADE_TIMEOUT_SECONDS)).isoformat(),"guild_id":ctx.guild.id,"channel_id":ctx.channel.id,"message_id":None}
             trades[str(trade_id)]=record;await self.config.trades.set(trades)
@@ -1756,7 +1791,7 @@ class Pokemon(commands.Cog):
             if any(slot<1 or slot>len(ordered) for slot in slots):await ctx.send("One of those collection numbers is unavailable. Check `pokemon collection`.");return
             if len(ordered)-len(slots)<1:await ctx.send("You must keep at least one Pokemon.");return
             offered=[ordered[slot-1] for slot in slots];trades=await self.config.trades()
-            if any(raw.get("in_daycare") or self.trade_reserved(trades,raw["instance_id"]) for raw in offered):await ctx.send("One of those Pokemon is reserved at Day Care or in another trade or gift.");return
+            if any(raw.get("in_daycare") or raw.get("in_league") or self.trade_reserved(trades,raw["instance_id"]) for raw in offered):await ctx.send("One of those Pokemon is reserved in a League run, Day Care, or another trade or gift.");return
             trade_id=int(await self.config.next_trade());await self.config.next_trade.set(trade_id+1);now=datetime.now(timezone.utc);details=[{"name":raw.get("nickname") or SPECIES[raw["species_id"]].name,"level":int(raw["level"]),"gender":raw.get("gender","unknown"),"shiny":bool(raw.get("shiny",False))} for raw in offered]
             record={"trade_id":trade_id,"kind":"gift","state":"offered","offerer_id":ctx.author.id,"recipient_id":member.id,"offerer_name":ctx.author.display_name,"recipient_name":member.display_name,"offered_ids":[raw["instance_id"] for raw in offered],"offered_details":details,"created_at":now.isoformat(),"expires_at":(now+timedelta(seconds=TRADE_TIMEOUT_SECONDS)).isoformat(),"guild_id":ctx.guild.id,"channel_id":ctx.channel.id,"message_id":None};trades[str(trade_id)]=record;await self.config.trades.set(trades)
         view=TradeView(self,trade_id,ctx.author.id,member.id)
@@ -1875,14 +1910,17 @@ class Pokemon(commands.Cog):
     @pokemon.group(name="daycare",invoke_without_command=True)
     async def pokemon_daycare(self,ctx):
         """View deposited parents, breeding compatibility and Egg progress."""
-        conf=await self.config.user(ctx.author).all();state=daycare_state(conf);owned={raw["instance_id"]:OwnedPokemon.from_raw(raw) for raw in conf.get("collection",[])}
+        await ctx.send(embed=await self.daycare_status_embed(ctx.author))
+
+    async def daycare_status_embed(self,user):
+        conf=await self.config.user(user).all();state=daycare_state(conf);owned={raw["instance_id"]:OwnedPokemon.from_raw(raw) for raw in conf.get("collection",[])}
         parents=[owned[key] for key in state["parents"] if key in owned];pair,reason=breeding_pair(parents)
         embed=discord.Embed(title="Pokemon Day Care",description=reason,color=discord.Color.gold())
         for index,parent in enumerate(parents,1):embed.add_field(name=f"Parent {index}",value=f"{parent.nickname or SPECIES[parent.species_id].name} · Lv. {parent.level}")
         eggs=[f"{index}. {'Ready to hatch' if not egg['cycles_remaining'] else str(egg['cycles_remaining'])+' cycles remaining'}" for index,egg in enumerate(state["eggs"],1)]
         embed.add_field(name=f"Eggs {len(eggs)}/{MAX_EGGS}",value="\n".join(eggs) or "No Eggs yet.",inline=False)
         embed.set_footer(text="Deposit/withdraw parents · One Egg per 5 won/caught battles · Hatch with poke daycare hatch <number>.")
-        await ctx.send(embed=embed)
+        return embed
 
     async def daycare_deposit_owned(self,user,identifier):
         async with self.lock(("user",user.id)):
@@ -1891,6 +1929,7 @@ class Pokemon(commands.Cog):
             if not raw:return False,"Choose a party slot or unique Pokemon name."
             state=daycare_state(conf)
             if raw.get("in_daycare"):return False,"That Pokemon is already at Day Care."
+            if raw.get("in_league"):return False,"Finish or abandon the League run before depositing that team member."
             if len(state["parents"])>=2:return False,"Withdraw a parent before depositing another."
             if raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved at Day Care or in a trade or gift."
             if raw.get("pending_moves"):return False,"Resolve its move choice before depositing it."
@@ -2042,7 +2081,7 @@ class Pokemon(commands.Cog):
             if self.trainer_in_active_battle(user.id):return False,"Finish your active battle before changing held items."
             section=self.config.user(user);conf=await section.all();raw=self.find_owned(conf,identifier)
             if not raw:return False,"Choose a party slot or unique Pokemon name."
-            if raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved at Day Care or in a pending trade or gift."
+            if raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved in a League run, Day Care, or a pending trade or gift."
             old=raw.get("held_item","");items=conf.setdefault("items",{})
             if old==item_key:return False,"That Pokemon already holds this item."
             if item_key is None and not old:return False,"That Pokemon is not holding an item."
@@ -2188,7 +2227,7 @@ class Pokemon(commands.Cog):
             if not raw:return False,"Choose a party slot or unique Pokemon name.",None,None
             target=STONE_EVOLUTIONS[item_key].get(int(raw.get("species_id",0)));name=raw.get("nickname") or SPECIES[raw["species_id"]].name
             if not target:return False,f"{name} cannot evolve with a {MART_ITEMS[item_key][0]}.",None,None
-            if raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved at Day Care or in a pending trade or gift.",None,None
+            if raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved in a League run, Day Care, or a pending trade or gift.",None,None
             items=conf.setdefault("items",{})
             if int(items.get(item_key,0))<1:return False,f"You have no {MART_ITEMS[item_key][0]}s.",None,None
             items[item_key]=int(items.get(item_key,0))-1;evolved,event=evolve_owned_raw(raw,target);raw.update(evolved);register_owned_species(conf,evolved);conf["items"]=items;await self.config.user(user).set(conf)
@@ -2289,6 +2328,7 @@ class Pokemon(commands.Cog):
         if ctx.channel.id!=int(center):await ctx.send(f"Visit <#{center}> to use this server’s Pokemon Center.");return
         async with self.lock(("user",ctx.author.id)):
             conf=await self.config.user(ctx.author).all();owned={raw["instance_id"]:raw for raw in conf.get("collection",[])};before_party=[]
+            if any(raw.get("in_league") for raw in owned.values()):await ctx.send("Finish or abandon your League run before visiting the Center. Bag medicine remains available.");return
             for identity in conf.get("party",[])[:6]:
                 raw=owned.get(identity)
                 if raw:before_party.append(OwnedPokemon.from_raw(raw))
@@ -2367,6 +2407,58 @@ class Pokemon(commands.Cog):
         await self.set_pokedex_style(ctx.author,style)
         await ctx.send(f"Pokedex style set to **{POKEDEX_STYLES[style].label}**.")
 
+    @pokemon.group(name="league",invoke_without_command=True)
+    @commands.guild_only()
+    async def pokemon_league(self,ctx,route:str=None):
+        """View regional League progress and the next trainer challenge."""
+        conf=await self.config.user(ctx.author).all();route=(route or next((key for key,value in conf.get("league",{}).items() if value.get("active")),gym_region(conf))).casefold()
+        if route not in LEAGUE_ROUTES:await ctx.send("Choose kanto, johto, kanto_rematch, or red.");return
+        embed,files,view=self.rendered_league_status(ctx.author,conf,route);await ctx.send(embed=embed,files=files,view=view)
+
+    def rendered_league_status(self,user,conf,route):
+        state=league_state(conf,route);index=min(len(LEAGUE_ROUTES[route])-1,int(state['next']));trainer=LEAGUE_ROUTES[route][index];unlocked=league_unlocked(conf,route)
+        embed=discord.Embed(title=f"{route.replace('_',' ').title()} League",description=f"Next: **{trainer.title} {trainer.leader}** · {trainer.city}\nProgress: **{state['next']}/{len(LEAGUE_ROUTES[route])}** · Completed runs: **{state['wins']}**",color=discord.Color.gold())
+        if not unlocked:embed.add_field(name="Locked",value="Earn eight regional badges first. Kanto rematches require its Champion title; Red requires all 16 badges and the Johto title.",inline=False)
+        elif state['active']:embed.add_field(name="Run in progress",value="Your selected team remains reserved. Use Bag medicine between battles; the Center is unavailable until completion or abandonment.",inline=False)
+        embed.set_footer(text="poke league challenge [route] · poke league abandon · poke league halloffame [route]")
+        image,files=self.gym_leader_attachment(trainer)
+        if image:embed.set_thumbnail(url=image)
+        return embed,files,LeagueChallengeView(self,user.id,route,trainer.leader,unlocked)
+
+    @pokemon_league.command(name="challenge")
+    @commands.guild_only()
+    async def league_challenge(self,ctx,route:str=None):
+        """Start or continue a regional League run with your reserved team."""
+        conf=await self.config.user(ctx.author).all();route=(route or next((key for key,value in conf.get("league",{}).items() if value.get("active")),gym_region(conf))).casefold()
+        if route not in LEAGUE_ROUTES:await ctx.send("Choose kanto, johto, kanto_rematch, or red.");return
+        await self.start_gym_challenge(ctx.author,ctx.guild,ctx.channel,ctx.send,league_route=route)
+
+    async def league_challenge_interaction(self,interaction,route):
+        await interaction.response.defer()
+        async def send(*args,**kwargs):return await interaction.followup.send(*args,**kwargs,wait=True)
+        await self.start_gym_challenge(interaction.user,interaction.guild,interaction.channel,send,league_route=route)
+
+    @pokemon_league.command(name="abandon")
+    async def league_abandon(self,ctx):
+        """End an unfinished League run and release its team reservation."""
+        async with self.lock(("user",ctx.author.id)):
+            if self.trainer_in_active_battle(ctx.author.id):await ctx.send("Use Run to forfeit the active battle first.");return
+            conf=copy.deepcopy(await self.config.user(ctx.author).all());routes=[key for key,value in conf.get('league',{}).items() if value.get('active')]
+            if not routes:await ctx.send("You have no League run in progress.");return
+            for route in routes:clear_league_run(conf,route)
+            await self.config.user(ctx.author).set(conf)
+        await ctx.send("The unfinished League run ended. Your team is available again; its health and items are preserved.")
+
+    @pokemon_league.command(name="halloffame")
+    async def league_hall_of_fame(self,ctx,route:str=None):
+        """View your last ten completed teams for a regional League route."""
+        conf=await self.config.user(ctx.author).all();route=(route or next((key for key,value in conf.get("league",{}).items() if value.get("active")),gym_region(conf))).casefold()
+        if route not in LEAGUE_ROUTES:await ctx.send("Choose kanto, johto, kanto_rematch, or red.");return
+        state=league_state(conf,route);embed=discord.Embed(title=f"{route.replace('_',' ').title()} Hall of Fame",description=f"Completed runs: **{state['wins']}**",color=discord.Color.gold())
+        for entry in reversed(state['hall_of_fame']):embed.add_field(name=entry['at'][:10],value=" · ".join(f"{member.get('nickname') or SPECIES[member['species_id']].name} Lv.{member['level']}" for member in entry['team']),inline=False)
+        if not state['hall_of_fame']:embed.add_field(name="No entries yet",value="Defeat the complete League team sequence.",inline=False)
+        await ctx.send(embed=embed)
+
     @pokemon.group(name="gym",invoke_without_command=True)
     async def gym(self,ctx):
         """View your selected region’s Gym progress."""
@@ -2405,7 +2497,7 @@ class Pokemon(commands.Cog):
             try:await interaction.message.delete()
             except (discord.Forbidden,discord.NotFound,discord.HTTPException):pass
 
-    async def start_gym_challenge(self,user,guild,channel,send):
+    async def start_gym_challenge(self,user,guild,channel,send,league_route=None):
         async with self.lock(("user",user.id)),self.lock(("spawn",guild.id)):
             if any(b.user_id==user.id and b.state=="active" for b in self.battles.values()):
                 await send("Finish your active battle first.");return
@@ -2415,24 +2507,40 @@ class Pokemon(commands.Cog):
                 await send(f"This server is already using all {limit} active encounter slots.");return
             if channel.id in {int(raw.get("channel_id",0)) for raw in active.values()}:
                 await send("This channel already has an active encounter or Gym battle.");return
-            conf=await self.config.user(user).all();gym=next_gym(conf.get("badges",[]),gym_region(conf))
-            if not gym:
-                await send(f"You already earned all eight {gym_region(conf).title()} badges.");return
-            if gym.key not in COMPLETED_GYMS:
-                await send(f"{gym.leader}’s Gym is still under development. Only completed Gym Leader battles can be challenged.");return
-            if not conf["party"]:
+            conf=await self.config.user(user).all();league_before=copy.deepcopy(conf) if league_route else None
+            if league_route:
+                if not league_unlocked(conf,league_route):await send("Earn the required regional badges and earlier League title first.");return
+                if any(value.get("active") for key,value in conf.get("league",{}).items() if key!=league_route):await send("Finish or abandon your other League run first.");return
+                run=league_state(conf,league_route)
+                if run.get("battle_id") is not None:
+                    saved=(await self.config.encounters()).get(str(run["battle_id"]))
+                    if saved:await send("Your saved League battle must finish or expire first.");return
+                    run["battle_id"]=None;await self.config.user(user).set(conf)
+                gym=LEAGUE_ROUTES[league_route][int(run["next"])]
+            else:
+                if any(raw.get("in_league") for raw in conf.get("collection",[])):await send("Finish or abandon your League run first.");return
+                gym=next_gym(conf.get("badges",[]),gym_region(conf))
+                if not gym:await send(f"You already earned all eight {gym_region(conf).title()} badges. Use poke league for the next challenge.");return
+                if gym.key not in COMPLETED_GYMS:await send(f"{gym.leader}’s Gym is still under development. Only completed Gym Leader battles can be challenged.");return
+            if not conf["party"] and not (league_route and run.get("active")):
                 await send("Choose a starter and prepare a party first.");return
             collection={item["instance_id"]:item for item in conf["collection"]}
-            party=[OwnedPokemon.from_raw(collection[key]) for key in conf["party"] if key in collection]
+            roster=run["roster"] if league_route and run.get("active") else conf["party"]
+            if league_route and any(key not in collection for key in roster):await send("Your League team is unavailable. Abandon the run before starting again.");return
+            party=[OwnedPokemon.from_raw(collection[key]) for key in roster if key in collection and not collection[key].get("in_daycare")]
             if not party:
                 await send("Your active party needs repair.");return
             if not any((item.current_hp if item.current_hp is not None else pokemon_max_hp(item))>0 for item in party):
                 await send("Your party has fainted. Visit a Pokemon Center or use a Revive.");return
             async with self.lock("encounters"):
                 eid=await self.config.next_encounter();await self.config.next_encounter.set(eid+1)
+            if league_route:
+                run.update(active=True,roster=[owned.instance_id for owned in party],battle_id=eid)
+                for owned in party:collection[owned.instance_id]["in_league"]=True;owned.in_league=True
             lead=party[0];first_species,first_level=gym.team[0]
             battle=Battle(eid,user.id,guild.id,channel.id,0,lead,first_species,first_level,Battle.stat(lead,"hp"),1,seed=random.SystemRandom().randrange(1,2**31),battle_kind="gym",gym_key=gym.key,content_generation=2 if gym.region=="johto" else 1,catalog_version=CATALOG_VERSIONS.for_generation(2 if gym.region=="johto" else 1,bundled=True).key,trainer_name=str(getattr(user,"display_name",getattr(user,"name","Trainer")))[:24])
-            battle.initialize_party(party);battle.initialize_opponents(gym.team)
+            battle.initialize_party(party);battle.initialize_opponents(gym.team,TRAINER_LOADOUTS.get(gym.key))
+            if league_route:battle.effects["league_route"]=league_route
             seen={int(value) for value in conf.get("pokedex_seen",[])};seen.add(first_species);conf["pokedex_seen"]=sorted(seen);self.pokedex_stat(conf,first_species)["seen"]+=1;await self.config.user(user).set(conf)
             self.battles[eid]=battle
             try:
@@ -2440,6 +2548,7 @@ class Pokemon(commands.Cog):
                 message=await send(embed=embed,files=files,view=BattleView(self,eid))
             except Exception:
                 self.battles.pop(eid,None)
+                if league_before is not None:await self.config.user(user).set(league_before)
                 raise
             battle.message_id=message.id
             seconds=await self.config.guild(guild).battle_timeout()
@@ -2448,7 +2557,8 @@ class Pokemon(commands.Cog):
                 await self.put_encounter(eid,raw)
             except Exception:
                 self.battles.pop(eid,None)
-                try:await message.edit(content="The Gym challenge could not be saved. Please try again.",view=None)
+                if league_before is not None:await self.config.user(user).set(league_before)
+                try:await message.edit(content="The trainer challenge could not be saved. Please try again.",view=None)
                 except discord.HTTPException:pass
                 raise
         return True

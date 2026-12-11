@@ -76,7 +76,7 @@ Use `[p]pokemon trade @trainer <your collection number> <their collection number
 
 All eight Kanto challenges support restart-safe opponent parties, including Koga’s two separate Koffing slots. Existing badges and active saved battles are preserved; no profile reset is needed.
 
-Use `[p]pokemon gym region johto` or `[p]pokemon gym region kanto` to choose your campaign. Johto follows Falkner, Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce, and Clair with full Gold/Silver teams and levels. Each campaign keeps its own ordered eight badges in the existing global profile, and the trainer card shows both badge cases (16 total). Changing regions preserves the collection, party, levels, and badges; it is blocked during an active battle. Existing profiles remain on Kanto. Choosing a Johto starter on a new profile selects Johto automatically. The campaigns do not reset or scale your existing party, so choose an appropriately leveled party for the original Johto levels. Kanto species in Johto teams retain the bundled Kanto learnsets; neither campaign reproduces original TM loadouts or trainer AI.
+Use `[p]pokemon gym region johto` or `[p]pokemon gym region kanto` to choose your campaign. Johto follows Falkner, Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce, and Clair with full Gold/Silver teams and levels. Each campaign keeps its own ordered eight badges in the existing global profile, and the trainer card shows both badge cases (16 total). Changing regions preserves the collection, party, levels, and badges; it is blocked during an active battle. Existing profiles remain on Kanto. Choosing a Johto starter on a new profile selects Johto automatically. The campaigns do not reset or scale your existing party, so choose an appropriately leveled party for the original Johto levels. Trainer move sets are bundled from FireRed/LeafGreen and Crystal party data, matched to these existing rosters. Battles use modern mechanics and the cog’s move-selection logic, rather than cartridge AI.
 
 Johto includes fixed-level evolution, Sun Stones for Gloom → Bellossom and Sunkern → Sunflora, friendship evolution, all six held-item trade evolutions, and Tyrogue’s three stat-based branches. Evolution preserves the owned instance, existing moves, and collection. Earlier captured records retain their catalog provenance; new Gen 2 content uses `bundled-gen2-gs-v2`, whose manifest retains the previous release as its parent.
 
@@ -115,7 +115,7 @@ Abilities now participate in entry triggers, stat and accuracy changes, immuniti
 
 Pay Day awards trainer-wide Mart credit only on a won/caught encounter, through the existing replay-safe result settlement. Purchases spend that credit before Red bank currency and save the remaining credit together with the received inventory. `[p]poke stats` shows the credit balance. This credit does not deposit into a server bank, so it cannot be duplicated across global/server-local banking modes.
 
-The wider Kanto/Johto catch-up remains in progress: trainer progression beyond Gyms and protected player battles remain outstanding. Current content remains 251 species and 16 Gyms. Production bot reloads and Discord acceptance are separate from automated validation.
+Regional content now includes 251 species, 16 Gyms, both Elite Fours/Champions, stronger Kanto rematches and Red. Player-versus-player battles remain a separate game-system milestone. Production bot reloads and Discord acceptance are separate from automated validation.
 
 ### Expanded held items and berries
 
@@ -145,6 +145,20 @@ Egg species, shiny state, IVs, nature, ability and inherited moves are rolled on
 
 Ready Eggs stay safe until `[p]poke daycare hatch <number>`. Hatching creates the pre-rolled level-1 Pokemon, records it in the Pokedex and consumes the Egg in one profile write. Full normal/VIP storage retains the ready Egg. Repeated delivery of the same hatch command cannot hatch another Egg, and a failed save retains the original queue/collection. `[p]poke daycare discard <number> confirm` frees an Egg slot. Day Care data belongs to the trainer profile and is removed by the existing user-data deletion/reset flow.
 
+### Elite Four, Champions and Hall of Fame
+
+`[p]poke league` shows the next opponent and a trainer-only challenge button. Use `[p]poke league challenge [kanto|johto|kanto_rematch|red]` to start or continue. Omitting the route continues the active run, otherwise it follows the selected Gym region. League and Day Care status are also available from the main menu.
+
+Eight regional badges unlock that region’s five consecutive Elite Four/Champion battles. Kanto uses the FireRed/LeafGreen initial and stronger rematch rosters; its first Champion victory unlocks `kanto_rematch`. Johto uses the original Gold/Silver/Crystal sequence. Red’s Mt. Silver team unlocks after all 16 badges and a Johto Champion victory. Blue currently uses the Charizard variant. These are additional trainer routes; they never create extra Gym badges or replace existing badge keys.
+
+Starting reserves the exact party as the League team for the full run. Box/party-selection changes cannot substitute a different team, and reserved members cannot be traded, gifted, released or deposited at Day Care. HP/status/PP, consumed items and progression persist between opponents; there are no automatic heals. The Center and unrelated wild/Gym battles remain unavailable during the run. Bag medicine is usable in trainer battles and between stages, while catching controls are absent and Poké Balls are rejected by the backend. A loss, forfeit or timeout ends the run; `[p]poke league abandon` releases a team between stages without healing it.
+
+Defeating the final trainer records a bounded Hall of Fame entry and releases the team. `[p]poke league halloffame [route]` shows the last ten teams; public profiles show completed-run totals. Stage settlement checks the exact saved battle ID, so replay cannot advance another stage or duplicate titles. Recovery handles a profile committed before the encounter snapshot, a saved expiry awaiting settlement, and an orphaned start. Reapplying a completed battle cannot roll back later owned-Pokemon progress.
+
+`trainer_loadouts.json` supplies supported moves and provided held items for all 32 Gym/League/Red trainer records (134 Pokemon). FRLG trainer IV values are converted to the modern scale. Existing Gym roster order is preserved; Giovanni retains the previously established Rhydon rather than being changed to FRLG’s Rhyhorn. Johto uses Crystal’s specified moves; League sequences retain the original party ordering. Opponents use the cog’s move-selection logic and do not use trainer medicine. Overworld routes, story scripts and NPC locations are outside this cog’s regional content model.
+
+League roster sources: [FireRed/LeafGreen](https://pokemondb.net/firered-leafgreen/gymleaders-elitefour), [Gold/Silver](https://pokemondb.net/gold-silver/gymleaders-elitefour), and [Mt. Silver](https://bulbapedia.bulbagarden.net/wiki/Mt._Silver_Cave). Move/held-item data and portraits: [pret/pokefirered](https://github.com/pret/pokefirered) (`src/data/trainer_parties.h`, `graphics/trainers/front_pics`) and [pret/pokecrystal](https://github.com/pret/pokecrystal) (`data/trainers/parties.asm`, `gfx/trainers`).
+
 ## Pokedex styles
 
 The Retro style is the initial bot default. The bot owner can change that with `[p]pokemonownerset pokedexstyle retro|compact`. Members can select their own style with `[p]pokemon pokedexstyle retro|compact` or return to the owner-selected default with `[p]pokemon pokedexstyle default`.
@@ -153,13 +167,13 @@ Presentation is intentionally modular: a style implements list and detail embed 
 
 ## Boundaries
 
-The playable content boundary is Kanto/Johto singles with modern battle rules, 251 species, 16 Gyms, active abilities/training/held items, and era-compatible move acquisition. Trainer progression beyond Gyms, PvP, weather-based encounter tables, doubles, terrain variants and cross-bot ownership remain unfinished. `move_audit.json`, `gen2_move_audit.json` and `gba_move_audit.json` record the exact per-move scope, including Future Sight’s offensive snapshot, arena-based Nature Power/Camouflage, and singles-only failure of allied-target moves. These limits are not claims of full cartridge emulation.
+The playable content boundary is Kanto/Johto singles with modern battle rules, 251 species, 16 Gyms, active abilities/training/held items, and era-compatible move acquisition. PvP, weather-based encounter tables, doubles, terrain variants and cross-bot ownership remain unfinished. `move_audit.json`, `gen2_move_audit.json` and `gba_move_audit.json` record the exact per-move scope, including Future Sight’s offensive snapshot, arena-based Nature Power/Camouflage, and singles-only failure of allied-target moves. These limits are not claims of full cartridge emulation.
 
 This is an unofficial, noncommercial fan project. It uses replaceable PokeAPI data/sprite providers, including cached Pokemon and Poke Mart item sprites; operators are responsible for reviewing provider terms and Pokemon-related intellectual-property requirements before public distribution.
 
 Collection management confirms both Pokemon affected by a party replacement or swap, refreshes the original collection with its current page and sort, and keeps it open for further changes. Use **Done** to close the collection browser.
 
-Gym roster reference: [Red/Blue Gym teams](https://pokemondb.net/red-blue/gymleaders-elitefour). Added leader portraits are FireRed/LeafGreen front sprites from `pret/pokefirered`, under `graphics/trainers/front_pics/leader_*_front_pic.png` (Pokemon artwork belongs to its respective owners). Battles retain the cog’s supported level-up moves and standard mechanics rather than reproducing game-specific TM loadouts or leader AI.
+Gym roster reference: [Red/Blue Gym teams](https://pokemondb.net/red-blue/gymleaders-elitefour). Added leader portraits are FireRed/LeafGreen front sprites from `pret/pokefirered`, under `graphics/trainers/front_pics/leader_*_front_pic.png` (Pokemon artwork belongs to its respective owners). Trainer move sets and supplied held items are bundled separately in `trainer_loadouts.json`; the cog’s modern mechanics and move-selection logic remain independent of cartridge AI.
 
 Johto data source: [PokeAPI API data](https://github.com/PokeAPI/api-data), `data/api/v2/pokemon/152..251`, matching species records and Gold/Silver level-up move records; current standard stats, typing and move metadata are retained. [Gold/Silver Gym roster reference](https://pokemondb.net/gold-silver/gymleaders-elitefour). Johto portraits and badge artwork come from [pret/pokecrystal](https://github.com/pret/pokecrystal), `gfx/trainers` and `gfx/trainer_card/badges.png`; grayscale source art receives transparent backgrounds during rendering.
 
