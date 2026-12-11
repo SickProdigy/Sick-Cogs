@@ -12,13 +12,14 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from .data import MOVES, SPECIES, sprite
 from .models import OwnedPokemon,pokemon_max_hp
+from .gyms import GYM_LEADER_ASSETS,gym_leader_image
 
 SPRITE_HOST = "raw.githubusercontent.com"
 ITEM_SPRITES={key:key.replace("_","-") for key in ("poke_ball","great_ball","ultra_ball","potion","revive","fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone")}
 MAX_SPRITE_BYTES = 2 * 1024 * 1024
 MAX_RENDER_BYTES = 8 * 1024 * 1024
 MAX_COVER_BYTES = 6 * 1024 * 1024
-GYM_LEADER_SPRITES={"boulder":Path(__file__).with_name("assets")/"gym_leaders"/"brock-frlg.png","cascade":Path(__file__).with_name("assets")/"gym_leaders"/"misty-frlg.png"}
+GYM_LEADER_SPRITES={key:Path(__file__).with_name("assets")/"gym_leaders"/filename for key,filename in GYM_LEADER_ASSETS.items()}
 KANTO_BADGE_SPRITES=Path(__file__).with_name("assets")/"badges-frlg.png"
 KANTO_COVERS = (
     ("Red Version","Nintendo_-_Game_Boy","Pokemon - Red Version (USA, Europe) (SGB Enhanced).png"),
@@ -560,7 +561,7 @@ class BattleRenderer:
     def _gym_leader_sprite(self,key,size):
         path=GYM_LEADER_SPRITES.get(key)
         if not path or not path.is_file():return None
-        return self._open(path.read_bytes(),size,trim=True,upscale=True)
+        return self._open(gym_leader_image(key),size,trim=True,upscale=True)
 
     def _gym_victory_sync(self,battle,participant_data,avatar_data=None):
         labels={"boulder":"Boulder Badge","cascade":"Cascade Badge","thunder":"Thunder Badge","rainbow":"Rainbow Badge","soul":"Soul Badge","marsh":"Marsh Badge","volcano":"Volcano Badge","earth":"Earth Badge"}

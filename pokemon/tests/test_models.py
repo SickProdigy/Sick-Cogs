@@ -271,6 +271,36 @@ class BattleTests(unittest.TestCase):
         restored.wild_hp=0;restored._finish_if_needed()
         self.assertEqual(restored.state,"won");self.assertEqual(restored.opponents_defeated,[120,121]);self.assertGreater(restored.experience_award,0)
 
+    def test_all_kanto_teams_survive_restart_between_every_knockout(self):
+        from pokemon.gyms import KANTO_GYMS,gym_leader_path,gym_leader_image
+        from pokemon.renderer import GYM_LEADER_SPRITES
+        expected=(
+            ((74,12),(95,14)),((120,18),(121,21)),
+            ((100,21),(25,18),(26,24)),((71,29),(114,24),(45,29)),
+            ((109,37),(89,39),(109,37),(110,43)),
+            ((64,38),(122,37),(49,38),(65,43)),
+            ((58,42),(77,40),(78,42),(59,47)),
+            ((111,45),(51,42),(31,44),(34,45),(112,50)),
+        )
+        for gym,team in zip(KANTO_GYMS,expected):
+            with self.subTest(leader=gym.leader):
+                self.assertEqual(gym.team,team)
+                self.assertEqual(gym_leader_path(gym.key),GYM_LEADER_SPRITES[gym.key])
+                with Image.open(gym_leader_path(gym.key)) as portrait:
+                    portrait.verify()
+                with Image.open(io.BytesIO(gym_leader_image(gym.key))) as portrait:
+                    self.assertEqual(portrait.convert("RGBA").getpixel((0,0))[3],0)
+                current=battle();current.battle_kind="gym";current.gym_key=gym.key
+                current.initialize_opponents(team)
+                for index,(species_id,level) in enumerate(team):
+                    current=Battle.from_raw(current.raw())
+                    self.assertEqual((current.wild_species_id,current.wild_level,current.opponent_index),(species_id,level,index))
+                    self.assertEqual(current.state,"active")
+                    current.wild_hp=0;current._finish_if_needed()
+                    self.assertEqual(current.state,"won" if index==len(team)-1 else "active")
+                self.assertEqual(current.opponents_defeated,[species_id for species_id,level in team])
+                self.assertGreater(current.experience_award,0)
+
     def test_action_history_is_monotonic_and_bounded(self):
         b=battle()
         for index in range(125):b._record(f"test:{index}")

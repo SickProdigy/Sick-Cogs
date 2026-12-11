@@ -1,7 +1,9 @@
+import io
 from dataclasses import dataclass
 from pathlib import Path
 
 import discord
+from PIL import Image
 
 from .data import SPECIES,experience_to_next
 from .models import OwnedPokemon,pokemon_max_hp
@@ -26,22 +28,34 @@ class Gym:
 KANTO_GYMS=(
     Gym("boulder","Boulder Badge","🪨","Brock","Pewter City",((74,12),(95,14))),
     Gym("cascade","Cascade Badge","💧","Misty","Cerulean City",((120,18),(121,21))),
-    Gym("thunder","Thunder Badge","⚡","Lt. Surge","Vermilion City",((26,24),)),
-    Gym("rainbow","Rainbow Badge","🌈","Erika","Celadon City",((45,29),)),
-    Gym("soul","Soul Badge","☠️","Koga","Fuchsia City",((110,43),)),
-    Gym("marsh","Marsh Badge","🔮","Sabrina","Saffron City",((65,43),)),
-    Gym("volcano","Volcano Badge","🔥","Blaine","Cinnabar Island",((59,47),)),
-    Gym("earth","Earth Badge","🌍","Giovanni","Viridian City",((112,50),)),
+    Gym("thunder","Thunder Badge","⚡","Lt. Surge","Vermilion City",((100,21),(25,18),(26,24))),
+    Gym("rainbow","Rainbow Badge","🌈","Erika","Celadon City",((71,29),(114,24),(45,29))),
+    Gym("soul","Soul Badge","☠️","Koga","Fuchsia City",((109,37),(89,39),(109,37),(110,43))),
+    Gym("marsh","Marsh Badge","🔮","Sabrina","Saffron City",((64,38),(122,37),(49,38),(65,43))),
+    Gym("volcano","Volcano Badge","🔥","Blaine","Cinnabar Island",((58,42),(77,40),(78,42),(59,47))),
+    Gym("earth","Earth Badge","🌍","Giovanni","Viridian City",((111,45),(51,42),(31,44),(34,45),(112,50))),
 )
 GYMS={gym.key:gym for gym in KANTO_GYMS}
-COMPLETED_GYMS={"boulder","cascade"}
-GYM_LEADER_ASSETS={"boulder":"brock-frlg.png","cascade":"misty-frlg.png"}
+COMPLETED_GYMS=set(GYMS)
+GYM_LEADER_ASSETS={"boulder":"brock-frlg.png","cascade":"misty-frlg.png","thunder":"lt_surge-frlg.png","rainbow":"erika-frlg.png","soul":"koga-frlg.png","marsh":"sabrina-frlg.png","volcano":"blaine-frlg.png","earth":"giovanni-frlg.png"}
 
 
 def gym_leader_path(key):
     filename=GYM_LEADER_ASSETS.get(str(key))
     path=Path(__file__).with_name("assets")/"gym_leaders"/filename if filename else None
     return path if path and path.is_file() else None
+
+
+def gym_leader_image(key):
+    """Apply the source sprite's palette transparency for Discord and battle art."""
+    path=gym_leader_path(key)
+    if path is None:return None
+    data=path.read_bytes()
+    with Image.open(io.BytesIO(data)) as image:
+        if image.mode!="P" or "transparency" in image.info:return data
+        output=io.BytesIO()
+        image.save(output,"PNG",transparency=image.getpixel((0,0)))
+        return output.getvalue()
 
 
 def earned_badges(raw):
