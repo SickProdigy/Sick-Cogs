@@ -78,10 +78,32 @@ All eight Kanto challenges support restart-safe opponent parties, including Koga
 
 Use `[p]pokemon gym region johto` or `[p]pokemon gym region kanto` to choose your campaign. Johto follows Falkner, Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce, and Clair with full Gold/Silver teams and levels. Each campaign keeps its own ordered eight badges in the existing global profile, and the trainer card shows both badge cases (16 total). Changing regions preserves the collection, party, levels, and badges; it is blocked during an active battle. Existing profiles remain on Kanto. Choosing a Johto starter on a new profile selects Johto automatically. The campaigns do not reset or scale your existing party, so choose an appropriately leveled party for the original Johto levels. Kanto species in Johto teams retain the bundled Kanto learnsets; neither campaign reproduces original TM loadouts or trainer AI.
 
-Johto adds 32 fixed-level evolution links and Sun Stones in the Mart and illustrated Bag (`[p]poke use stone sun <slot-or-name>`) for Gloom → Bellossom and Sunkern → Sunflora. Friendship/day-night evolution, held-item trades, Tyrogue’s stat-dependent branches, and breeding are not implemented; those evolutions are never replaced by arbitrary level triggers. Their evolved species can be encountered under normal generation/level/special-species rules.
+Johto includes fixed-level evolution, Sun Stones for Gloom → Bellossom and Sunkern → Sunflora, friendship evolution, all six held-item trade evolutions, and Tyrogue’s three stat-based branches. Evolution preserves the owned instance, existing moves, and collection. Earlier captured records retain their catalog provenance; new Gen 2 content uses `bundled-gen2-gs-v2`, whose manifest retains the previous release as its parent.
 
-The Johto learnsets add 70 move records to the 147 bundled Kanto moves. `gen2_move_audit.json` lists 28 direct supported moves, 14 deliberate standardizations, and 28 deferred effects. Hidden Power uses modern 60 power and IV-derived typing; Flail/Reversal use current HP and False Swipe preserves one HP. Multi-turn/switch/field modifiers remain bounded as recorded in the audit: for example Rollout uses base damage without escalation, weather-dependent healing uses its base amount, and Future Sight resolves immediately. Deferred effects such as Sketch, Protect/Detect, weather, held state, and special history-dependent moves currently have no special effect. This is a roster and campaign expansion on the existing standard battle engine, not complete Generation 2 mechanics emulation.
+### Friendship and held-item evolution
 
+`[p]poke friendship [party-slot-or-name]` shows friendship, the held item, and the remaining evolution requirement. Friendship starts at 70, is bounded to 255, gains one point with a positive battle XP award, and gains 5/3/2 more per level while below 100/below 200/at least 200. At 220 friendship, the next level-up can evolve Golbat, Chansey, Pichu, Cleffa, Igglybuff, or Togepi. Eevee evolves into Espeon during **04:00–17:59 UTC**, or Umbreon during **18:00–03:59 UTC**. These are explicit UTC windows across guilds. There is no passive timer, message-spam friendship farming, or fainting penalty. Level-100 Pokemon cannot trigger another level-up.
+
+Tyrogue evolves at level 20 using the same Attack/Defense calculation as this battle engine: higher Attack gives Hitmonlee, higher Defense gives Hitmonchan, and equal stats give Hitmontop.
+
+The illustrated Bag has trainer-only give/take controls for held items; text commands also support boxed Pokemon through a unique name: `[p]poke hold metal_coat <slot-or-name>` and `[p]poke takeitem <slot-or-name>`. Giving another item returns the old one to the Bag. Active battles and pending trades/gifts block equipment changes. The Mart sells each evolution held item for 5,000 credits by default, with the existing owner price controls:
+
+| Held item | Evolves when traded |
+| --- | --- |
+| Metal Coat | Onix → Steelix; Scyther → Scizor |
+| King's Rock | Poliwhirl → Politoed; Slowpoke → Slowking |
+| Dragon Scale | Seadra → Kingdra |
+| Upgrade | Porygon → Porygon2 |
+
+Only the matching evolution consumes its held item, and only through the restart-safe trade/gift settlement journal. Completed trades reset friendship to 70. Metal Coat also boosts Steel damage by 20%; King's Rock gives qualifying damaging attacks a 10% flinch chance. Other held items are not introduced by this milestone.
+
+### Special moves and recovery
+
+The Johto learnsets add 70 move records to the 147 Kanto moves, plus a Struggle fallback when every move runs out of PP. `gen2_move_audit.json` records 66 supported and five deliberately standardized entries, with no deferred Johto entries. Protect/Detect/Endure, weather, Safeguard, Spikes, trapping, Curse, Perish Song, Destiny Bond, Heal Bell, copied moves, Encore, Spite, Conversion 2, Bide, Mirror Coat, Psywave, and Psych Up have explicit saved effects. Battle embeds expose active field effects. Accuracy/evasion changes affect actual hit checks. State changes occur through battle actions, not rendering or message retries.
+
+Sketch permanently learns a supported catalog move; Mimic is temporary and restores its original move/PP when leaving battle or syncing collection state, while preserving genuine level-up moves. Baton Pass pauses for a trainer-only party choice, saves the exact remaining opposing action, and resumes it once after selection, including across reloads and an incoming teammate fainting to Spikes. Gym opponents that switch must still have every roster member defeated. Saved turn health/status remain authoritative over the starting collection record.
+
+Rollout locks up to five attacks and consumes PP once; Present can damage or heal; Snore requires sleep; Sacred Fire/Flame Wheel thaw the user; Pursuit intercepts a voluntary switch; Rapid Spin clears Spikes; weather changes damage, healing, and sandstorm residuals. Intentional standardizations remain explicit: modern Hidden Power has fixed 60 power and IV-derived typing; Triple Kick/Beat Up use the engine’s shared critical roll; Future Sight uses a cast-time offensive snapshot and current target defense; Baton Pass transfers supported effects but does not implement still-deferred Kanto effects such as Substitute. The original Kanto-only deferred mechanics remain listed separately in `move_audit.json`. This is the standard singles engine, rather than bug-compatible Generation 2 emulation.
 
 ## Pokedex styles
 
@@ -91,7 +113,7 @@ Presentation is intentionally modular: a style implements list and detail embed 
 
 ## Boundaries
 
-This remains a deliberately bounded playable milestone. PvP, trading, active ability/EV/gender battle mechanics, TM/HM/tutor move acquisition, stone and trade evolutions, biome/weather tables, and cross-bot ownership are deferred. The RBY level-up catalog is complete, and `move_audit.json` records the support classification and rationale for every bundled move. Deferred mechanics such as Transform, Metronome, Counter, field screens, trapping, and multi-turn charging remain explicit until each receives dedicated state and tests. Owned records already preserve ability, EV, gender, nature, origin, and catch provenance for future mechanics.
+This remains a deliberately bounded playable milestone. PvP, breeding, active ability/EV/nature/gender battle mechanics, TM/HM/tutor move acquisition, weather-based encounter tables, and cross-bot ownership are deferred. The RBY level-up catalog is complete, and `move_audit.json` records the support classification and rationale for every bundled move. Remaining Kanto-only deferred mechanics such as Transform, Metronome, Counter, field screens, binding moves, and multi-turn charging remain explicit until each receives dedicated state and tests. Owned records already preserve ability, EV, gender, nature, origin, and catch provenance for future mechanics.
 
 This is an unofficial, noncommercial fan project. It uses replaceable PokeAPI data/sprite providers, including cached Pokemon and Poke Mart item sprites; operators are responsible for reviewing provider terms and Pokemon-related intellectual-property requirements before public distribution.
 

@@ -122,8 +122,8 @@
       "reason": "Supported with a documented bounded singles-engine interpretation."
     },
     "double_team": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Accuracy and evasion stages now affect the standard singles accuracy check, including Foresight handling."
     },
     "dragon_rage": {
       "classification": "standardized",
@@ -250,8 +250,8 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "kinesis": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Accuracy and evasion stages now affect the standard singles accuracy check, including Foresight handling."
     },
     "leech_life": {
       "classification": "standardized",
@@ -298,8 +298,8 @@
       "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
     },
     "minimize": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Accuracy and evasion stages now affect the standard singles accuracy check, including Foresight handling."
     },
     "mirror_move": {
       "classification": "deferred",
@@ -390,8 +390,8 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "sand_attack": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Accuracy and evasion stages now affect the standard singles accuracy check, including Foresight handling."
     },
     "scratch": {
       "classification": "accurate",
@@ -446,8 +446,8 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "smokescreen": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Accuracy and evasion stages now affect the standard singles accuracy check, including Foresight handling."
     },
     "solar_beam": {
       "classification": "deferred",
@@ -593,8 +593,8 @@
   "ruleset": "standard",
   "schema": 1,
   "summary": {
-    "accurate": 85,
-    "deferred": 36,
-    "standardized": 26
+    "standardized": 26,
+    "accurate": 90,
+    "deferred": 31
   }
 }

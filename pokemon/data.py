@@ -44,6 +44,7 @@ class Move:
     drain: int = 0
     healing: int = 0
     crit_rate: int = 0
+    always_hit: bool = False
 
 
 def _load_moves():

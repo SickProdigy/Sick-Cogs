@@ -6,8 +6,10 @@ from typing import Optional
 
 from .catching import BALLS,attempt_catch
 from .catalog_versions import CATALOG_VERSIONS
-from .data import EVOLUTIONS, MOVES, NATURES, SPECIES, experience_to_next, moves_for_level
+from .data import EVOLUTIONS, MOVES, NATURES, SPECIES, experience_to_next, moves_for_level, generation_for
 from .rulesets import resolve_ruleset
+from .effects import BattleEffects
+from .evolution import friendship_gain,level_evolution
 
 
 class BattleError(ValueError):
@@ -37,8 +39,11 @@ class OwnedPokemon:
     status_turns: int = 0
     pending_moves: list = field(default_factory=list)
     catalog_version: str = "bundled-gen1-rby-v1"
+    friendship: int = 70
+    held_item: str = ""
 
     def __post_init__(self):
+        self.friendship=max(0,min(255,int(self.friendship)))
         if not self.moves:
             self.moves = moves_for_level(self.species_id, self.level)
         if not self.move_pp:
@@ -113,7 +118,8 @@ class OwnedPokemon:
         CATALOG_VERSIONS.get(data["catalog_version"])
         return cls(**data)
 
-    def gain_experience(self, amount: int):
+    def gain_experience(self, amount: int, *, now=None):
+        if int(amount)>0:self.friendship=min(255,self.friendship+1)
         self.experience += max(0, int(amount))
         levels = 0
         evolved_from = None
@@ -122,10 +128,11 @@ class OwnedPokemon:
             self.experience -= experience_to_next(self.species_id,self.level)
             self.level += 1
             levels += 1
-            evolution = EVOLUTIONS.get(self.species_id)
-            if evolution and self.level >= evolution[1] and evolution[0] in SPECIES:
-                evolved_from = self.species_id
-                self.species_id = evolution[0]
+            self.friendship=min(255,self.friendship+friendship_gain(self.friendship))
+            target=level_evolution(self,now)
+            if target in SPECIES:
+                evolved_from=self.species_id;self.species_id=target
+                if generation_for(target)>generation_for(evolved_from):self.catalog_version=CATALOG_VERSIONS.for_generation(generation_for(target),bundled=target<=251).key
             for learned_level,move in SPECIES[self.species_id].learnset:
                 if learned_level!=self.level or move in self.moves or move in self.pending_moves:continue
                 if len(self.moves)<4:
@@ -141,7 +148,7 @@ def pokemon_max_hp(pokemon):
 
 
 @dataclass
-class Battle:
+class Battle(BattleEffects):
     encounter_id: int
     user_id: int
     guild_id: int
@@ -198,6 +205,7 @@ class Battle:
     opponent_index: int = 0
     opponents_defeated: list = field(default_factory=list)
     victory_player_id: str = ""
+    effects: dict = field(default_factory=dict)
 
     def __post_init__(self):
         if not self.party:
@@ -234,38 +242,45 @@ class Battle:
 
     @property
     def needs_switch(self):
-        return self.player_hp <= 0 and any(
+        return bool(self.effects.get("pending_switch")) or self.player_hp <= 0 and any(
             self.party_hp.get(pokemon.instance_id, 0) > 0
             for pokemon in self.party
             if pokemon.instance_id != self.player.instance_id
         )
 
-    def switch_to(self, index):
-        if self.state != "active":
-            raise BattleError("This encounter is over.")
-        forced=self.needs_switch
-        if not 0 <= index < len(self.party):
-            raise BattleError("That party slot is unavailable.")
+    def switch_to(self,index):
+        if self.state!="active":raise BattleError("This encounter is over.")
+        pending=self.effects.get("pending_switch");forced=self.needs_switch
+        if not 0<=index<len(self.party):raise BattleError("That party slot is unavailable.")
         candidate=self.party[index]
-        if candidate.instance_id==self.player.instance_id:
-            raise BattleError("That Pokemon is already active.")
-        if self.party_hp.get(candidate.instance_id,0)<=0:
-            raise BattleError("That Pokemon has fainted.")
+        if candidate.instance_id==self.player.instance_id:raise BattleError("That Pokemon is already active.")
+        if self.party_hp.get(candidate.instance_id,0)<=0:raise BattleError("That Pokemon has fainted.")
+        if not forced and self.effect_side(True).get("trapped") and "ghost" not in self.effect_types(True):raise BattleError("Your Pokemon is trapped and cannot switch.")
+        response=None;pursuit=False
+        if not forced and self.wild_hp>0:
+            self.effect_begin_turn();response=self.effect_choose_wild()
+            if response=="pursuit":
+                pursuit=True;self.last_action=self._wild_attack(replace(MOVES[response],power=MOVES[response].power*2))
+        pursuit_line=self.last_action if pursuit else ""
         self.party_hp[self.player.instance_id]=self.player_hp
         self.party_status[self.player.instance_id]=self.player_status
         self.party_status_turns[self.player.instance_id]=self.player_status_turns
-        self.player_confusion_turns=0
+        self.effect_clear(True,baton=bool(pending and pending.get("baton")))
+        if not pending:self.player_confusion_turns=0
         self.player=candidate
         if candidate.instance_id not in self.participants:self.participants.append(candidate.instance_id)
-        self.player_hp=self.party_hp[candidate.instance_id]
-        self.player_status=self.party_status.get(candidate.instance_id,"")
-        self.player_status_turns=self.party_status_turns.get(candidate.instance_id,0)
-        switch_line=f"Go, {SPECIES[candidate.species_id].name}!"
-        self.last_action=switch_line;self.result=None
-        if not forced and self.wild_hp>0:
-            self._wild_response()
-            self.last_action=f"{switch_line} {self.last_action}"
-            if self.result:self.result=f"{self.last_action} {self.result}"
+        self.player_hp=self.party_hp[candidate.instance_id];self.player_status=self.party_status.get(candidate.instance_id,"");self.player_status_turns=self.party_status_turns.get(candidate.instance_id,0)
+        lines=[line for line in (pursuit_line,f"Go, {SPECIES[candidate.species_id].name}!",self.effect_entry(True)) if line]
+        if pending:
+            self.effects.pop("pending_switch",None);response=pending.get("response_key")
+        if self.player_hp==0 and any(owned.instance_id!=self.player.instance_id and self.party_hp.get(owned.instance_id,0)>0 for owned in self.party) and (pending or response):
+            self.effects["pending_switch"]={"baton":False,"response_key":None if pursuit else response}
+            self.last_action=" ".join(lines)+" Choose another teammate.";self.result=self.last_action;self._record("switch:hazard-faint");return
+        if response and not pursuit and self.player_hp>0 and self.wild_hp>0:lines.append(self._wild_attack(MOVES[response]))
+        if response or pending or pursuit:
+            self.turn+=1;lines.extend(self._end_turn_status())
+        self.last_action=" ".join(lines);self.result=None;self._finish_if_needed()
+        if self.result:self.result=f"{self.last_action} {self.result}"
         self._record("switch")
 
     def switch_next(self):
@@ -336,11 +351,18 @@ class Battle:
         current=self.opponent_party[self.opponent_index]
         current.update({"hp":self.wild_hp,"status":self.wild_status,"status_turns":self.wild_status_turns,"pp":dict(self.wild_pp),"confusion_turns":self.wild_confusion_turns})
 
-    def _load_opponent(self,index):
+    def _load_opponent(self,index,baton=False):
+        confusion=self.wild_confusion_turns
+        self.effect_clear(False,baton=baton)
+        self.effects.setdefault("seen_opponents",[])
+        if index not in self.effects["seen_opponents"]:self.effects["seen_opponents"].append(index)
         current=self.opponent_party[index];self.opponent_index=index
         self.wild_species_id=int(current["species_id"]);self.wild_level=int(current["level"]);self.wild_hp=max(0,int(current.get("hp",current.get("max_hp",1))))
         self.wild_status=str(current.get("status",""));self.wild_status_turns=max(0,int(current.get("status_turns",0)));self.wild_pp=dict(current.get("pp",{}));self.wild_confusion_turns=max(0,int(current.get("confusion_turns",0)))
-        self.wild_stages.clear();self.wild_gender="unknown";self.wild_shiny=False
+        if baton:self.wild_confusion_turns=confusion
+        if not baton:self.wild_stages.clear()
+        self.wild_gender="unknown";self.wild_shiny=False
+        self.effect_entry(False)
 
     @property
     def opponent_total(self):return len(self.opponent_party) or 1
@@ -351,25 +373,20 @@ class Battle:
         if self.needs_switch:
             raise BattleError("Switch to another party Pokemon first.")
         self.result=None
-        move_keys = self.player.moves or SPECIES[self.player.species_id].moves
+        self.effect_begin_turn()
+        move_keys = self.effect_moves(True)
         if not 0 <= index < len(move_keys):
             raise BattleError("That move is unavailable.")
-        player_key = move_keys[index]
-        if self.player.move_pp.get(player_key, MOVES[player_key].pp) <= 0:
-            raise BattleError("That move has no PP remaining.")
-        self.player.move_pp[player_key] = self.player.move_pp.get(
-            player_key, MOVES[player_key].pp
-        ) - 1
-        wild = SPECIES[self.wild_species_id]
-        wild_moves = moves_for_level(self.wild_species_id, self.wild_level)
-        if not self.wild_pp:
-            self.wild_pp = {key: MOVES[key].pp for key in wild_moves}
-        available = [key for key in wild_moves if self.wild_pp.get(key, 0) > 0]
-        wild_key = available[self.rng().randrange(len(available))] if available else wild_moves[0]
-        if available:
-            self.wild_pp[wild_key] -= 1
+        player_key = self.effect_forced_move(True) or move_keys[index]
+        if player_key!="struggle" and not ((player_key=="bide" and self.effect_side(True).get("bide")) or (player_key=="rollout" and self.effect_side(True).get("rollout"))):
+            if self.player.move_pp.get(player_key,MOVES[player_key].pp)<=0:raise BattleError("That move has no PP remaining.")
+            self.player.move_pp[player_key]=self.player.move_pp.get(player_key,MOVES[player_key].pp)-1
+        wild_key=self.effect_choose_wild()
+        self.effects["selected"]={"player":player_key,"wild":wild_key}
+        self.effects["prepaid"]={"player":player_key!="struggle" and not (player_key in {"bide","rollout"} and self.effect_side(True).get(player_key)),"wild":wild_key!="struggle" and not (wild_key in {"bide","rollout"} and self.effect_side(False).get(wild_key))}
         player_move = MOVES[player_key]
         wild_move = MOVES[wild_key]
+        if player_key=="pursuit" and wild_key=="baton_pass":player_move=replace(player_move,power=player_move.power*2)
         player_speed = self.combat_speed(True)
         wild_speed = self.combat_speed(False)
         player_order=(player_move.priority,player_speed)
@@ -389,8 +406,12 @@ class Battle:
             if self.state != "active" or self.player_hp <= 0 or self.wild_hp <= 0:
                 break
             lines.append(action(move))
+            if self.effects.get("pending_switch"):break
+        if self.effects.get("pending_switch"):
+            self.effects["pending_switch"]["response_key"]=wild_key if not self.wild_acted else None
+            self.last_action=" ".join(lines);self._record(f"move:{player_key}");return
         self.turn += 1
-        self._end_turn_status()
+        lines.extend(self._end_turn_status())
         self.last_action = " ".join(lines)
         self._finish_if_needed()
         self._record(f"move:{player_key}")
@@ -406,12 +427,14 @@ class Battle:
         changed=[]
         for stat,change in move.stat_changes:
             stages=user_stages if change>0 else target_stages
+            if stat=="evasion" and change>0 and self.effect_side(player).get("foresight"):continue
             stages[stat]=max(-6,min(6,int(stages.get(stat,0))+change))
             changed.append(f"{stat.replace('_',' ')} {'rose' if change>0 else 'fell'}")
         return changed
 
     def _set_status(self,status,target_player,rng):
         species=SPECIES[self.player.species_id] if target_player else SPECIES[self.wild_species_id]
+        if self.effect_side(target_player).get("safeguard") and status not in {"flinch"}:return ""
         target_name=species.name
         if status=="flinch":
             acted="player_acted" if target_player else "wild_acted"
@@ -422,7 +445,7 @@ class Battle:
             if getattr(self,attr)>0:return ""
             setattr(self,attr,self.rules().status_duration(status,rng));return status
         current=self.player_status if target_player else self.wild_status
-        if current or self.rules().status_immune(status,species.types):return ""
+        if current or self.rules().status_immune(status,self.effect_types(target_player)):return ""
         if target_player:self.player_status=status
         else:self.wild_status=status
         if status=="sleep":
@@ -465,7 +488,7 @@ class Battle:
         base=max(1,(((2*level//5+2)*40*attack//max(1,defense))//50)+2)
         return max(1,base*(85+rng.randrange(16))//100)
 
-    def _can_act(self, player, rng):
+    def _can_act(self, player, rng, move=None):
         flinch="player_flinched" if player else "wild_flinched"
         if getattr(self,flinch,False):
             setattr(self,flinch,False)
@@ -476,7 +499,9 @@ class Battle:
         if status=="paralysis" and rng.randrange(100)<25:return False,f"{name} is paralyzed."
         if status=="sleep":
             attr="player_status_turns" if player else "wild_status_turns";remaining=max(0,getattr(self,attr)-1);setattr(self,attr,remaining)
-            if remaining:return False,f"{name} is asleep."
+            if remaining:
+                if move and move.name=="Snore":return True,""
+                return False,f"{name} is asleep."
             if player:self.player_status=""
             else:self.wild_status=""
         if status=="freeze":
@@ -536,60 +561,16 @@ class Battle:
             return replace(move,power=power)
         return move
 
-    def _player_attack(self, move):
-        move=self._resolved_move(move,True)
-        self.player_acted=True
-        rng=self.rng();allowed,message=self._can_act(True,rng)
-        if not allowed:return message
-        if rng.randrange(100)>=move.accuracy:return f"{SPECIES[self.player.species_id].name} used {move.name}, but it missed."
-        if self.rules().move_category(move)=="status":return self._status_action(move,True,rng)
-        critical=rng.randrange(self.rules().critical_denominator(move,self.combat_speed(True)))==0
-        category=self.rules().move_category(move)
-        attack_name,defense_name=self.rules().damage_stats(move)
-        attack_stage=self.rules().effective_stage(self.player_stages.get(attack_name,0),critical=critical,offensive=True)
-        defense_stage=self.rules().effective_stage(self.wild_stages.get(defense_name,0),critical=critical,offensive=False)
-        attack=self.stage_stat(self.stat(self.player,attack_name),attack_stage)
-        if category=="physical" and self.player_status=="burn":attack=self.rules().burned_attack(attack)
-        defense=self.stage_stat(self.wild_stat(defense_name),defense_stage)
-        damage=self._damage(attack,self.wild_species_id,self.player.level,move,rng,critical,self.wild_hp,SPECIES[self.player.species_id].types,defense)
-        if move.name=="False Swipe":damage=min(damage,max(0,self.wild_hp-1))
-        self.wild_hp=max(0,self.wild_hp-damage)
-        if move.drain>0:self.player_hp=min(self.max_hp(self.player),self.player_hp+max(1,damage*move.drain//100))
-        elif move.drain<0:self.player_hp=max(0,self.player_hp-max(1,damage*(-move.drain)//100))
-        applied_status="";stat_changes=[]
-        if move.status and rng.randrange(100)<move.status_chance:applied_status=self._set_status(move.status,False,rng)
-        if move.stat_changes and rng.randrange(100)<move.stat_chance:stat_changes=self._apply_stat_changes(move,True)
-        return self.attack_line(SPECIES[self.player.species_id].name,self.wild_species_id,move,damage,critical,applied_status,stat_changes,ruleset=self.ruleset)
+    def _player_attack(self,move):return self._effect_attack(move,True)
 
-    def _wild_attack(self, move):
-        move=self._resolved_move(move,False)
-        self.wild_acted=True
-        rng=self.rng();allowed,message=self._can_act(False,rng)
-        if not allowed:return message
-        if rng.randrange(100)>=move.accuracy:return f"{SPECIES[self.wild_species_id].name} used {move.name}, but it missed."
-        if self.rules().move_category(move)=="status":return self._status_action(move,False,rng)
-        critical=rng.randrange(self.rules().critical_denominator(move,self.combat_speed(False)))==0
-        wild=SPECIES[self.wild_species_id];category=self.rules().move_category(move);attack_name,defense_name=self.rules().damage_stats(move)
-        attack_stage=self.rules().effective_stage(self.wild_stages.get(attack_name,0),critical=critical,offensive=True)
-        defense_stage=self.rules().effective_stage(self.player_stages.get(defense_name,0),critical=critical,offensive=False)
-        attack=self.stage_stat(self.wild_stat(attack_name),attack_stage)
-        if category=="physical" and self.wild_status=="burn":attack=self.rules().burned_attack(attack)
-        defense=self.stage_stat(self.stat(self.player,defense_name),defense_stage)
-        damage=self._damage(attack,self.player.species_id,self.wild_level,move,rng,critical,self.player_hp,wild.types,defense)
-        if move.name=="False Swipe":damage=min(damage,max(0,self.player_hp-1))
-        self.player_hp=max(0,self.player_hp-damage)
-        if move.drain>0:self.wild_hp=min(self.wild_max_hp,self.wild_hp+max(1,damage*move.drain//100))
-        elif move.drain<0:self.wild_hp=max(0,self.wild_hp-max(1,damage*(-move.drain)//100))
-        applied_status="";stat_changes=[]
-        if move.status and rng.randrange(100)<move.status_chance:applied_status=self._set_status(move.status,True,rng)
-        if move.stat_changes and rng.randrange(100)<move.stat_chance:stat_changes=self._apply_stat_changes(move,False)
-        return self.attack_line(wild.name,self.player.species_id,move,damage,critical,applied_status,stat_changes,ruleset=self.ruleset)
+    def _wild_attack(self,move):return self._effect_attack(move,False)
 
     def _end_turn_status(self):
         if self.player_status in {"poison","burn"} and self.player_hp>0:
             divisor=self.rules().residual_divisor(self.player_status);self.player_hp=max(0,self.player_hp-max(1,self.max_hp(self.player)//divisor))
         if self.wild_status in {"poison","burn"} and self.wild_hp>0:
             divisor=self.rules().residual_divisor(self.wild_status);self.wild_hp=max(0,self.wild_hp-max(1,self.wild_max_hp//divisor))
+        return self.effect_end_turn()
 
     def _award_experience(self,amount,accumulate=False):
         amount=max(0,int(amount))
@@ -615,14 +596,18 @@ class Battle:
         return "".join(details)
 
     def _finish_if_needed(self):
+        if self.player_hp==0 and self.wild_hp==0 and not any(item.instance_id!=self.player.instance_id and self.party_hp.get(item.instance_id,0)>0 for item in self.party):
+            self.party_hp[self.player.instance_id]=0;self.state="lost";self.result="Both active Pokemon fainted. Your party has no conscious Pokemon.";return
         if self.wild_hp == 0:
             defeated_id=self.wild_species_id;defeated_name=SPECIES[defeated_id].name
             detail=self._award_experience(self.rules().experience_reward(SPECIES[defeated_id],self.wild_level,trainer=self.battle_kind=="gym"),accumulate=self.battle_kind=="gym")
             if self.battle_kind=="gym" and self.opponent_party:
                 self._save_current_opponent();self.opponents_defeated.append(defeated_id)
-                if self.opponent_index+1<len(self.opponent_party):
-                    self._load_opponent(self.opponent_index+1);self.state="active"
+                remaining=[index for index,item in enumerate(self.opponent_party) if item.get("hp",0)>0]
+                if remaining:
+                    self._load_opponent(remaining[0]);self.state="active"
                     self.result=f"{defeated_name} fainted."+detail+f" Gym Leader sent out {SPECIES[self.wild_species_id].name}!"
+                    if self.wild_hp==0:self._finish_if_needed()
                     return
             self.state = "won"
             self.victory_player_id=self.player.instance_id
@@ -635,7 +620,7 @@ class Battle:
                 self.state = "lost"
                 self.result = "Gym challenge lost! Your party has no conscious Pokemon. Go to a Pokemon Center to heal." if self.battle_kind=="gym" else f"{SPECIES[self.wild_species_id].name} escaped! Your party has no conscious Pokemon. Go to a Pokemon Center to heal."
 
-    def _damage(self, attack, target_id, level, move, rng, critical=False, target_hp=None, attacker_types=(), defense=None):
+    def _damage(self, attack, target_id, level, move, rng, critical=False, target_hp=None, attacker_types=(), defense=None,defender_types=None):
         if move.effect.startswith("fixed-"):return int(move.effect.split("-",1)[1])
         if move.effect=="level":return level
         if move.effect=="half":return max(1,int(target_hp or 1)//2)
@@ -645,24 +630,21 @@ class Battle:
         category=self.rules().move_category(move)
         if defense is None:defense=(target.special_defense or target.defense) if category=="special" else target.defense
         base=max(1,(((2*level//5+2)*move.power*attack//max(1,defense))//50)+2)
-        modifier=self.rules().damage_modifier(move.type,attacker_types,target.types,critical,rng)
+        modifier=self.rules().damage_modifier(move.type,attacker_types,target.types if defender_types is None else defender_types,critical,rng)
         if modifier==0:return 0
         per_hit=max(1,int(base*modifier))
         hits=move.min_hits if move.max_hits<=move.min_hits else move.min_hits+rng.randrange(move.max_hits-move.min_hits+1)
         return per_hit*hits
 
     def _wild_response(self):
-        wild = SPECIES[self.wild_species_id]
-        wild_moves = moves_for_level(self.wild_species_id, self.wild_level)
-        if not self.wild_pp:
-            self.wild_pp = {key: MOVES[key].pp for key in wild_moves}
-        available = [key for key in wild_moves if self.wild_pp.get(key, 0) > 0]
-        key = available[self.rng().randrange(len(available))] if available else wild_moves[0]
-        if available:
-            self.wild_pp[key] -= 1
-        self.last_action = self._wild_attack(MOVES[key])
-        self.turn += 1
-        self._end_turn_status()
+        self.effect_begin_turn()
+        key=self.effect_choose_wild()
+        self.effects["selected"]={"wild":key};self.effects["prepaid"]={"wild":key!="struggle" and not (key in {"bide","rollout"} and self.effect_side(False).get(key))}
+        self.last_action=self._wild_attack(MOVES[key])
+        if self.effects.get("pending_switch"):return
+        self.turn+=1
+        lines=self._end_turn_status()
+        if lines:self.last_action+=" "+" ".join(lines)
         self._finish_if_needed()
 
     def throw_ball(self,ball_key="poke_ball"):
@@ -683,6 +665,7 @@ class Battle:
     def run(self):
         if self.state != "active":
             raise BattleError("This encounter is over.")
+        if self.effect_side(True).get("trapped") and "ghost" not in self.effect_types(True) and self.battle_kind=="wild":raise BattleError("Your Pokemon is trapped and cannot escape.")
         self.state = "ran"
         self.escape_reason = ""
         trainer=" ".join(str(self.trainer_name or "Trainer").split())[:24] or "Trainer"
@@ -698,6 +681,8 @@ class Battle:
             shiny=self.wild_shiny,guild_id=self.guild_id,catalog_version=self.catalog_version,
         )
         if self.wild_gender!="unknown":pokemon.gender=self.wild_gender
+        if self.effect_side(False).get("sketched"):
+            pokemon.moves=tuple(self.effect_side(False)["moves"]);pokemon.move_pp={key:MOVES[key].pp for key in pokemon.moves}
         return pokemon
 
     def _record(self, action):
@@ -726,6 +711,7 @@ class Battle:
         data.setdefault("experience_award", 0)
         data.setdefault("escape_reason", "")
         data.setdefault("wild_pp", {})
+        data.setdefault("effects",{})
         data.setdefault("player_status", "")
         data.setdefault("wild_status", "")
         data.setdefault("last_action", "")
@@ -768,5 +754,10 @@ class Battle:
         data.setdefault("opponents_defeated",[])
         data.setdefault("victory_player_id",data["player"].instance_id if data.get("state")=="won" else "")
         battle=cls(**data)
+        # Saved turn state is authoritative; owned health is only the initial condition.
+        battle.player_hp=max(0,int(data["player_hp"]))
+        battle.player_status=str(data.get("player_status",""));battle.player_status_turns=int(data.get("player_status_turns",0))
+        battle.party_hp[battle.player.instance_id]=battle.player_hp
+        battle.party_status[battle.player.instance_id]=battle.player_status;battle.party_status_turns[battle.player.instance_id]=battle.player_status_turns
         if not battle.party:battle.party=[battle.player]
         return battle

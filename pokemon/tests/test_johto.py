@@ -33,7 +33,7 @@ class JohtoCatalogTests(unittest.TestCase):
                 self.assertTrue(all(move in MOVES for level,move in mon.learnset))
                 self.assertTrue(all(moves_for_level(sid,level) for level in (1,5,25,50,100)))
                 owned=OwnedPokemon.create(str(sid),sid,seed=1)
-                self.assertEqual(owned.catalog_version,"bundled-gen2-gs-v1")
+                self.assertEqual(owned.catalog_version,"bundled-gen2-gs-v2")
                 self.assertEqual(OwnedPokemon.from_raw(owned.raw()).species_id,sid)
         self.assertEqual(SPECIES[201].moves,("hidden_power",))
         self.assertEqual(SPECIES[235].moves,("sketch",))
@@ -150,7 +150,7 @@ class JohtoProgressionTests(unittest.IsolatedAsyncioTestCase):
         from pokemon.pokemon import evolve_owned_raw
         gloom=OwnedPokemon.create("gloom",44,25,seed=1)
         evolved,event=evolve_owned_raw(gloom.raw(),182)
-        self.assertEqual(evolved["catalog_version"],"bundled-gen2-gs-v1")
+        self.assertEqual(evolved["catalog_version"],"bundled-gen2-gs-v2")
         self.assertEqual((evolved["instance_id"],event["from"]),("gloom",44))
 
     async def test_starters_sun_stone_and_regional_art(self):
