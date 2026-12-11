@@ -1,0 +1,7896 @@
+{
+  "schema": 3,
+  "catalog_version": "bundled-gen4-staged-v1",
+  "species": [
+    {
+      "id": 387,
+      "name": "Turtwig",
+      "types": [
+        "grass"
+      ],
+      "hp": 55,
+      "attack": 68,
+      "defense": 64,
+      "speed": 31,
+      "catch_rate": 45,
+      "moves": [
+        "tackle"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          5,
+          "withdraw"
+        ],
+        [
+          9,
+          "absorb"
+        ],
+        [
+          13,
+          "razor_leaf"
+        ],
+        [
+          17,
+          "curse"
+        ],
+        [
+          21,
+          "bite"
+        ],
+        [
+          25,
+          "mega_drain"
+        ],
+        [
+          29,
+          "leech_seed"
+        ],
+        [
+          33,
+          "synthesis"
+        ],
+        [
+          37,
+          "crunch"
+        ],
+        [
+          41,
+          "giga_drain"
+        ]
+      ],
+      "abilities": [
+        "Overgrow"
+      ],
+      "gender_rate": 1,
+      "special_attack": 45,
+      "special_defense": 55,
+      "base_experience": 64,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 388,
+      "name": "Grotle",
+      "types": [
+        "grass"
+      ],
+      "hp": 75,
+      "attack": 89,
+      "defense": 85,
+      "speed": 36,
+      "catch_rate": 45,
+      "moves": [
+        "tackle",
+        "withdraw"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "withdraw"
+        ],
+        [
+          5,
+          "withdraw"
+        ],
+        [
+          9,
+          "absorb"
+        ],
+        [
+          13,
+          "razor_leaf"
+        ],
+        [
+          17,
+          "curse"
+        ],
+        [
+          22,
+          "bite"
+        ],
+        [
+          27,
+          "mega_drain"
+        ],
+        [
+          32,
+          "leech_seed"
+        ],
+        [
+          37,
+          "synthesis"
+        ],
+        [
+          42,
+          "crunch"
+        ],
+        [
+          47,
+          "giga_drain"
+        ]
+      ],
+      "abilities": [
+        "Overgrow"
+      ],
+      "gender_rate": 1,
+      "special_attack": 55,
+      "special_defense": 65,
+      "base_experience": 142,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 389,
+      "name": "Torterra",
+      "types": [
+        "grass",
+        "ground"
+      ],
+      "hp": 95,
+      "attack": 109,
+      "defense": 105,
+      "speed": 56,
+      "catch_rate": 45,
+      "moves": [
+        "tackle",
+        "withdraw",
+        "absorb",
+        "razor_leaf"
+      ],
+      "learnset": [
+        [
+          1,
+          "wood_hammer"
+        ],
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "withdraw"
+        ],
+        [
+          1,
+          "absorb"
+        ],
+        [
+          1,
+          "razor_leaf"
+        ],
+        [
+          5,
+          "withdraw"
+        ],
+        [
+          9,
+          "absorb"
+        ],
+        [
+          13,
+          "razor_leaf"
+        ],
+        [
+          17,
+          "curse"
+        ],
+        [
+          22,
+          "bite"
+        ],
+        [
+          27,
+          "mega_drain"
+        ],
+        [
+          32,
+          "earthquake"
+        ],
+        [
+          33,
+          "leech_seed"
+        ],
+        [
+          39,
+          "synthesis"
+        ],
+        [
+          45,
+          "crunch"
+        ],
+        [
+          51,
+          "giga_drain"
+        ]
+      ],
+      "abilities": [
+        "Overgrow"
+      ],
+      "gender_rate": 1,
+      "special_attack": 75,
+      "special_defense": 85,
+      "base_experience": 236,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 390,
+      "name": "Chimchar",
+      "types": [
+        "fire"
+      ],
+      "hp": 44,
+      "attack": 58,
+      "defense": 44,
+      "speed": 61,
+      "catch_rate": 45,
+      "moves": [
+        "scratch",
+        "leer"
+      ],
+      "learnset": [
+        [
+          1,
+          "scratch"
+        ],
+        [
+          1,
+          "leer"
+        ],
+        [
+          7,
+          "ember"
+        ],
+        [
+          9,
+          "taunt"
+        ],
+        [
+          15,
+          "fury_swipes"
+        ],
+        [
+          17,
+          "flame_wheel"
+        ],
+        [
+          23,
+          "nasty_plot"
+        ],
+        [
+          25,
+          "torment"
+        ],
+        [
+          31,
+          "facade"
+        ],
+        [
+          33,
+          "fire_spin"
+        ],
+        [
+          41,
+          "flamethrower"
+        ]
+      ],
+      "abilities": [
+        "Blaze"
+      ],
+      "gender_rate": 1,
+      "special_attack": 58,
+      "special_defense": 44,
+      "base_experience": 62,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 391,
+      "name": "Monferno",
+      "types": [
+        "fire",
+        "fighting"
+      ],
+      "hp": 64,
+      "attack": 78,
+      "defense": 52,
+      "speed": 81,
+      "catch_rate": 45,
+      "moves": [
+        "scratch",
+        "leer",
+        "ember"
+      ],
+      "learnset": [
+        [
+          1,
+          "scratch"
+        ],
+        [
+          1,
+          "leer"
+        ],
+        [
+          1,
+          "ember"
+        ],
+        [
+          7,
+          "ember"
+        ],
+        [
+          9,
+          "taunt"
+        ],
+        [
+          14,
+          "mach_punch"
+        ],
+        [
+          16,
+          "fury_swipes"
+        ],
+        [
+          19,
+          "flame_wheel"
+        ],
+        [
+          26,
+          "feint"
+        ],
+        [
+          29,
+          "torment"
+        ],
+        [
+          39,
+          "fire_spin"
+        ]
+      ],
+      "abilities": [
+        "Blaze"
+      ],
+      "gender_rate": 1,
+      "special_attack": 78,
+      "special_defense": 52,
+      "base_experience": 142,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 392,
+      "name": "Infernape",
+      "types": [
+        "fire",
+        "fighting"
+      ],
+      "hp": 76,
+      "attack": 104,
+      "defense": 71,
+      "speed": 108,
+      "catch_rate": 45,
+      "moves": [
+        "scratch",
+        "leer",
+        "ember",
+        "taunt"
+      ],
+      "learnset": [
+        [
+          1,
+          "scratch"
+        ],
+        [
+          1,
+          "leer"
+        ],
+        [
+          1,
+          "ember"
+        ],
+        [
+          1,
+          "taunt"
+        ],
+        [
+          7,
+          "ember"
+        ],
+        [
+          9,
+          "taunt"
+        ],
+        [
+          14,
+          "mach_punch"
+        ],
+        [
+          17,
+          "fury_swipes"
+        ],
+        [
+          21,
+          "flame_wheel"
+        ],
+        [
+          29,
+          "feint"
+        ],
+        [
+          45,
+          "fire_spin"
+        ],
+        [
+          53,
+          "calm_mind"
+        ]
+      ],
+      "abilities": [
+        "Blaze"
+      ],
+      "gender_rate": 1,
+      "special_attack": 104,
+      "special_defense": 71,
+      "base_experience": 240,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 393,
+      "name": "Piplup",
+      "types": [
+        "water"
+      ],
+      "hp": 53,
+      "attack": 51,
+      "defense": 53,
+      "speed": 40,
+      "catch_rate": 45,
+      "moves": [
+        "pound"
+      ],
+      "learnset": [
+        [
+          1,
+          "pound"
+        ],
+        [
+          4,
+          "growl"
+        ],
+        [
+          8,
+          "bubble"
+        ],
+        [
+          11,
+          "water_sport"
+        ],
+        [
+          15,
+          "peck"
+        ],
+        [
+          18,
+          "bide"
+        ],
+        [
+          22,
+          "bubble_beam"
+        ],
+        [
+          25,
+          "fury_attack"
+        ],
+        [
+          32,
+          "whirlpool"
+        ],
+        [
+          36,
+          "mist"
+        ],
+        [
+          39,
+          "drill_peck"
+        ],
+        [
+          43,
+          "hydro_pump"
+        ]
+      ],
+      "abilities": [
+        "Torrent"
+      ],
+      "gender_rate": 1,
+      "special_attack": 61,
+      "special_defense": 56,
+      "base_experience": 63,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 394,
+      "name": "Prinplup",
+      "types": [
+        "water"
+      ],
+      "hp": 64,
+      "attack": 66,
+      "defense": 68,
+      "speed": 50,
+      "catch_rate": 45,
+      "moves": [
+        "tackle",
+        "growl"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "growl"
+        ],
+        [
+          4,
+          "growl"
+        ],
+        [
+          8,
+          "bubble"
+        ],
+        [
+          11,
+          "water_sport"
+        ],
+        [
+          15,
+          "peck"
+        ],
+        [
+          16,
+          "metal_claw"
+        ],
+        [
+          19,
+          "bide"
+        ],
+        [
+          24,
+          "bubble_beam"
+        ],
+        [
+          28,
+          "fury_attack"
+        ],
+        [
+          37,
+          "whirlpool"
+        ],
+        [
+          42,
+          "mist"
+        ],
+        [
+          46,
+          "drill_peck"
+        ],
+        [
+          51,
+          "hydro_pump"
+        ]
+      ],
+      "abilities": [
+        "Torrent"
+      ],
+      "gender_rate": 1,
+      "special_attack": 81,
+      "special_defense": 76,
+      "base_experience": 142,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 395,
+      "name": "Empoleon",
+      "types": [
+        "water",
+        "steel"
+      ],
+      "hp": 84,
+      "attack": 86,
+      "defense": 88,
+      "speed": 60,
+      "catch_rate": 45,
+      "moves": [
+        "tackle",
+        "growl",
+        "bubble"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "growl"
+        ],
+        [
+          1,
+          "bubble"
+        ],
+        [
+          4,
+          "growl"
+        ],
+        [
+          8,
+          "bubble"
+        ],
+        [
+          11,
+          "swords_dance"
+        ],
+        [
+          15,
+          "peck"
+        ],
+        [
+          16,
+          "metal_claw"
+        ],
+        [
+          19,
+          "swagger"
+        ],
+        [
+          24,
+          "bubble_beam"
+        ],
+        [
+          28,
+          "fury_attack"
+        ],
+        [
+          36,
+          "aqua_jet"
+        ],
+        [
+          39,
+          "whirlpool"
+        ],
+        [
+          46,
+          "mist"
+        ],
+        [
+          52,
+          "drill_peck"
+        ],
+        [
+          59,
+          "hydro_pump"
+        ]
+      ],
+      "abilities": [
+        "Torrent"
+      ],
+      "gender_rate": 1,
+      "special_attack": 111,
+      "special_defense": 101,
+      "base_experience": 239,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 396,
+      "name": "Starly",
+      "types": [
+        "normal",
+        "flying"
+      ],
+      "hp": 40,
+      "attack": 55,
+      "defense": 30,
+      "speed": 60,
+      "catch_rate": 255,
+      "moves": [
+        "tackle",
+        "growl"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "growl"
+        ],
+        [
+          5,
+          "quick_attack"
+        ],
+        [
+          9,
+          "wing_attack"
+        ],
+        [
+          13,
+          "double_team"
+        ],
+        [
+          17,
+          "endeavor"
+        ],
+        [
+          21,
+          "whirlwind"
+        ],
+        [
+          25,
+          "aerial_ace"
+        ],
+        [
+          29,
+          "take_down"
+        ],
+        [
+          33,
+          "agility"
+        ],
+        [
+          37,
+          "brave_bird"
+        ]
+      ],
+      "abilities": [
+        "Keen Eye"
+      ],
+      "gender_rate": 4,
+      "special_attack": 30,
+      "special_defense": 30,
+      "base_experience": 49,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 397,
+      "name": "Staravia",
+      "types": [
+        "normal",
+        "flying"
+      ],
+      "hp": 55,
+      "attack": 75,
+      "defense": 50,
+      "speed": 80,
+      "catch_rate": 120,
+      "moves": [
+        "tackle",
+        "growl",
+        "quick_attack"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "growl"
+        ],
+        [
+          1,
+          "quick_attack"
+        ],
+        [
+          5,
+          "quick_attack"
+        ],
+        [
+          9,
+          "wing_attack"
+        ],
+        [
+          13,
+          "double_team"
+        ],
+        [
+          18,
+          "endeavor"
+        ],
+        [
+          23,
+          "whirlwind"
+        ],
+        [
+          28,
+          "aerial_ace"
+        ],
+        [
+          33,
+          "take_down"
+        ],
+        [
+          38,
+          "agility"
+        ],
+        [
+          43,
+          "brave_bird"
+        ]
+      ],
+      "abilities": [
+        "Intimidate"
+      ],
+      "gender_rate": 4,
+      "special_attack": 40,
+      "special_defense": 40,
+      "base_experience": 119,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 398,
+      "name": "Staraptor",
+      "types": [
+        "normal",
+        "flying"
+      ],
+      "hp": 85,
+      "attack": 120,
+      "defense": 70,
+      "speed": 100,
+      "catch_rate": 45,
+      "moves": [
+        "tackle",
+        "growl",
+        "quick_attack",
+        "wing_attack"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "growl"
+        ],
+        [
+          1,
+          "quick_attack"
+        ],
+        [
+          1,
+          "wing_attack"
+        ],
+        [
+          5,
+          "quick_attack"
+        ],
+        [
+          9,
+          "wing_attack"
+        ],
+        [
+          13,
+          "double_team"
+        ],
+        [
+          18,
+          "endeavor"
+        ],
+        [
+          23,
+          "whirlwind"
+        ],
+        [
+          28,
+          "aerial_ace"
+        ],
+        [
+          33,
+          "take_down"
+        ],
+        [
+          41,
+          "agility"
+        ],
+        [
+          49,
+          "brave_bird"
+        ]
+      ],
+      "abilities": [
+        "Intimidate"
+      ],
+      "gender_rate": 4,
+      "special_attack": 50,
+      "special_defense": 60,
+      "base_experience": 218,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 399,
+      "name": "Bidoof",
+      "types": [
+        "normal"
+      ],
+      "hp": 59,
+      "attack": 45,
+      "defense": 40,
+      "speed": 31,
+      "catch_rate": 255,
+      "moves": [
+        "tackle"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          5,
+          "growl"
+        ],
+        [
+          9,
+          "defense_curl"
+        ],
+        [
+          13,
+          "rollout"
+        ],
+        [
+          17,
+          "headbutt"
+        ],
+        [
+          21,
+          "hyper_fang"
+        ],
+        [
+          25,
+          "yawn"
+        ],
+        [
+          29,
+          "amnesia"
+        ],
+        [
+          33,
+          "take_down"
+        ],
+        [
+          37,
+          "super_fang"
+        ],
+        [
+          41,
+          "superpower"
+        ]
+      ],
+      "abilities": [
+        "Simple",
+        "Unaware"
+      ],
+      "gender_rate": 4,
+      "special_attack": 35,
+      "special_defense": 40,
+      "base_experience": 50,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 400,
+      "name": "Bibarel",
+      "types": [
+        "normal",
+        "water"
+      ],
+      "hp": 79,
+      "attack": 85,
+      "defense": 60,
+      "speed": 71,
+      "catch_rate": 127,
+      "moves": [
+        "tackle",
+        "growl"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "growl"
+        ],
+        [
+          5,
+          "growl"
+        ],
+        [
+          9,
+          "defense_curl"
+        ],
+        [
+          13,
+          "rollout"
+        ],
+        [
+          15,
+          "water_gun"
+        ],
+        [
+          18,
+          "headbutt"
+        ],
+        [
+          23,
+          "hyper_fang"
+        ],
+        [
+          28,
+          "yawn"
+        ],
+        [
+          33,
+          "amnesia"
+        ],
+        [
+          38,
+          "take_down"
+        ],
+        [
+          43,
+          "super_fang"
+        ],
+        [
+          48,
+          "superpower"
+        ]
+      ],
+      "abilities": [
+        "Simple",
+        "Unaware"
+      ],
+      "gender_rate": 4,
+      "special_attack": 55,
+      "special_defense": 60,
+      "base_experience": 144,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 401,
+      "name": "Kricketot",
+      "types": [
+        "bug"
+      ],
+      "hp": 37,
+      "attack": 25,
+      "defense": 41,
+      "speed": 25,
+      "catch_rate": 255,
+      "moves": [
+        "growl",
+        "bide"
+      ],
+      "learnset": [
+        [
+          1,
+          "growl"
+        ],
+        [
+          1,
+          "bide"
+        ]
+      ],
+      "abilities": [
+        "Shed Skin"
+      ],
+      "gender_rate": 4,
+      "special_attack": 25,
+      "special_defense": 41,
+      "base_experience": 39,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 402,
+      "name": "Kricketune",
+      "types": [
+        "bug"
+      ],
+      "hp": 77,
+      "attack": 85,
+      "defense": 51,
+      "speed": 65,
+      "catch_rate": 45,
+      "moves": [
+        "growl",
+        "bide"
+      ],
+      "learnset": [
+        [
+          1,
+          "growl"
+        ],
+        [
+          1,
+          "bide"
+        ],
+        [
+          10,
+          "fury_cutter"
+        ],
+        [
+          14,
+          "leech_life"
+        ],
+        [
+          18,
+          "sing"
+        ],
+        [
+          22,
+          "focus_energy"
+        ],
+        [
+          26,
+          "x_scissor"
+        ],
+        [
+          30,
+          "screech"
+        ],
+        [
+          34,
+          "bug_buzz"
+        ],
+        [
+          38,
+          "perish_song"
+        ]
+      ],
+      "abilities": [
+        "Swarm"
+      ],
+      "gender_rate": 4,
+      "special_attack": 55,
+      "special_defense": 51,
+      "base_experience": 134,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 403,
+      "name": "Shinx",
+      "types": [
+        "electric"
+      ],
+      "hp": 45,
+      "attack": 65,
+      "defense": 34,
+      "speed": 45,
+      "catch_rate": 235,
+      "moves": [
+        "tackle"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          5,
+          "leer"
+        ],
+        [
+          9,
+          "charge"
+        ],
+        [
+          13,
+          "bite"
+        ],
+        [
+          17,
+          "spark"
+        ],
+        [
+          21,
+          "roar"
+        ],
+        [
+          25,
+          "swagger"
+        ],
+        [
+          29,
+          "crunch"
+        ],
+        [
+          33,
+          "thunder_fang"
+        ],
+        [
+          37,
+          "scary_face"
+        ],
+        [
+          41,
+          "discharge"
+        ]
+      ],
+      "abilities": [
+        "Rivalry",
+        "Intimidate"
+      ],
+      "gender_rate": 4,
+      "special_attack": 40,
+      "special_defense": 34,
+      "base_experience": 53,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 404,
+      "name": "Luxio",
+      "types": [
+        "electric"
+      ],
+      "hp": 60,
+      "attack": 85,
+      "defense": 49,
+      "speed": 60,
+      "catch_rate": 120,
+      "moves": [
+        "tackle",
+        "leer"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "leer"
+        ],
+        [
+          5,
+          "leer"
+        ],
+        [
+          9,
+          "charge"
+        ],
+        [
+          13,
+          "bite"
+        ],
+        [
+          18,
+          "spark"
+        ],
+        [
+          23,
+          "roar"
+        ],
+        [
+          28,
+          "swagger"
+        ],
+        [
+          33,
+          "crunch"
+        ],
+        [
+          38,
+          "thunder_fang"
+        ],
+        [
+          43,
+          "scary_face"
+        ],
+        [
+          48,
+          "discharge"
+        ]
+      ],
+      "abilities": [
+        "Rivalry",
+        "Intimidate"
+      ],
+      "gender_rate": 4,
+      "special_attack": 60,
+      "special_defense": 49,
+      "base_experience": 127,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 405,
+      "name": "Luxray",
+      "types": [
+        "electric"
+      ],
+      "hp": 80,
+      "attack": 120,
+      "defense": 79,
+      "speed": 70,
+      "catch_rate": 45,
+      "moves": [
+        "tackle",
+        "leer",
+        "charge"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "leer"
+        ],
+        [
+          1,
+          "charge"
+        ],
+        [
+          5,
+          "leer"
+        ],
+        [
+          9,
+          "charge"
+        ],
+        [
+          13,
+          "bite"
+        ],
+        [
+          18,
+          "spark"
+        ],
+        [
+          23,
+          "roar"
+        ],
+        [
+          28,
+          "swagger"
+        ],
+        [
+          35,
+          "crunch"
+        ],
+        [
+          42,
+          "thunder_fang"
+        ],
+        [
+          49,
+          "scary_face"
+        ],
+        [
+          56,
+          "discharge"
+        ]
+      ],
+      "abilities": [
+        "Rivalry",
+        "Intimidate"
+      ],
+      "gender_rate": 4,
+      "special_attack": 95,
+      "special_defense": 79,
+      "base_experience": 235,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 406,
+      "name": "Budew",
+      "types": [
+        "grass",
+        "poison"
+      ],
+      "hp": 40,
+      "attack": 30,
+      "defense": 35,
+      "speed": 55,
+      "catch_rate": 255,
+      "moves": [
+        "absorb"
+      ],
+      "learnset": [
+        [
+          1,
+          "absorb"
+        ],
+        [
+          4,
+          "growth"
+        ],
+        [
+          7,
+          "water_sport"
+        ],
+        [
+          10,
+          "stun_spore"
+        ],
+        [
+          13,
+          "mega_drain"
+        ]
+      ],
+      "abilities": [
+        "Natural Cure",
+        "Poison Point"
+      ],
+      "gender_rate": 4,
+      "special_attack": 50,
+      "special_defense": 70,
+      "base_experience": 56,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 407,
+      "name": "Roserade",
+      "types": [
+        "grass",
+        "poison"
+      ],
+      "hp": 60,
+      "attack": 70,
+      "defense": 65,
+      "speed": 90,
+      "catch_rate": 75,
+      "moves": [
+        "poison_sting",
+        "mega_drain",
+        "magical_leaf",
+        "sweet_scent"
+      ],
+      "learnset": [
+        [
+          1,
+          "poison_sting"
+        ],
+        [
+          1,
+          "mega_drain"
+        ],
+        [
+          1,
+          "magical_leaf"
+        ],
+        [
+          1,
+          "sweet_scent"
+        ]
+      ],
+      "abilities": [
+        "Natural Cure",
+        "Poison Point"
+      ],
+      "gender_rate": 4,
+      "special_attack": 125,
+      "special_defense": 105,
+      "base_experience": 232,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 408,
+      "name": "Cranidos",
+      "types": [
+        "rock"
+      ],
+      "hp": 67,
+      "attack": 125,
+      "defense": 40,
+      "speed": 58,
+      "catch_rate": 45,
+      "moves": [
+        "headbutt",
+        "leer"
+      ],
+      "learnset": [
+        [
+          1,
+          "headbutt"
+        ],
+        [
+          1,
+          "leer"
+        ],
+        [
+          6,
+          "focus_energy"
+        ],
+        [
+          10,
+          "pursuit"
+        ],
+        [
+          15,
+          "take_down"
+        ],
+        [
+          19,
+          "scary_face"
+        ],
+        [
+          28,
+          "ancient_power"
+        ],
+        [
+          33,
+          "zen_headbutt"
+        ],
+        [
+          37,
+          "screech"
+        ],
+        [
+          43,
+          "head_smash"
+        ]
+      ],
+      "abilities": [
+        "Mold Breaker"
+      ],
+      "gender_rate": 1,
+      "special_attack": 30,
+      "special_defense": 30,
+      "base_experience": 70,
+      "growth_rate": "slow-then-very-fast"
+    },
+    {
+      "id": 409,
+      "name": "Rampardos",
+      "types": [
+        "rock"
+      ],
+      "hp": 97,
+      "attack": 165,
+      "defense": 60,
+      "speed": 58,
+      "catch_rate": 45,
+      "moves": [
+        "headbutt",
+        "leer"
+      ],
+      "learnset": [
+        [
+          1,
+          "headbutt"
+        ],
+        [
+          1,
+          "leer"
+        ],
+        [
+          6,
+          "focus_energy"
+        ],
+        [
+          10,
+          "pursuit"
+        ],
+        [
+          15,
+          "take_down"
+        ],
+        [
+          19,
+          "scary_face"
+        ],
+        [
+          28,
+          "ancient_power"
+        ],
+        [
+          30,
+          "endeavor"
+        ],
+        [
+          36,
+          "zen_headbutt"
+        ],
+        [
+          43,
+          "screech"
+        ],
+        [
+          52,
+          "head_smash"
+        ]
+      ],
+      "abilities": [
+        "Mold Breaker"
+      ],
+      "gender_rate": 1,
+      "special_attack": 65,
+      "special_defense": 50,
+      "base_experience": 173,
+      "growth_rate": "slow-then-very-fast"
+    },
+    {
+      "id": 410,
+      "name": "Shieldon",
+      "types": [
+        "rock",
+        "steel"
+      ],
+      "hp": 30,
+      "attack": 42,
+      "defense": 118,
+      "speed": 30,
+      "catch_rate": 45,
+      "moves": [
+        "tackle",
+        "protect"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "protect"
+        ],
+        [
+          6,
+          "taunt"
+        ],
+        [
+          10,
+          "metal_sound"
+        ],
+        [
+          15,
+          "take_down"
+        ],
+        [
+          19,
+          "iron_defense"
+        ],
+        [
+          24,
+          "swagger"
+        ],
+        [
+          28,
+          "ancient_power"
+        ],
+        [
+          33,
+          "endure"
+        ],
+        [
+          43,
+          "iron_head"
+        ]
+      ],
+      "abilities": [
+        "Sturdy"
+      ],
+      "gender_rate": 1,
+      "special_attack": 42,
+      "special_defense": 88,
+      "base_experience": 70,
+      "growth_rate": "slow-then-very-fast"
+    },
+    {
+      "id": 411,
+      "name": "Bastiodon",
+      "types": [
+        "rock",
+        "steel"
+      ],
+      "hp": 60,
+      "attack": 52,
+      "defense": 168,
+      "speed": 30,
+      "catch_rate": 45,
+      "moves": [
+        "tackle",
+        "protect",
+        "taunt",
+        "metal_sound"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "protect"
+        ],
+        [
+          1,
+          "taunt"
+        ],
+        [
+          1,
+          "metal_sound"
+        ],
+        [
+          6,
+          "taunt"
+        ],
+        [
+          10,
+          "metal_sound"
+        ],
+        [
+          15,
+          "take_down"
+        ],
+        [
+          19,
+          "iron_defense"
+        ],
+        [
+          24,
+          "swagger"
+        ],
+        [
+          28,
+          "ancient_power"
+        ],
+        [
+          30,
+          "block"
+        ],
+        [
+          36,
+          "endure"
+        ],
+        [
+          52,
+          "iron_head"
+        ]
+      ],
+      "abilities": [
+        "Sturdy"
+      ],
+      "gender_rate": 1,
+      "special_attack": 47,
+      "special_defense": 138,
+      "base_experience": 173,
+      "growth_rate": "slow-then-very-fast"
+    },
+    {
+      "id": 412,
+      "name": "Burmy",
+      "types": [
+        "bug"
+      ],
+      "hp": 40,
+      "attack": 29,
+      "defense": 45,
+      "speed": 36,
+      "catch_rate": 120,
+      "moves": [
+        "protect"
+      ],
+      "learnset": [
+        [
+          1,
+          "protect"
+        ],
+        [
+          10,
+          "tackle"
+        ],
+        [
+          20,
+          "hidden_power"
+        ]
+      ],
+      "abilities": [
+        "Shed Skin"
+      ],
+      "gender_rate": 4,
+      "special_attack": 29,
+      "special_defense": 45,
+      "base_experience": 45,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 413,
+      "name": "Wormadam",
+      "types": [
+        "bug",
+        "grass"
+      ],
+      "hp": 60,
+      "attack": 59,
+      "defense": 85,
+      "speed": 36,
+      "catch_rate": 45,
+      "moves": [
+        "tackle"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          10,
+          "protect"
+        ],
+        [
+          20,
+          "hidden_power"
+        ],
+        [
+          23,
+          "confusion"
+        ],
+        [
+          26,
+          "razor_leaf"
+        ],
+        [
+          29,
+          "growth"
+        ],
+        [
+          32,
+          "psybeam"
+        ],
+        [
+          38,
+          "flail"
+        ],
+        [
+          41,
+          "attract"
+        ],
+        [
+          44,
+          "psychic"
+        ]
+      ],
+      "abilities": [
+        "Anticipation"
+      ],
+      "gender_rate": 8,
+      "special_attack": 79,
+      "special_defense": 105,
+      "base_experience": 148,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 414,
+      "name": "Mothim",
+      "types": [
+        "bug",
+        "flying"
+      ],
+      "hp": 70,
+      "attack": 94,
+      "defense": 50,
+      "speed": 66,
+      "catch_rate": 45,
+      "moves": [
+        "tackle"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          10,
+          "protect"
+        ],
+        [
+          20,
+          "hidden_power"
+        ],
+        [
+          23,
+          "confusion"
+        ],
+        [
+          26,
+          "gust"
+        ],
+        [
+          29,
+          "poison_powder"
+        ],
+        [
+          32,
+          "psybeam"
+        ],
+        [
+          35,
+          "camouflage"
+        ],
+        [
+          38,
+          "silver_wind"
+        ],
+        [
+          41,
+          "air_slash"
+        ],
+        [
+          44,
+          "psychic"
+        ],
+        [
+          47,
+          "bug_buzz"
+        ]
+      ],
+      "abilities": [
+        "Swarm"
+      ],
+      "gender_rate": 0,
+      "special_attack": 94,
+      "special_defense": 50,
+      "base_experience": 148,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 415,
+      "name": "Combee",
+      "types": [
+        "bug",
+        "flying"
+      ],
+      "hp": 30,
+      "attack": 30,
+      "defense": 42,
+      "speed": 70,
+      "catch_rate": 120,
+      "moves": [
+        "sweet_scent",
+        "gust"
+      ],
+      "learnset": [
+        [
+          1,
+          "sweet_scent"
+        ],
+        [
+          1,
+          "gust"
+        ]
+      ],
+      "abilities": [
+        "Honey Gather"
+      ],
+      "gender_rate": 1,
+      "special_attack": 30,
+      "special_defense": 42,
+      "base_experience": 49,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 416,
+      "name": "Vespiquen",
+      "types": [
+        "bug",
+        "flying"
+      ],
+      "hp": 70,
+      "attack": 80,
+      "defense": 102,
+      "speed": 40,
+      "catch_rate": 45,
+      "moves": [
+        "sweet_scent",
+        "gust"
+      ],
+      "learnset": [
+        [
+          1,
+          "sweet_scent"
+        ],
+        [
+          1,
+          "gust"
+        ],
+        [
+          3,
+          "poison_sting"
+        ],
+        [
+          7,
+          "confuse_ray"
+        ],
+        [
+          9,
+          "fury_cutter"
+        ],
+        [
+          13,
+          "defend_order"
+        ],
+        [
+          15,
+          "pursuit"
+        ],
+        [
+          19,
+          "fury_swipes"
+        ],
+        [
+          21,
+          "power_gem"
+        ],
+        [
+          27,
+          "toxic"
+        ],
+        [
+          31,
+          "slash"
+        ],
+        [
+          37,
+          "attack_order"
+        ],
+        [
+          39,
+          "swagger"
+        ],
+        [
+          43,
+          "destiny_bond"
+        ]
+      ],
+      "abilities": [
+        "Pressure"
+      ],
+      "gender_rate": 8,
+      "special_attack": 80,
+      "special_defense": 102,
+      "base_experience": 166,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 417,
+      "name": "Pachirisu",
+      "types": [
+        "electric"
+      ],
+      "hp": 60,
+      "attack": 45,
+      "defense": 70,
+      "speed": 95,
+      "catch_rate": 200,
+      "moves": [
+        "growl",
+        "bide"
+      ],
+      "learnset": [
+        [
+          1,
+          "growl"
+        ],
+        [
+          1,
+          "bide"
+        ],
+        [
+          5,
+          "quick_attack"
+        ],
+        [
+          9,
+          "charm"
+        ],
+        [
+          13,
+          "spark"
+        ],
+        [
+          17,
+          "endure"
+        ],
+        [
+          21,
+          "swift"
+        ],
+        [
+          25,
+          "sweet_kiss"
+        ],
+        [
+          29,
+          "discharge"
+        ],
+        [
+          33,
+          "super_fang"
+        ]
+      ],
+      "abilities": [
+        "Run Away",
+        "Pickup"
+      ],
+      "gender_rate": 4,
+      "special_attack": 45,
+      "special_defense": 90,
+      "base_experience": 142,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 418,
+      "name": "Buizel",
+      "types": [
+        "water"
+      ],
+      "hp": 55,
+      "attack": 65,
+      "defense": 35,
+      "speed": 85,
+      "catch_rate": 190,
+      "moves": [
+        "sonic_boom",
+        "growl",
+        "water_sport"
+      ],
+      "learnset": [
+        [
+          1,
+          "sonic_boom"
+        ],
+        [
+          1,
+          "growl"
+        ],
+        [
+          1,
+          "water_sport"
+        ],
+        [
+          3,
+          "quick_attack"
+        ],
+        [
+          6,
+          "water_gun"
+        ],
+        [
+          10,
+          "pursuit"
+        ],
+        [
+          15,
+          "swift"
+        ],
+        [
+          21,
+          "aqua_jet"
+        ],
+        [
+          28,
+          "agility"
+        ],
+        [
+          36,
+          "whirlpool"
+        ],
+        [
+          45,
+          "razor_wind"
+        ]
+      ],
+      "abilities": [
+        "Swift Swim"
+      ],
+      "gender_rate": 4,
+      "special_attack": 60,
+      "special_defense": 30,
+      "base_experience": 66,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 419,
+      "name": "Floatzel",
+      "types": [
+        "water"
+      ],
+      "hp": 85,
+      "attack": 105,
+      "defense": 55,
+      "speed": 115,
+      "catch_rate": 75,
+      "moves": [
+        "sonic_boom",
+        "growl",
+        "water_sport",
+        "quick_attack"
+      ],
+      "learnset": [
+        [
+          1,
+          "ice_fang"
+        ],
+        [
+          1,
+          "sonic_boom"
+        ],
+        [
+          1,
+          "growl"
+        ],
+        [
+          1,
+          "water_sport"
+        ],
+        [
+          1,
+          "quick_attack"
+        ],
+        [
+          3,
+          "quick_attack"
+        ],
+        [
+          6,
+          "water_gun"
+        ],
+        [
+          10,
+          "pursuit"
+        ],
+        [
+          15,
+          "swift"
+        ],
+        [
+          21,
+          "aqua_jet"
+        ],
+        [
+          26,
+          "crunch"
+        ],
+        [
+          29,
+          "agility"
+        ],
+        [
+          39,
+          "whirlpool"
+        ],
+        [
+          50,
+          "razor_wind"
+        ]
+      ],
+      "abilities": [
+        "Swift Swim"
+      ],
+      "gender_rate": 4,
+      "special_attack": 85,
+      "special_defense": 50,
+      "base_experience": 173,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 420,
+      "name": "Cherubi",
+      "types": [
+        "grass"
+      ],
+      "hp": 45,
+      "attack": 35,
+      "defense": 45,
+      "speed": 35,
+      "catch_rate": 190,
+      "moves": [
+        "tackle"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          7,
+          "growth"
+        ],
+        [
+          10,
+          "leech_seed"
+        ],
+        [
+          13,
+          "helping_hand"
+        ],
+        [
+          19,
+          "magical_leaf"
+        ],
+        [
+          22,
+          "sunny_day"
+        ],
+        [
+          31,
+          "take_down"
+        ],
+        [
+          37,
+          "solar_beam"
+        ]
+      ],
+      "abilities": [
+        "Chlorophyll"
+      ],
+      "gender_rate": 4,
+      "special_attack": 62,
+      "special_defense": 53,
+      "base_experience": 55,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 421,
+      "name": "Cherrim",
+      "types": [
+        "grass"
+      ],
+      "hp": 70,
+      "attack": 60,
+      "defense": 70,
+      "speed": 85,
+      "catch_rate": 75,
+      "moves": [
+        "tackle",
+        "growth"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "growth"
+        ],
+        [
+          7,
+          "growth"
+        ],
+        [
+          10,
+          "leech_seed"
+        ],
+        [
+          13,
+          "helping_hand"
+        ],
+        [
+          19,
+          "magical_leaf"
+        ],
+        [
+          22,
+          "sunny_day"
+        ],
+        [
+          25,
+          "petal_dance"
+        ],
+        [
+          35,
+          "take_down"
+        ],
+        [
+          43,
+          "solar_beam"
+        ]
+      ],
+      "abilities": [
+        "Flower Gift"
+      ],
+      "gender_rate": 4,
+      "special_attack": 87,
+      "special_defense": 78,
+      "base_experience": 158,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 422,
+      "name": "Shellos",
+      "types": [
+        "water"
+      ],
+      "hp": 76,
+      "attack": 48,
+      "defense": 48,
+      "speed": 34,
+      "catch_rate": 190,
+      "moves": [
+        "mud_slap"
+      ],
+      "learnset": [
+        [
+          1,
+          "mud_slap"
+        ],
+        [
+          2,
+          "mud_sport"
+        ],
+        [
+          4,
+          "harden"
+        ],
+        [
+          7,
+          "water_pulse"
+        ],
+        [
+          11,
+          "mud_bomb"
+        ],
+        [
+          16,
+          "hidden_power"
+        ],
+        [
+          22,
+          "rain_dance"
+        ],
+        [
+          29,
+          "body_slam"
+        ],
+        [
+          37,
+          "muddy_water"
+        ],
+        [
+          46,
+          "recover"
+        ]
+      ],
+      "abilities": [
+        "Sticky Hold",
+        "Storm Drain"
+      ],
+      "gender_rate": 4,
+      "special_attack": 57,
+      "special_defense": 62,
+      "base_experience": 65,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 423,
+      "name": "Gastrodon",
+      "types": [
+        "water",
+        "ground"
+      ],
+      "hp": 111,
+      "attack": 83,
+      "defense": 68,
+      "speed": 39,
+      "catch_rate": 75,
+      "moves": [
+        "mud_slap",
+        "mud_sport",
+        "harden",
+        "water_pulse"
+      ],
+      "learnset": [
+        [
+          1,
+          "mud_slap"
+        ],
+        [
+          1,
+          "mud_sport"
+        ],
+        [
+          1,
+          "harden"
+        ],
+        [
+          1,
+          "water_pulse"
+        ],
+        [
+          2,
+          "mud_sport"
+        ],
+        [
+          4,
+          "harden"
+        ],
+        [
+          7,
+          "water_pulse"
+        ],
+        [
+          11,
+          "mud_bomb"
+        ],
+        [
+          16,
+          "hidden_power"
+        ],
+        [
+          22,
+          "rain_dance"
+        ],
+        [
+          29,
+          "body_slam"
+        ],
+        [
+          41,
+          "muddy_water"
+        ],
+        [
+          54,
+          "recover"
+        ]
+      ],
+      "abilities": [
+        "Sticky Hold",
+        "Storm Drain"
+      ],
+      "gender_rate": 4,
+      "special_attack": 92,
+      "special_defense": 82,
+      "base_experience": 166,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 424,
+      "name": "Ambipom",
+      "types": [
+        "normal"
+      ],
+      "hp": 75,
+      "attack": 100,
+      "defense": 66,
+      "speed": 115,
+      "catch_rate": 45,
+      "moves": [
+        "scratch",
+        "tail_whip",
+        "sand_attack",
+        "astonish"
+      ],
+      "learnset": [
+        [
+          1,
+          "scratch"
+        ],
+        [
+          1,
+          "tail_whip"
+        ],
+        [
+          1,
+          "sand_attack"
+        ],
+        [
+          1,
+          "astonish"
+        ],
+        [
+          4,
+          "sand_attack"
+        ],
+        [
+          8,
+          "astonish"
+        ],
+        [
+          11,
+          "baton_pass"
+        ],
+        [
+          15,
+          "tickle"
+        ],
+        [
+          18,
+          "fury_swipes"
+        ],
+        [
+          22,
+          "swift"
+        ],
+        [
+          25,
+          "screech"
+        ],
+        [
+          29,
+          "agility"
+        ],
+        [
+          32,
+          "double_hit"
+        ],
+        [
+          39,
+          "nasty_plot"
+        ]
+      ],
+      "abilities": [
+        "Technician",
+        "Pickup"
+      ],
+      "gender_rate": 4,
+      "special_attack": 60,
+      "special_defense": 66,
+      "base_experience": 169,
+      "growth_rate": "fast"
+    },
+    {
+      "id": 425,
+      "name": "Drifloon",
+      "types": [
+        "ghost",
+        "flying"
+      ],
+      "hp": 90,
+      "attack": 50,
+      "defense": 34,
+      "speed": 70,
+      "catch_rate": 125,
+      "moves": [
+        "constrict",
+        "minimize"
+      ],
+      "learnset": [
+        [
+          1,
+          "constrict"
+        ],
+        [
+          1,
+          "minimize"
+        ],
+        [
+          6,
+          "astonish"
+        ],
+        [
+          11,
+          "gust"
+        ],
+        [
+          14,
+          "focus_energy"
+        ],
+        [
+          22,
+          "stockpile"
+        ],
+        [
+          27,
+          "swallow"
+        ],
+        [
+          27,
+          "spit_up"
+        ],
+        [
+          30,
+          "ominous_wind"
+        ],
+        [
+          33,
+          "baton_pass"
+        ],
+        [
+          38,
+          "shadow_ball"
+        ],
+        [
+          43,
+          "explosion"
+        ]
+      ],
+      "abilities": [
+        "Aftermath",
+        "Unburden"
+      ],
+      "gender_rate": 4,
+      "special_attack": 60,
+      "special_defense": 44,
+      "base_experience": 70,
+      "growth_rate": "fast-then-very-slow"
+    },
+    {
+      "id": 426,
+      "name": "Drifblim",
+      "types": [
+        "ghost",
+        "flying"
+      ],
+      "hp": 150,
+      "attack": 80,
+      "defense": 44,
+      "speed": 80,
+      "catch_rate": 60,
+      "moves": [
+        "constrict",
+        "minimize",
+        "astonish",
+        "gust"
+      ],
+      "learnset": [
+        [
+          1,
+          "constrict"
+        ],
+        [
+          1,
+          "minimize"
+        ],
+        [
+          1,
+          "astonish"
+        ],
+        [
+          1,
+          "gust"
+        ],
+        [
+          6,
+          "astonish"
+        ],
+        [
+          11,
+          "gust"
+        ],
+        [
+          14,
+          "focus_energy"
+        ],
+        [
+          22,
+          "stockpile"
+        ],
+        [
+          27,
+          "swallow"
+        ],
+        [
+          27,
+          "spit_up"
+        ],
+        [
+          32,
+          "ominous_wind"
+        ],
+        [
+          37,
+          "baton_pass"
+        ],
+        [
+          44,
+          "shadow_ball"
+        ],
+        [
+          51,
+          "explosion"
+        ]
+      ],
+      "abilities": [
+        "Aftermath",
+        "Unburden"
+      ],
+      "gender_rate": 4,
+      "special_attack": 90,
+      "special_defense": 54,
+      "base_experience": 174,
+      "growth_rate": "fast-then-very-slow"
+    },
+    {
+      "id": 427,
+      "name": "Buneary",
+      "types": [
+        "normal"
+      ],
+      "hp": 55,
+      "attack": 66,
+      "defense": 44,
+      "speed": 85,
+      "catch_rate": 190,
+      "moves": [
+        "splash",
+        "pound",
+        "defense_curl",
+        "foresight"
+      ],
+      "learnset": [
+        [
+          1,
+          "splash"
+        ],
+        [
+          1,
+          "pound"
+        ],
+        [
+          1,
+          "defense_curl"
+        ],
+        [
+          1,
+          "foresight"
+        ],
+        [
+          6,
+          "endure"
+        ],
+        [
+          13,
+          "frustration"
+        ],
+        [
+          16,
+          "quick_attack"
+        ],
+        [
+          23,
+          "jump_kick"
+        ],
+        [
+          26,
+          "baton_pass"
+        ],
+        [
+          33,
+          "agility"
+        ],
+        [
+          36,
+          "dizzy_punch"
+        ],
+        [
+          43,
+          "charm"
+        ],
+        [
+          46,
+          "bounce"
+        ]
+      ],
+      "abilities": [
+        "Run Away",
+        "Klutz"
+      ],
+      "gender_rate": 4,
+      "special_attack": 44,
+      "special_defense": 56,
+      "base_experience": 70,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 428,
+      "name": "Lopunny",
+      "types": [
+        "normal"
+      ],
+      "hp": 65,
+      "attack": 76,
+      "defense": 84,
+      "speed": 105,
+      "catch_rate": 60,
+      "moves": [
+        "splash",
+        "pound",
+        "defense_curl",
+        "foresight"
+      ],
+      "learnset": [
+        [
+          1,
+          "mirror_coat"
+        ],
+        [
+          1,
+          "magic_coat"
+        ],
+        [
+          1,
+          "splash"
+        ],
+        [
+          1,
+          "pound"
+        ],
+        [
+          1,
+          "defense_curl"
+        ],
+        [
+          1,
+          "foresight"
+        ],
+        [
+          6,
+          "endure"
+        ],
+        [
+          13,
+          "return"
+        ],
+        [
+          16,
+          "quick_attack"
+        ],
+        [
+          23,
+          "jump_kick"
+        ],
+        [
+          26,
+          "baton_pass"
+        ],
+        [
+          33,
+          "agility"
+        ],
+        [
+          36,
+          "dizzy_punch"
+        ],
+        [
+          43,
+          "charm"
+        ],
+        [
+          46,
+          "bounce"
+        ]
+      ],
+      "abilities": [
+        "Cute Charm",
+        "Klutz"
+      ],
+      "gender_rate": 4,
+      "special_attack": 54,
+      "special_defense": 96,
+      "base_experience": 168,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 429,
+      "name": "Mismagius",
+      "types": [
+        "ghost"
+      ],
+      "hp": 60,
+      "attack": 60,
+      "defense": 60,
+      "speed": 105,
+      "catch_rate": 45,
+      "moves": [
+        "growl",
+        "psywave",
+        "spite",
+        "astonish"
+      ],
+      "learnset": [
+        [
+          1,
+          "magical_leaf"
+        ],
+        [
+          1,
+          "growl"
+        ],
+        [
+          1,
+          "psywave"
+        ],
+        [
+          1,
+          "spite"
+        ],
+        [
+          1,
+          "astonish"
+        ]
+      ],
+      "abilities": [
+        "Levitate"
+      ],
+      "gender_rate": 4,
+      "special_attack": 105,
+      "special_defense": 105,
+      "base_experience": 173,
+      "growth_rate": "fast"
+    },
+    {
+      "id": 430,
+      "name": "Honchkrow",
+      "types": [
+        "dark",
+        "flying"
+      ],
+      "hp": 100,
+      "attack": 125,
+      "defense": 52,
+      "speed": 71,
+      "catch_rate": 30,
+      "moves": [
+        "astonish",
+        "pursuit",
+        "haze",
+        "wing_attack"
+      ],
+      "learnset": [
+        [
+          1,
+          "astonish"
+        ],
+        [
+          1,
+          "pursuit"
+        ],
+        [
+          1,
+          "haze"
+        ],
+        [
+          1,
+          "wing_attack"
+        ],
+        [
+          25,
+          "swagger"
+        ],
+        [
+          35,
+          "nasty_plot"
+        ],
+        [
+          45,
+          "night_slash"
+        ],
+        [
+          55,
+          "dark_pulse"
+        ]
+      ],
+      "abilities": [
+        "Insomnia",
+        "Super Luck"
+      ],
+      "gender_rate": 4,
+      "special_attack": 105,
+      "special_defense": 52,
+      "base_experience": 177,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 431,
+      "name": "Glameow",
+      "types": [
+        "normal"
+      ],
+      "hp": 49,
+      "attack": 55,
+      "defense": 42,
+      "speed": 85,
+      "catch_rate": 190,
+      "moves": [
+        "fake_out"
+      ],
+      "learnset": [
+        [
+          1,
+          "fake_out"
+        ],
+        [
+          5,
+          "scratch"
+        ],
+        [
+          8,
+          "growl"
+        ],
+        [
+          13,
+          "hypnosis"
+        ],
+        [
+          17,
+          "feint_attack"
+        ],
+        [
+          20,
+          "fury_swipes"
+        ],
+        [
+          25,
+          "charm"
+        ],
+        [
+          29,
+          "assist"
+        ],
+        [
+          37,
+          "slash"
+        ],
+        [
+          45,
+          "attract"
+        ]
+      ],
+      "abilities": [
+        "Limber",
+        "Own Tempo"
+      ],
+      "gender_rate": 6,
+      "special_attack": 42,
+      "special_defense": 37,
+      "base_experience": 62,
+      "growth_rate": "fast"
+    },
+    {
+      "id": 432,
+      "name": "Purugly",
+      "types": [
+        "normal"
+      ],
+      "hp": 71,
+      "attack": 82,
+      "defense": 64,
+      "speed": 112,
+      "catch_rate": 75,
+      "moves": [
+        "fake_out",
+        "scratch",
+        "growl"
+      ],
+      "learnset": [
+        [
+          1,
+          "fake_out"
+        ],
+        [
+          1,
+          "scratch"
+        ],
+        [
+          1,
+          "growl"
+        ],
+        [
+          5,
+          "scratch"
+        ],
+        [
+          8,
+          "growl"
+        ],
+        [
+          13,
+          "hypnosis"
+        ],
+        [
+          17,
+          "feint_attack"
+        ],
+        [
+          20,
+          "fury_swipes"
+        ],
+        [
+          25,
+          "charm"
+        ],
+        [
+          29,
+          "assist"
+        ],
+        [
+          37,
+          "slash"
+        ],
+        [
+          38,
+          "swagger"
+        ],
+        [
+          45,
+          "body_slam"
+        ],
+        [
+          53,
+          "attract"
+        ]
+      ],
+      "abilities": [
+        "Thick Fat",
+        "Own Tempo"
+      ],
+      "gender_rate": 6,
+      "special_attack": 64,
+      "special_defense": 59,
+      "base_experience": 158,
+      "growth_rate": "fast"
+    },
+    {
+      "id": 433,
+      "name": "Chingling",
+      "types": [
+        "psychic"
+      ],
+      "hp": 45,
+      "attack": 30,
+      "defense": 50,
+      "speed": 45,
+      "catch_rate": 120,
+      "moves": [
+        "wrap"
+      ],
+      "learnset": [
+        [
+          1,
+          "wrap"
+        ],
+        [
+          6,
+          "growl"
+        ],
+        [
+          9,
+          "astonish"
+        ],
+        [
+          14,
+          "confusion"
+        ],
+        [
+          17,
+          "uproar"
+        ]
+      ],
+      "abilities": [
+        "Levitate"
+      ],
+      "gender_rate": 4,
+      "special_attack": 65,
+      "special_defense": 50,
+      "base_experience": 57,
+      "growth_rate": "fast"
+    },
+    {
+      "id": 434,
+      "name": "Stunky",
+      "types": [
+        "poison",
+        "dark"
+      ],
+      "hp": 63,
+      "attack": 63,
+      "defense": 47,
+      "speed": 74,
+      "catch_rate": 225,
+      "moves": [
+        "scratch",
+        "focus_energy"
+      ],
+      "learnset": [
+        [
+          1,
+          "scratch"
+        ],
+        [
+          1,
+          "focus_energy"
+        ],
+        [
+          4,
+          "poison_gas"
+        ],
+        [
+          7,
+          "screech"
+        ],
+        [
+          11,
+          "fury_swipes"
+        ],
+        [
+          15,
+          "smokescreen"
+        ],
+        [
+          20,
+          "toxic"
+        ],
+        [
+          25,
+          "slash"
+        ],
+        [
+          31,
+          "night_slash"
+        ],
+        [
+          37,
+          "memento"
+        ],
+        [
+          44,
+          "explosion"
+        ]
+      ],
+      "abilities": [
+        "Stench",
+        "Aftermath"
+      ],
+      "gender_rate": 4,
+      "special_attack": 41,
+      "special_defense": 41,
+      "base_experience": 66,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 435,
+      "name": "Skuntank",
+      "types": [
+        "poison",
+        "dark"
+      ],
+      "hp": 103,
+      "attack": 93,
+      "defense": 67,
+      "speed": 84,
+      "catch_rate": 60,
+      "moves": [
+        "scratch",
+        "focus_energy",
+        "poison_gas"
+      ],
+      "learnset": [
+        [
+          1,
+          "scratch"
+        ],
+        [
+          1,
+          "focus_energy"
+        ],
+        [
+          1,
+          "poison_gas"
+        ],
+        [
+          4,
+          "poison_gas"
+        ],
+        [
+          7,
+          "screech"
+        ],
+        [
+          11,
+          "fury_swipes"
+        ],
+        [
+          15,
+          "smokescreen"
+        ],
+        [
+          20,
+          "toxic"
+        ],
+        [
+          25,
+          "slash"
+        ],
+        [
+          31,
+          "night_slash"
+        ],
+        [
+          34,
+          "flamethrower"
+        ],
+        [
+          41,
+          "memento"
+        ],
+        [
+          52,
+          "explosion"
+        ]
+      ],
+      "abilities": [
+        "Stench",
+        "Aftermath"
+      ],
+      "gender_rate": 4,
+      "special_attack": 71,
+      "special_defense": 61,
+      "base_experience": 168,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 436,
+      "name": "Bronzor",
+      "types": [
+        "steel",
+        "psychic"
+      ],
+      "hp": 57,
+      "attack": 24,
+      "defense": 86,
+      "speed": 23,
+      "catch_rate": 255,
+      "moves": [
+        "tackle",
+        "confusion"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "confusion"
+        ],
+        [
+          7,
+          "hypnosis"
+        ],
+        [
+          12,
+          "imprison"
+        ],
+        [
+          14,
+          "confuse_ray"
+        ],
+        [
+          19,
+          "extrasensory"
+        ],
+        [
+          26,
+          "iron_defense"
+        ],
+        [
+          30,
+          "safeguard"
+        ],
+        [
+          37,
+          "future_sight"
+        ],
+        [
+          41,
+          "feint_attack"
+        ]
+      ],
+      "abilities": [
+        "Levitate",
+        "Heatproof"
+      ],
+      "gender_rate": -1,
+      "special_attack": 24,
+      "special_defense": 86,
+      "base_experience": 60,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 437,
+      "name": "Bronzong",
+      "types": [
+        "steel",
+        "psychic"
+      ],
+      "hp": 67,
+      "attack": 89,
+      "defense": 116,
+      "speed": 33,
+      "catch_rate": 90,
+      "moves": [
+        "tackle",
+        "confusion",
+        "hypnosis",
+        "imprison"
+      ],
+      "learnset": [
+        [
+          1,
+          "sunny_day"
+        ],
+        [
+          1,
+          "rain_dance"
+        ],
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "confusion"
+        ],
+        [
+          1,
+          "hypnosis"
+        ],
+        [
+          1,
+          "imprison"
+        ],
+        [
+          7,
+          "hypnosis"
+        ],
+        [
+          12,
+          "imprison"
+        ],
+        [
+          14,
+          "confuse_ray"
+        ],
+        [
+          19,
+          "extrasensory"
+        ],
+        [
+          26,
+          "iron_defense"
+        ],
+        [
+          30,
+          "safeguard"
+        ],
+        [
+          33,
+          "block"
+        ],
+        [
+          43,
+          "future_sight"
+        ],
+        [
+          50,
+          "feint_attack"
+        ]
+      ],
+      "abilities": [
+        "Levitate",
+        "Heatproof"
+      ],
+      "gender_rate": -1,
+      "special_attack": 79,
+      "special_defense": 116,
+      "base_experience": 175,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 438,
+      "name": "Bonsly",
+      "types": [
+        "rock"
+      ],
+      "hp": 50,
+      "attack": 80,
+      "defense": 95,
+      "speed": 10,
+      "catch_rate": 255,
+      "moves": [
+        "fake_tears"
+      ],
+      "learnset": [
+        [
+          1,
+          "fake_tears"
+        ],
+        [
+          6,
+          "flail"
+        ],
+        [
+          9,
+          "low_kick"
+        ],
+        [
+          14,
+          "rock_throw"
+        ],
+        [
+          17,
+          "mimic"
+        ],
+        [
+          22,
+          "block"
+        ],
+        [
+          25,
+          "feint_attack"
+        ],
+        [
+          30,
+          "rock_tomb"
+        ],
+        [
+          33,
+          "rock_slide"
+        ],
+        [
+          38,
+          "slam"
+        ],
+        [
+          46,
+          "double_edge"
+        ]
+      ],
+      "abilities": [
+        "Sturdy",
+        "Rock Head"
+      ],
+      "gender_rate": 4,
+      "special_attack": 10,
+      "special_defense": 45,
+      "base_experience": 58,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 439,
+      "name": "Mime Jr.",
+      "types": [
+        "psychic",
+        "fairy"
+      ],
+      "hp": 20,
+      "attack": 25,
+      "defense": 45,
+      "speed": 60,
+      "catch_rate": 145,
+      "moves": [
+        "tickle",
+        "barrier",
+        "confusion"
+      ],
+      "learnset": [
+        [
+          1,
+          "tickle"
+        ],
+        [
+          1,
+          "barrier"
+        ],
+        [
+          1,
+          "confusion"
+        ],
+        [
+          8,
+          "meditate"
+        ],
+        [
+          11,
+          "encore"
+        ],
+        [
+          15,
+          "double_slap"
+        ],
+        [
+          18,
+          "mimic"
+        ],
+        [
+          22,
+          "light_screen"
+        ],
+        [
+          22,
+          "reflect"
+        ],
+        [
+          25,
+          "psybeam"
+        ],
+        [
+          29,
+          "substitute"
+        ],
+        [
+          32,
+          "recycle"
+        ],
+        [
+          36,
+          "trick"
+        ],
+        [
+          39,
+          "psychic"
+        ],
+        [
+          43,
+          "role_play"
+        ],
+        [
+          46,
+          "baton_pass"
+        ],
+        [
+          50,
+          "safeguard"
+        ]
+      ],
+      "abilities": [
+        "Soundproof",
+        "Filter"
+      ],
+      "gender_rate": 4,
+      "special_attack": 70,
+      "special_defense": 90,
+      "base_experience": 62,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 440,
+      "name": "Happiny",
+      "types": [
+        "normal"
+      ],
+      "hp": 100,
+      "attack": 5,
+      "defense": 5,
+      "speed": 30,
+      "catch_rate": 130,
+      "moves": [
+        "pound",
+        "charm"
+      ],
+      "learnset": [
+        [
+          1,
+          "pound"
+        ],
+        [
+          1,
+          "charm"
+        ],
+        [
+          9,
+          "refresh"
+        ],
+        [
+          12,
+          "sweet_kiss"
+        ]
+      ],
+      "abilities": [
+        "Natural Cure",
+        "Serene Grace"
+      ],
+      "gender_rate": 8,
+      "special_attack": 15,
+      "special_defense": 65,
+      "base_experience": 110,
+      "growth_rate": "fast"
+    },
+    {
+      "id": 441,
+      "name": "Chatot",
+      "types": [
+        "normal",
+        "flying"
+      ],
+      "hp": 76,
+      "attack": 65,
+      "defense": 45,
+      "speed": 91,
+      "catch_rate": 30,
+      "moves": [
+        "peck"
+      ],
+      "learnset": [
+        [
+          1,
+          "peck"
+        ],
+        [
+          5,
+          "growl"
+        ],
+        [
+          9,
+          "mirror_move"
+        ],
+        [
+          13,
+          "sing"
+        ],
+        [
+          17,
+          "fury_attack"
+        ],
+        [
+          21,
+          "chatter"
+        ],
+        [
+          25,
+          "taunt"
+        ],
+        [
+          29,
+          "mimic"
+        ],
+        [
+          37,
+          "uproar"
+        ],
+        [
+          41,
+          "feather_dance"
+        ],
+        [
+          45,
+          "hyper_voice"
+        ]
+      ],
+      "abilities": [
+        "Keen Eye",
+        "Tangled Feet"
+      ],
+      "gender_rate": 4,
+      "special_attack": 92,
+      "special_defense": 42,
+      "base_experience": 144,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 442,
+      "name": "Spiritomb",
+      "types": [
+        "ghost",
+        "dark"
+      ],
+      "hp": 50,
+      "attack": 92,
+      "defense": 108,
+      "speed": 35,
+      "catch_rate": 100,
+      "moves": [
+        "pursuit",
+        "confuse_ray",
+        "spite",
+        "shadow_sneak"
+      ],
+      "learnset": [
+        [
+          1,
+          "curse"
+        ],
+        [
+          1,
+          "pursuit"
+        ],
+        [
+          1,
+          "confuse_ray"
+        ],
+        [
+          1,
+          "spite"
+        ],
+        [
+          1,
+          "shadow_sneak"
+        ],
+        [
+          7,
+          "feint_attack"
+        ],
+        [
+          13,
+          "hypnosis"
+        ],
+        [
+          19,
+          "dream_eater"
+        ],
+        [
+          25,
+          "ominous_wind"
+        ],
+        [
+          37,
+          "nasty_plot"
+        ],
+        [
+          43,
+          "memento"
+        ],
+        [
+          49,
+          "dark_pulse"
+        ]
+      ],
+      "abilities": [
+        "Pressure"
+      ],
+      "gender_rate": 4,
+      "special_attack": 92,
+      "special_defense": 108,
+      "base_experience": 170,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 443,
+      "name": "Gible",
+      "types": [
+        "dragon",
+        "ground"
+      ],
+      "hp": 58,
+      "attack": 70,
+      "defense": 45,
+      "speed": 42,
+      "catch_rate": 45,
+      "moves": [
+        "tackle"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          3,
+          "sand_attack"
+        ],
+        [
+          7,
+          "dragon_rage"
+        ],
+        [
+          13,
+          "sandstorm"
+        ],
+        [
+          15,
+          "take_down"
+        ],
+        [
+          19,
+          "sand_tomb"
+        ],
+        [
+          25,
+          "slash"
+        ],
+        [
+          27,
+          "dragon_claw"
+        ],
+        [
+          31,
+          "dig"
+        ],
+        [
+          37,
+          "dragon_rush"
+        ]
+      ],
+      "abilities": [
+        "Sand Veil"
+      ],
+      "gender_rate": 4,
+      "special_attack": 40,
+      "special_defense": 45,
+      "base_experience": 60,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 444,
+      "name": "Gabite",
+      "types": [
+        "dragon",
+        "ground"
+      ],
+      "hp": 68,
+      "attack": 90,
+      "defense": 65,
+      "speed": 82,
+      "catch_rate": 45,
+      "moves": [
+        "tackle",
+        "sand_attack"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "sand_attack"
+        ],
+        [
+          3,
+          "sand_attack"
+        ],
+        [
+          7,
+          "dragon_rage"
+        ],
+        [
+          13,
+          "sandstorm"
+        ],
+        [
+          15,
+          "take_down"
+        ],
+        [
+          19,
+          "sand_tomb"
+        ],
+        [
+          28,
+          "slash"
+        ],
+        [
+          33,
+          "dragon_claw"
+        ],
+        [
+          40,
+          "dig"
+        ],
+        [
+          49,
+          "dragon_rush"
+        ]
+      ],
+      "abilities": [
+        "Sand Veil"
+      ],
+      "gender_rate": 4,
+      "special_attack": 50,
+      "special_defense": 55,
+      "base_experience": 144,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 445,
+      "name": "Garchomp",
+      "types": [
+        "dragon",
+        "ground"
+      ],
+      "hp": 108,
+      "attack": 130,
+      "defense": 95,
+      "speed": 102,
+      "catch_rate": 45,
+      "moves": [
+        "tackle",
+        "sand_attack",
+        "dragon_rage",
+        "sandstorm"
+      ],
+      "learnset": [
+        [
+          1,
+          "fire_fang"
+        ],
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "sand_attack"
+        ],
+        [
+          1,
+          "dragon_rage"
+        ],
+        [
+          1,
+          "sandstorm"
+        ],
+        [
+          3,
+          "sand_attack"
+        ],
+        [
+          7,
+          "dragon_rage"
+        ],
+        [
+          13,
+          "sandstorm"
+        ],
+        [
+          15,
+          "take_down"
+        ],
+        [
+          19,
+          "sand_tomb"
+        ],
+        [
+          28,
+          "slash"
+        ],
+        [
+          33,
+          "dragon_claw"
+        ],
+        [
+          40,
+          "dig"
+        ],
+        [
+          48,
+          "crunch"
+        ],
+        [
+          55,
+          "dragon_rush"
+        ]
+      ],
+      "abilities": [
+        "Sand Veil"
+      ],
+      "gender_rate": 4,
+      "special_attack": 80,
+      "special_defense": 85,
+      "base_experience": 270,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 446,
+      "name": "Munchlax",
+      "types": [
+        "normal"
+      ],
+      "hp": 135,
+      "attack": 85,
+      "defense": 40,
+      "speed": 5,
+      "catch_rate": 50,
+      "moves": [
+        "metronome",
+        "odor_sleuth",
+        "tackle"
+      ],
+      "learnset": [
+        [
+          1,
+          "metronome"
+        ],
+        [
+          1,
+          "odor_sleuth"
+        ],
+        [
+          1,
+          "tackle"
+        ],
+        [
+          4,
+          "defense_curl"
+        ],
+        [
+          9,
+          "amnesia"
+        ],
+        [
+          12,
+          "lick"
+        ],
+        [
+          17,
+          "recycle"
+        ],
+        [
+          20,
+          "screech"
+        ],
+        [
+          25,
+          "stockpile"
+        ],
+        [
+          28,
+          "swallow"
+        ],
+        [
+          33,
+          "body_slam"
+        ],
+        [
+          41,
+          "rollout"
+        ]
+      ],
+      "abilities": [
+        "Pickup",
+        "Thick Fat"
+      ],
+      "gender_rate": 1,
+      "special_attack": 40,
+      "special_defense": 85,
+      "base_experience": 78,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 447,
+      "name": "Riolu",
+      "types": [
+        "fighting"
+      ],
+      "hp": 40,
+      "attack": 70,
+      "defense": 40,
+      "speed": 60,
+      "catch_rate": 75,
+      "moves": [
+        "quick_attack",
+        "foresight",
+        "endure"
+      ],
+      "learnset": [
+        [
+          1,
+          "quick_attack"
+        ],
+        [
+          1,
+          "foresight"
+        ],
+        [
+          1,
+          "endure"
+        ],
+        [
+          6,
+          "counter"
+        ],
+        [
+          11,
+          "force_palm"
+        ],
+        [
+          15,
+          "feint"
+        ],
+        [
+          19,
+          "reversal"
+        ],
+        [
+          24,
+          "screech"
+        ]
+      ],
+      "abilities": [
+        "Steadfast",
+        "Inner Focus"
+      ],
+      "gender_rate": 1,
+      "special_attack": 35,
+      "special_defense": 40,
+      "base_experience": 57,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 448,
+      "name": "Lucario",
+      "types": [
+        "fighting",
+        "steel"
+      ],
+      "hp": 70,
+      "attack": 110,
+      "defense": 70,
+      "speed": 90,
+      "catch_rate": 45,
+      "moves": [
+        "quick_attack",
+        "foresight",
+        "detect",
+        "metal_claw"
+      ],
+      "learnset": [
+        [
+          1,
+          "dark_pulse"
+        ],
+        [
+          1,
+          "quick_attack"
+        ],
+        [
+          1,
+          "foresight"
+        ],
+        [
+          1,
+          "detect"
+        ],
+        [
+          1,
+          "metal_claw"
+        ],
+        [
+          6,
+          "counter"
+        ],
+        [
+          11,
+          "force_palm"
+        ],
+        [
+          15,
+          "feint"
+        ],
+        [
+          19,
+          "bone_rush"
+        ],
+        [
+          24,
+          "metal_sound"
+        ],
+        [
+          33,
+          "swords_dance"
+        ],
+        [
+          37,
+          "aura_sphere"
+        ],
+        [
+          47,
+          "dragon_pulse"
+        ],
+        [
+          51,
+          "extreme_speed"
+        ]
+      ],
+      "abilities": [
+        "Steadfast",
+        "Inner Focus"
+      ],
+      "gender_rate": 1,
+      "special_attack": 115,
+      "special_defense": 70,
+      "base_experience": 184,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 449,
+      "name": "Hippopotas",
+      "types": [
+        "ground"
+      ],
+      "hp": 68,
+      "attack": 72,
+      "defense": 78,
+      "speed": 32,
+      "catch_rate": 140,
+      "moves": [
+        "tackle",
+        "sand_attack"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "sand_attack"
+        ],
+        [
+          7,
+          "bite"
+        ],
+        [
+          13,
+          "yawn"
+        ],
+        [
+          19,
+          "take_down"
+        ],
+        [
+          25,
+          "sand_tomb"
+        ],
+        [
+          31,
+          "crunch"
+        ],
+        [
+          37,
+          "earthquake"
+        ],
+        [
+          44,
+          "double_edge"
+        ],
+        [
+          50,
+          "fissure"
+        ]
+      ],
+      "abilities": [
+        "Sand Stream"
+      ],
+      "gender_rate": 4,
+      "special_attack": 38,
+      "special_defense": 42,
+      "base_experience": 66,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 450,
+      "name": "Hippowdon",
+      "types": [
+        "ground"
+      ],
+      "hp": 108,
+      "attack": 112,
+      "defense": 118,
+      "speed": 47,
+      "catch_rate": 60,
+      "moves": [
+        "tackle",
+        "sand_attack",
+        "bite",
+        "yawn"
+      ],
+      "learnset": [
+        [
+          1,
+          "ice_fang"
+        ],
+        [
+          1,
+          "fire_fang"
+        ],
+        [
+          1,
+          "thunder_fang"
+        ],
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "sand_attack"
+        ],
+        [
+          1,
+          "bite"
+        ],
+        [
+          1,
+          "yawn"
+        ],
+        [
+          7,
+          "bite"
+        ],
+        [
+          13,
+          "yawn"
+        ],
+        [
+          19,
+          "take_down"
+        ],
+        [
+          25,
+          "sand_tomb"
+        ],
+        [
+          31,
+          "crunch"
+        ],
+        [
+          40,
+          "earthquake"
+        ],
+        [
+          50,
+          "double_edge"
+        ],
+        [
+          60,
+          "fissure"
+        ]
+      ],
+      "abilities": [
+        "Sand Stream"
+      ],
+      "gender_rate": 4,
+      "special_attack": 68,
+      "special_defense": 72,
+      "base_experience": 184,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 451,
+      "name": "Skorupi",
+      "types": [
+        "poison",
+        "bug"
+      ],
+      "hp": 40,
+      "attack": 50,
+      "defense": 90,
+      "speed": 65,
+      "catch_rate": 120,
+      "moves": [
+        "bite",
+        "poison_sting"
+      ],
+      "learnset": [
+        [
+          1,
+          "bite"
+        ],
+        [
+          1,
+          "poison_sting"
+        ],
+        [
+          6,
+          "leer"
+        ],
+        [
+          12,
+          "pin_missile"
+        ],
+        [
+          23,
+          "knock_off"
+        ],
+        [
+          28,
+          "scary_face"
+        ],
+        [
+          39,
+          "poison_fang"
+        ],
+        [
+          45,
+          "crunch"
+        ],
+        [
+          50,
+          "cross_poison"
+        ]
+      ],
+      "abilities": [
+        "Battle Armor",
+        "Sniper"
+      ],
+      "gender_rate": 4,
+      "special_attack": 30,
+      "special_defense": 55,
+      "base_experience": 66,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 452,
+      "name": "Drapion",
+      "types": [
+        "poison",
+        "dark"
+      ],
+      "hp": 70,
+      "attack": 90,
+      "defense": 110,
+      "speed": 95,
+      "catch_rate": 45,
+      "moves": [
+        "bite",
+        "poison_sting",
+        "leer",
+        "pin_missile"
+      ],
+      "learnset": [
+        [
+          1,
+          "thunder_fang"
+        ],
+        [
+          1,
+          "ice_fang"
+        ],
+        [
+          1,
+          "fire_fang"
+        ],
+        [
+          1,
+          "bite"
+        ],
+        [
+          1,
+          "poison_sting"
+        ],
+        [
+          1,
+          "leer"
+        ],
+        [
+          1,
+          "pin_missile"
+        ],
+        [
+          6,
+          "leer"
+        ],
+        [
+          12,
+          "pin_missile"
+        ],
+        [
+          23,
+          "knock_off"
+        ],
+        [
+          28,
+          "scary_face"
+        ],
+        [
+          39,
+          "poison_fang"
+        ],
+        [
+          49,
+          "crunch"
+        ],
+        [
+          58,
+          "cross_poison"
+        ]
+      ],
+      "abilities": [
+        "Battle Armor",
+        "Sniper"
+      ],
+      "gender_rate": 4,
+      "special_attack": 60,
+      "special_defense": 75,
+      "base_experience": 175,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 453,
+      "name": "Croagunk",
+      "types": [
+        "poison",
+        "fighting"
+      ],
+      "hp": 48,
+      "attack": 61,
+      "defense": 40,
+      "speed": 50,
+      "catch_rate": 140,
+      "moves": [
+        "astonish"
+      ],
+      "learnset": [
+        [
+          1,
+          "astonish"
+        ],
+        [
+          3,
+          "mud_slap"
+        ],
+        [
+          8,
+          "poison_sting"
+        ],
+        [
+          10,
+          "taunt"
+        ],
+        [
+          15,
+          "pursuit"
+        ],
+        [
+          17,
+          "feint_attack"
+        ],
+        [
+          22,
+          "revenge"
+        ],
+        [
+          24,
+          "swagger"
+        ],
+        [
+          29,
+          "mud_bomb"
+        ],
+        [
+          36,
+          "nasty_plot"
+        ],
+        [
+          38,
+          "poison_jab"
+        ],
+        [
+          43,
+          "sludge_bomb"
+        ],
+        [
+          45,
+          "flatter"
+        ]
+      ],
+      "abilities": [
+        "Anticipation",
+        "Dry Skin"
+      ],
+      "gender_rate": 4,
+      "special_attack": 61,
+      "special_defense": 40,
+      "base_experience": 60,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 454,
+      "name": "Toxicroak",
+      "types": [
+        "poison",
+        "fighting"
+      ],
+      "hp": 83,
+      "attack": 106,
+      "defense": 65,
+      "speed": 85,
+      "catch_rate": 75,
+      "moves": [
+        "astonish",
+        "mud_slap",
+        "poison_sting"
+      ],
+      "learnset": [
+        [
+          1,
+          "astonish"
+        ],
+        [
+          1,
+          "mud_slap"
+        ],
+        [
+          1,
+          "poison_sting"
+        ],
+        [
+          3,
+          "mud_slap"
+        ],
+        [
+          8,
+          "poison_sting"
+        ],
+        [
+          10,
+          "taunt"
+        ],
+        [
+          15,
+          "pursuit"
+        ],
+        [
+          17,
+          "feint_attack"
+        ],
+        [
+          22,
+          "revenge"
+        ],
+        [
+          24,
+          "swagger"
+        ],
+        [
+          29,
+          "mud_bomb"
+        ],
+        [
+          36,
+          "nasty_plot"
+        ],
+        [
+          41,
+          "poison_jab"
+        ],
+        [
+          49,
+          "sludge_bomb"
+        ],
+        [
+          54,
+          "flatter"
+        ]
+      ],
+      "abilities": [
+        "Anticipation",
+        "Dry Skin"
+      ],
+      "gender_rate": 4,
+      "special_attack": 86,
+      "special_defense": 65,
+      "base_experience": 172,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 455,
+      "name": "Carnivine",
+      "types": [
+        "grass"
+      ],
+      "hp": 74,
+      "attack": 100,
+      "defense": 72,
+      "speed": 46,
+      "catch_rate": 200,
+      "moves": [
+        "bind",
+        "growth"
+      ],
+      "learnset": [
+        [
+          1,
+          "bind"
+        ],
+        [
+          1,
+          "growth"
+        ],
+        [
+          7,
+          "bite"
+        ],
+        [
+          11,
+          "vine_whip"
+        ],
+        [
+          17,
+          "sweet_scent"
+        ],
+        [
+          21,
+          "ingrain"
+        ],
+        [
+          27,
+          "feint_attack"
+        ],
+        [
+          31,
+          "stockpile"
+        ],
+        [
+          31,
+          "spit_up"
+        ],
+        [
+          31,
+          "swallow"
+        ],
+        [
+          37,
+          "crunch"
+        ],
+        [
+          47,
+          "power_whip"
+        ]
+      ],
+      "abilities": [
+        "Levitate"
+      ],
+      "gender_rate": 4,
+      "special_attack": 90,
+      "special_defense": 72,
+      "base_experience": 159,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 456,
+      "name": "Finneon",
+      "types": [
+        "water"
+      ],
+      "hp": 49,
+      "attack": 49,
+      "defense": 56,
+      "speed": 66,
+      "catch_rate": 190,
+      "moves": [
+        "pound"
+      ],
+      "learnset": [
+        [
+          1,
+          "pound"
+        ],
+        [
+          6,
+          "water_gun"
+        ],
+        [
+          10,
+          "attract"
+        ],
+        [
+          13,
+          "rain_dance"
+        ],
+        [
+          17,
+          "gust"
+        ],
+        [
+          22,
+          "water_pulse"
+        ],
+        [
+          29,
+          "safeguard"
+        ],
+        [
+          38,
+          "whirlpool"
+        ],
+        [
+          45,
+          "bounce"
+        ],
+        [
+          49,
+          "silver_wind"
+        ]
+      ],
+      "abilities": [
+        "Swift Swim",
+        "Storm Drain"
+      ],
+      "gender_rate": 4,
+      "special_attack": 49,
+      "special_defense": 61,
+      "base_experience": 66,
+      "growth_rate": "slow-then-very-fast"
+    },
+    {
+      "id": 457,
+      "name": "Lumineon",
+      "types": [
+        "water"
+      ],
+      "hp": 69,
+      "attack": 69,
+      "defense": 76,
+      "speed": 91,
+      "catch_rate": 75,
+      "moves": [
+        "pound",
+        "water_gun",
+        "attract"
+      ],
+      "learnset": [
+        [
+          1,
+          "pound"
+        ],
+        [
+          1,
+          "water_gun"
+        ],
+        [
+          1,
+          "attract"
+        ],
+        [
+          6,
+          "water_gun"
+        ],
+        [
+          10,
+          "attract"
+        ],
+        [
+          13,
+          "rain_dance"
+        ],
+        [
+          17,
+          "gust"
+        ],
+        [
+          22,
+          "water_pulse"
+        ],
+        [
+          29,
+          "safeguard"
+        ],
+        [
+          42,
+          "whirlpool"
+        ],
+        [
+          53,
+          "bounce"
+        ],
+        [
+          59,
+          "silver_wind"
+        ]
+      ],
+      "abilities": [
+        "Swift Swim",
+        "Storm Drain"
+      ],
+      "gender_rate": 4,
+      "special_attack": 69,
+      "special_defense": 86,
+      "base_experience": 161,
+      "growth_rate": "slow-then-very-fast"
+    },
+    {
+      "id": 458,
+      "name": "Mantyke",
+      "types": [
+        "water",
+        "flying"
+      ],
+      "hp": 45,
+      "attack": 20,
+      "defense": 50,
+      "speed": 50,
+      "catch_rate": 25,
+      "moves": [
+        "tackle",
+        "bubble"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "bubble"
+        ],
+        [
+          4,
+          "supersonic"
+        ],
+        [
+          10,
+          "bubble_beam"
+        ],
+        [
+          13,
+          "headbutt"
+        ],
+        [
+          19,
+          "agility"
+        ],
+        [
+          22,
+          "wing_attack"
+        ],
+        [
+          28,
+          "water_pulse"
+        ],
+        [
+          31,
+          "take_down"
+        ],
+        [
+          37,
+          "confuse_ray"
+        ],
+        [
+          40,
+          "bounce"
+        ],
+        [
+          49,
+          "hydro_pump"
+        ]
+      ],
+      "abilities": [
+        "Swift Swim",
+        "Water Absorb"
+      ],
+      "gender_rate": 4,
+      "special_attack": 60,
+      "special_defense": 120,
+      "base_experience": 69,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 459,
+      "name": "Snover",
+      "types": [
+        "grass",
+        "ice"
+      ],
+      "hp": 60,
+      "attack": 62,
+      "defense": 50,
+      "speed": 40,
+      "catch_rate": 120,
+      "moves": [
+        "powder_snow",
+        "leer"
+      ],
+      "learnset": [
+        [
+          1,
+          "powder_snow"
+        ],
+        [
+          1,
+          "leer"
+        ],
+        [
+          5,
+          "razor_leaf"
+        ],
+        [
+          9,
+          "icy_wind"
+        ],
+        [
+          13,
+          "grass_whistle"
+        ],
+        [
+          17,
+          "swagger"
+        ],
+        [
+          21,
+          "mist"
+        ],
+        [
+          26,
+          "ice_shard"
+        ],
+        [
+          31,
+          "ingrain"
+        ],
+        [
+          36,
+          "wood_hammer"
+        ],
+        [
+          41,
+          "blizzard"
+        ],
+        [
+          46,
+          "sheer_cold"
+        ]
+      ],
+      "abilities": [
+        "Snow Warning"
+      ],
+      "gender_rate": 4,
+      "special_attack": 62,
+      "special_defense": 60,
+      "base_experience": 67,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 460,
+      "name": "Abomasnow",
+      "types": [
+        "grass",
+        "ice"
+      ],
+      "hp": 90,
+      "attack": 92,
+      "defense": 75,
+      "speed": 60,
+      "catch_rate": 60,
+      "moves": [
+        "powder_snow",
+        "leer",
+        "razor_leaf",
+        "icy_wind"
+      ],
+      "learnset": [
+        [
+          1,
+          "ice_punch"
+        ],
+        [
+          1,
+          "powder_snow"
+        ],
+        [
+          1,
+          "leer"
+        ],
+        [
+          1,
+          "razor_leaf"
+        ],
+        [
+          1,
+          "icy_wind"
+        ],
+        [
+          5,
+          "razor_leaf"
+        ],
+        [
+          9,
+          "icy_wind"
+        ],
+        [
+          13,
+          "grass_whistle"
+        ],
+        [
+          17,
+          "swagger"
+        ],
+        [
+          21,
+          "mist"
+        ],
+        [
+          26,
+          "ice_shard"
+        ],
+        [
+          31,
+          "ingrain"
+        ],
+        [
+          36,
+          "wood_hammer"
+        ],
+        [
+          47,
+          "blizzard"
+        ],
+        [
+          58,
+          "sheer_cold"
+        ]
+      ],
+      "abilities": [
+        "Snow Warning"
+      ],
+      "gender_rate": 4,
+      "special_attack": 92,
+      "special_defense": 85,
+      "base_experience": 173,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 461,
+      "name": "Weavile",
+      "types": [
+        "dark",
+        "ice"
+      ],
+      "hp": 70,
+      "attack": 120,
+      "defense": 65,
+      "speed": 125,
+      "catch_rate": 45,
+      "moves": [
+        "scratch",
+        "leer",
+        "taunt",
+        "quick_attack"
+      ],
+      "learnset": [
+        [
+          1,
+          "revenge"
+        ],
+        [
+          1,
+          "scratch"
+        ],
+        [
+          1,
+          "leer"
+        ],
+        [
+          1,
+          "taunt"
+        ],
+        [
+          1,
+          "quick_attack"
+        ],
+        [
+          8,
+          "quick_attack"
+        ],
+        [
+          10,
+          "screech"
+        ],
+        [
+          14,
+          "feint_attack"
+        ],
+        [
+          21,
+          "fury_swipes"
+        ],
+        [
+          24,
+          "nasty_plot"
+        ],
+        [
+          28,
+          "icy_wind"
+        ],
+        [
+          35,
+          "night_slash"
+        ],
+        [
+          42,
+          "metal_claw"
+        ],
+        [
+          49,
+          "dark_pulse"
+        ]
+      ],
+      "abilities": [
+        "Pressure"
+      ],
+      "gender_rate": 4,
+      "special_attack": 45,
+      "special_defense": 85,
+      "base_experience": 179,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 462,
+      "name": "Magnezone",
+      "types": [
+        "electric",
+        "steel"
+      ],
+      "hp": 70,
+      "attack": 70,
+      "defense": 115,
+      "speed": 60,
+      "catch_rate": 30,
+      "moves": [
+        "metal_sound",
+        "tackle",
+        "thunder_shock",
+        "supersonic"
+      ],
+      "learnset": [
+        [
+          1,
+          "mirror_coat"
+        ],
+        [
+          1,
+          "barrier"
+        ],
+        [
+          1,
+          "metal_sound"
+        ],
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "thunder_shock"
+        ],
+        [
+          1,
+          "supersonic"
+        ],
+        [
+          6,
+          "thunder_shock"
+        ],
+        [
+          11,
+          "supersonic"
+        ],
+        [
+          14,
+          "sonic_boom"
+        ],
+        [
+          17,
+          "thunder_wave"
+        ],
+        [
+          22,
+          "spark"
+        ],
+        [
+          27,
+          "lock_on"
+        ],
+        [
+          30,
+          "magnet_bomb"
+        ],
+        [
+          34,
+          "screech"
+        ],
+        [
+          40,
+          "discharge"
+        ],
+        [
+          46,
+          "mirror_shot"
+        ],
+        [
+          60,
+          "zap_cannon"
+        ]
+      ],
+      "abilities": [
+        "Magnet Pull",
+        "Sturdy"
+      ],
+      "gender_rate": -1,
+      "special_attack": 130,
+      "special_defense": 90,
+      "base_experience": 241,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 463,
+      "name": "Lickilicky",
+      "types": [
+        "normal"
+      ],
+      "hp": 110,
+      "attack": 85,
+      "defense": 95,
+      "speed": 50,
+      "catch_rate": 30,
+      "moves": [
+        "lick"
+      ],
+      "learnset": [
+        [
+          1,
+          "lick"
+        ],
+        [
+          5,
+          "supersonic"
+        ],
+        [
+          9,
+          "defense_curl"
+        ],
+        [
+          13,
+          "knock_off"
+        ],
+        [
+          17,
+          "wrap"
+        ],
+        [
+          21,
+          "stomp"
+        ],
+        [
+          25,
+          "disable"
+        ],
+        [
+          29,
+          "slam"
+        ],
+        [
+          33,
+          "rollout"
+        ],
+        [
+          41,
+          "refresh"
+        ],
+        [
+          45,
+          "screech"
+        ],
+        [
+          49,
+          "power_whip"
+        ]
+      ],
+      "abilities": [
+        "Own Tempo",
+        "Oblivious"
+      ],
+      "gender_rate": 4,
+      "special_attack": 80,
+      "special_defense": 95,
+      "base_experience": 180,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 464,
+      "name": "Rhyperior",
+      "types": [
+        "ground",
+        "rock"
+      ],
+      "hp": 115,
+      "attack": 140,
+      "defense": 130,
+      "speed": 40,
+      "catch_rate": 30,
+      "moves": [
+        "horn_attack",
+        "tail_whip",
+        "stomp",
+        "fury_attack"
+      ],
+      "learnset": [
+        [
+          1,
+          "poison_jab"
+        ],
+        [
+          1,
+          "horn_attack"
+        ],
+        [
+          1,
+          "tail_whip"
+        ],
+        [
+          1,
+          "stomp"
+        ],
+        [
+          1,
+          "fury_attack"
+        ],
+        [
+          9,
+          "stomp"
+        ],
+        [
+          13,
+          "fury_attack"
+        ],
+        [
+          21,
+          "scary_face"
+        ],
+        [
+          25,
+          "rock_blast"
+        ],
+        [
+          33,
+          "take_down"
+        ],
+        [
+          37,
+          "horn_drill"
+        ],
+        [
+          45,
+          "stone_edge"
+        ],
+        [
+          49,
+          "earthquake"
+        ],
+        [
+          57,
+          "megahorn"
+        ]
+      ],
+      "abilities": [
+        "Lightning Rod",
+        "Solid Rock"
+      ],
+      "gender_rate": 4,
+      "special_attack": 55,
+      "special_defense": 55,
+      "base_experience": 241,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 465,
+      "name": "Tangrowth",
+      "types": [
+        "grass"
+      ],
+      "hp": 100,
+      "attack": 100,
+      "defense": 125,
+      "speed": 50,
+      "catch_rate": 30,
+      "moves": [
+        "ingrain",
+        "constrict"
+      ],
+      "learnset": [
+        [
+          1,
+          "ingrain"
+        ],
+        [
+          1,
+          "constrict"
+        ],
+        [
+          5,
+          "sleep_powder"
+        ],
+        [
+          8,
+          "absorb"
+        ],
+        [
+          12,
+          "growth"
+        ],
+        [
+          15,
+          "poison_powder"
+        ],
+        [
+          19,
+          "vine_whip"
+        ],
+        [
+          22,
+          "bind"
+        ],
+        [
+          26,
+          "mega_drain"
+        ],
+        [
+          29,
+          "stun_spore"
+        ],
+        [
+          33,
+          "ancient_power"
+        ],
+        [
+          36,
+          "knock_off"
+        ],
+        [
+          43,
+          "slam"
+        ],
+        [
+          47,
+          "tickle"
+        ],
+        [
+          54,
+          "power_whip"
+        ],
+        [
+          57,
+          "block"
+        ]
+      ],
+      "abilities": [
+        "Chlorophyll",
+        "Leaf Guard"
+      ],
+      "gender_rate": 4,
+      "special_attack": 110,
+      "special_defense": 50,
+      "base_experience": 187,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 466,
+      "name": "Electivire",
+      "types": [
+        "electric"
+      ],
+      "hp": 75,
+      "attack": 123,
+      "defense": 67,
+      "speed": 95,
+      "catch_rate": 30,
+      "moves": [
+        "quick_attack",
+        "leer",
+        "thunder_shock",
+        "low_kick"
+      ],
+      "learnset": [
+        [
+          1,
+          "fire_punch"
+        ],
+        [
+          1,
+          "quick_attack"
+        ],
+        [
+          1,
+          "leer"
+        ],
+        [
+          1,
+          "thunder_shock"
+        ],
+        [
+          1,
+          "low_kick"
+        ],
+        [
+          7,
+          "thunder_shock"
+        ],
+        [
+          10,
+          "low_kick"
+        ],
+        [
+          16,
+          "swift"
+        ],
+        [
+          19,
+          "shock_wave"
+        ],
+        [
+          25,
+          "light_screen"
+        ],
+        [
+          28,
+          "thunder_punch"
+        ],
+        [
+          37,
+          "discharge"
+        ],
+        [
+          43,
+          "thunderbolt"
+        ],
+        [
+          52,
+          "screech"
+        ],
+        [
+          58,
+          "thunder"
+        ]
+      ],
+      "abilities": [
+        "Motor Drive"
+      ],
+      "gender_rate": 2,
+      "special_attack": 95,
+      "special_defense": 85,
+      "base_experience": 243,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 467,
+      "name": "Magmortar",
+      "types": [
+        "fire"
+      ],
+      "hp": 75,
+      "attack": 95,
+      "defense": 67,
+      "speed": 83,
+      "catch_rate": 30,
+      "moves": [
+        "smog",
+        "leer",
+        "ember",
+        "smokescreen"
+      ],
+      "learnset": [
+        [
+          1,
+          "thunder_punch"
+        ],
+        [
+          1,
+          "smog"
+        ],
+        [
+          1,
+          "leer"
+        ],
+        [
+          1,
+          "ember"
+        ],
+        [
+          1,
+          "smokescreen"
+        ],
+        [
+          7,
+          "ember"
+        ],
+        [
+          10,
+          "smokescreen"
+        ],
+        [
+          16,
+          "feint_attack"
+        ],
+        [
+          19,
+          "fire_spin"
+        ],
+        [
+          25,
+          "confuse_ray"
+        ],
+        [
+          28,
+          "fire_punch"
+        ],
+        [
+          37,
+          "lava_plume"
+        ],
+        [
+          43,
+          "flamethrower"
+        ],
+        [
+          52,
+          "sunny_day"
+        ],
+        [
+          58,
+          "fire_blast"
+        ],
+        [
+          67,
+          "hyper_beam"
+        ]
+      ],
+      "abilities": [
+        "Flame Body"
+      ],
+      "gender_rate": 2,
+      "special_attack": 125,
+      "special_defense": 95,
+      "base_experience": 243,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 468,
+      "name": "Togekiss",
+      "types": [
+        "fairy",
+        "flying"
+      ],
+      "hp": 85,
+      "attack": 50,
+      "defense": 95,
+      "speed": 80,
+      "catch_rate": 30,
+      "moves": [
+        "sky_attack",
+        "extreme_speed",
+        "aura_sphere",
+        "air_slash"
+      ],
+      "learnset": [
+        [
+          1,
+          "sky_attack"
+        ],
+        [
+          1,
+          "extreme_speed"
+        ],
+        [
+          1,
+          "aura_sphere"
+        ],
+        [
+          1,
+          "air_slash"
+        ]
+      ],
+      "abilities": [
+        "Hustle",
+        "Serene Grace"
+      ],
+      "gender_rate": 1,
+      "special_attack": 120,
+      "special_defense": 115,
+      "base_experience": 245,
+      "growth_rate": "fast"
+    },
+    {
+      "id": 469,
+      "name": "Yanmega",
+      "types": [
+        "bug",
+        "flying"
+      ],
+      "hp": 86,
+      "attack": 76,
+      "defense": 86,
+      "speed": 95,
+      "catch_rate": 30,
+      "moves": [
+        "tackle",
+        "foresight",
+        "quick_attack",
+        "double_team"
+      ],
+      "learnset": [
+        [
+          1,
+          "night_slash"
+        ],
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "foresight"
+        ],
+        [
+          1,
+          "quick_attack"
+        ],
+        [
+          1,
+          "double_team"
+        ],
+        [
+          6,
+          "quick_attack"
+        ],
+        [
+          11,
+          "double_team"
+        ],
+        [
+          14,
+          "sonic_boom"
+        ],
+        [
+          17,
+          "detect"
+        ],
+        [
+          22,
+          "supersonic"
+        ],
+        [
+          27,
+          "uproar"
+        ],
+        [
+          30,
+          "pursuit"
+        ],
+        [
+          33,
+          "ancient_power"
+        ],
+        [
+          38,
+          "slash"
+        ],
+        [
+          43,
+          "screech"
+        ],
+        [
+          49,
+          "air_slash"
+        ],
+        [
+          54,
+          "bug_buzz"
+        ]
+      ],
+      "abilities": [
+        "Speed Boost",
+        "Tinted Lens"
+      ],
+      "gender_rate": 4,
+      "special_attack": 116,
+      "special_defense": 56,
+      "base_experience": 180,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 470,
+      "name": "Leafeon",
+      "types": [
+        "grass"
+      ],
+      "hp": 65,
+      "attack": 110,
+      "defense": 130,
+      "speed": 95,
+      "catch_rate": 45,
+      "moves": [
+        "tackle",
+        "tail_whip",
+        "helping_hand"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "tail_whip"
+        ],
+        [
+          1,
+          "helping_hand"
+        ],
+        [
+          8,
+          "sand_attack"
+        ],
+        [
+          15,
+          "razor_leaf"
+        ],
+        [
+          22,
+          "quick_attack"
+        ],
+        [
+          29,
+          "synthesis"
+        ],
+        [
+          36,
+          "magical_leaf"
+        ],
+        [
+          43,
+          "giga_drain"
+        ],
+        [
+          57,
+          "grass_whistle"
+        ],
+        [
+          64,
+          "sunny_day"
+        ],
+        [
+          71,
+          "leaf_blade"
+        ]
+      ],
+      "abilities": [
+        "Leaf Guard"
+      ],
+      "gender_rate": 1,
+      "special_attack": 60,
+      "special_defense": 65,
+      "base_experience": 184,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 471,
+      "name": "Glaceon",
+      "types": [
+        "ice"
+      ],
+      "hp": 65,
+      "attack": 60,
+      "defense": 110,
+      "speed": 65,
+      "catch_rate": 45,
+      "moves": [
+        "tackle",
+        "tail_whip",
+        "helping_hand"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "tail_whip"
+        ],
+        [
+          1,
+          "helping_hand"
+        ],
+        [
+          8,
+          "sand_attack"
+        ],
+        [
+          15,
+          "icy_wind"
+        ],
+        [
+          22,
+          "quick_attack"
+        ],
+        [
+          29,
+          "bite"
+        ],
+        [
+          36,
+          "ice_shard"
+        ],
+        [
+          43,
+          "ice_fang"
+        ],
+        [
+          57,
+          "mirror_coat"
+        ],
+        [
+          64,
+          "hail"
+        ],
+        [
+          71,
+          "blizzard"
+        ]
+      ],
+      "abilities": [
+        "Snow Cloak"
+      ],
+      "gender_rate": 1,
+      "special_attack": 130,
+      "special_defense": 95,
+      "base_experience": 184,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 472,
+      "name": "Gliscor",
+      "types": [
+        "ground",
+        "flying"
+      ],
+      "hp": 75,
+      "attack": 95,
+      "defense": 125,
+      "speed": 95,
+      "catch_rate": 30,
+      "moves": [
+        "poison_jab",
+        "sand_attack",
+        "harden",
+        "knock_off"
+      ],
+      "learnset": [
+        [
+          1,
+          "thunder_fang"
+        ],
+        [
+          1,
+          "ice_fang"
+        ],
+        [
+          1,
+          "fire_fang"
+        ],
+        [
+          1,
+          "poison_jab"
+        ],
+        [
+          1,
+          "sand_attack"
+        ],
+        [
+          1,
+          "harden"
+        ],
+        [
+          1,
+          "knock_off"
+        ],
+        [
+          5,
+          "sand_attack"
+        ],
+        [
+          9,
+          "harden"
+        ],
+        [
+          12,
+          "knock_off"
+        ],
+        [
+          16,
+          "quick_attack"
+        ],
+        [
+          20,
+          "fury_cutter"
+        ],
+        [
+          23,
+          "feint_attack"
+        ],
+        [
+          27,
+          "screech"
+        ],
+        [
+          31,
+          "night_slash"
+        ],
+        [
+          34,
+          "swords_dance"
+        ],
+        [
+          42,
+          "x_scissor"
+        ],
+        [
+          45,
+          "guillotine"
+        ]
+      ],
+      "abilities": [
+        "Hyper Cutter",
+        "Sand Veil"
+      ],
+      "gender_rate": 4,
+      "special_attack": 45,
+      "special_defense": 75,
+      "base_experience": 179,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 473,
+      "name": "Mamoswine",
+      "types": [
+        "ice",
+        "ground"
+      ],
+      "hp": 110,
+      "attack": 130,
+      "defense": 80,
+      "speed": 80,
+      "catch_rate": 50,
+      "moves": [
+        "peck",
+        "odor_sleuth",
+        "mud_sport",
+        "powder_snow"
+      ],
+      "learnset": [
+        [
+          1,
+          "ancient_power"
+        ],
+        [
+          1,
+          "peck"
+        ],
+        [
+          1,
+          "odor_sleuth"
+        ],
+        [
+          1,
+          "mud_sport"
+        ],
+        [
+          1,
+          "powder_snow"
+        ],
+        [
+          4,
+          "mud_sport"
+        ],
+        [
+          8,
+          "powder_snow"
+        ],
+        [
+          13,
+          "mud_slap"
+        ],
+        [
+          16,
+          "endure"
+        ],
+        [
+          20,
+          "mud_bomb"
+        ],
+        [
+          25,
+          "hail"
+        ],
+        [
+          28,
+          "ice_fang"
+        ],
+        [
+          32,
+          "take_down"
+        ],
+        [
+          33,
+          "double_hit"
+        ],
+        [
+          40,
+          "earthquake"
+        ],
+        [
+          48,
+          "mist"
+        ],
+        [
+          56,
+          "blizzard"
+        ],
+        [
+          65,
+          "scary_face"
+        ]
+      ],
+      "abilities": [
+        "Oblivious",
+        "Snow Cloak"
+      ],
+      "gender_rate": 4,
+      "special_attack": 70,
+      "special_defense": 60,
+      "base_experience": 239,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 474,
+      "name": "Porygon-Z",
+      "types": [
+        "normal"
+      ],
+      "hp": 85,
+      "attack": 80,
+      "defense": 70,
+      "speed": 90,
+      "catch_rate": 30,
+      "moves": [
+        "conversion_2",
+        "tackle",
+        "conversion",
+        "nasty_plot"
+      ],
+      "learnset": [
+        [
+          1,
+          "conversion_2"
+        ],
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "conversion"
+        ],
+        [
+          1,
+          "nasty_plot"
+        ],
+        [
+          7,
+          "psybeam"
+        ],
+        [
+          12,
+          "agility"
+        ],
+        [
+          18,
+          "recover"
+        ],
+        [
+          29,
+          "signal_beam"
+        ],
+        [
+          40,
+          "discharge"
+        ],
+        [
+          45,
+          "lock_on"
+        ],
+        [
+          51,
+          "tri_attack"
+        ],
+        [
+          56,
+          "magic_coat"
+        ],
+        [
+          62,
+          "zap_cannon"
+        ],
+        [
+          67,
+          "hyper_beam"
+        ]
+      ],
+      "abilities": [
+        "Adaptability",
+        "Download"
+      ],
+      "gender_rate": -1,
+      "special_attack": 135,
+      "special_defense": 75,
+      "base_experience": 241,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 475,
+      "name": "Gallade",
+      "types": [
+        "psychic",
+        "fighting"
+      ],
+      "hp": 68,
+      "attack": 125,
+      "defense": 65,
+      "speed": 80,
+      "catch_rate": 45,
+      "moves": [
+        "leer",
+        "confusion",
+        "double_team",
+        "teleport"
+      ],
+      "learnset": [
+        [
+          1,
+          "leaf_blade"
+        ],
+        [
+          1,
+          "night_slash"
+        ],
+        [
+          1,
+          "leer"
+        ],
+        [
+          1,
+          "confusion"
+        ],
+        [
+          1,
+          "double_team"
+        ],
+        [
+          1,
+          "teleport"
+        ],
+        [
+          6,
+          "confusion"
+        ],
+        [
+          10,
+          "double_team"
+        ],
+        [
+          12,
+          "teleport"
+        ],
+        [
+          17,
+          "fury_cutter"
+        ],
+        [
+          22,
+          "slash"
+        ],
+        [
+          25,
+          "swords_dance"
+        ],
+        [
+          31,
+          "psycho_cut"
+        ],
+        [
+          36,
+          "helping_hand"
+        ],
+        [
+          39,
+          "feint"
+        ],
+        [
+          45,
+          "false_swipe"
+        ],
+        [
+          50,
+          "protect"
+        ]
+      ],
+      "abilities": [
+        "Steadfast",
+        "Sharpness"
+      ],
+      "gender_rate": 0,
+      "special_attack": 65,
+      "special_defense": 115,
+      "base_experience": 233,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 476,
+      "name": "Probopass",
+      "types": [
+        "rock",
+        "steel"
+      ],
+      "hp": 60,
+      "attack": 55,
+      "defense": 145,
+      "speed": 40,
+      "catch_rate": 60,
+      "moves": [
+        "tackle",
+        "iron_defense",
+        "magnet_bomb",
+        "block"
+      ],
+      "learnset": [
+        [
+          1,
+          "tackle"
+        ],
+        [
+          1,
+          "iron_defense"
+        ],
+        [
+          1,
+          "magnet_bomb"
+        ],
+        [
+          1,
+          "block"
+        ],
+        [
+          7,
+          "iron_defense"
+        ],
+        [
+          13,
+          "magnet_bomb"
+        ],
+        [
+          19,
+          "block"
+        ],
+        [
+          25,
+          "thunder_wave"
+        ],
+        [
+          31,
+          "rock_slide"
+        ],
+        [
+          37,
+          "sandstorm"
+        ],
+        [
+          43,
+          "rest"
+        ],
+        [
+          49,
+          "discharge"
+        ],
+        [
+          55,
+          "stone_edge"
+        ],
+        [
+          61,
+          "zap_cannon"
+        ],
+        [
+          67,
+          "lock_on"
+        ],
+        [
+          73,
+          "earth_power"
+        ]
+      ],
+      "abilities": [
+        "Sturdy",
+        "Magnet Pull"
+      ],
+      "gender_rate": 4,
+      "special_attack": 75,
+      "special_defense": 150,
+      "base_experience": 184,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 477,
+      "name": "Dusknoir",
+      "types": [
+        "ghost"
+      ],
+      "hp": 45,
+      "attack": 100,
+      "defense": 135,
+      "speed": 45,
+      "catch_rate": 45,
+      "moves": [
+        "bind",
+        "leer",
+        "night_shade",
+        "disable"
+      ],
+      "learnset": [
+        [
+          1,
+          "fire_punch"
+        ],
+        [
+          1,
+          "ice_punch"
+        ],
+        [
+          1,
+          "thunder_punch"
+        ],
+        [
+          1,
+          "bind"
+        ],
+        [
+          1,
+          "leer"
+        ],
+        [
+          1,
+          "night_shade"
+        ],
+        [
+          1,
+          "disable"
+        ],
+        [
+          6,
+          "disable"
+        ],
+        [
+          9,
+          "foresight"
+        ],
+        [
+          14,
+          "astonish"
+        ],
+        [
+          17,
+          "confuse_ray"
+        ],
+        [
+          22,
+          "shadow_sneak"
+        ],
+        [
+          25,
+          "pursuit"
+        ],
+        [
+          30,
+          "curse"
+        ],
+        [
+          33,
+          "will_o_wisp"
+        ],
+        [
+          37,
+          "shadow_punch"
+        ],
+        [
+          43,
+          "mean_look"
+        ],
+        [
+          61,
+          "future_sight"
+        ]
+      ],
+      "abilities": [
+        "Pressure"
+      ],
+      "gender_rate": 4,
+      "special_attack": 65,
+      "special_defense": 135,
+      "base_experience": 236,
+      "growth_rate": "fast"
+    },
+    {
+      "id": 478,
+      "name": "Froslass",
+      "types": [
+        "ice",
+        "ghost"
+      ],
+      "hp": 70,
+      "attack": 80,
+      "defense": 70,
+      "speed": 110,
+      "catch_rate": 75,
+      "moves": [
+        "powder_snow",
+        "leer",
+        "double_team",
+        "astonish"
+      ],
+      "learnset": [
+        [
+          1,
+          "powder_snow"
+        ],
+        [
+          1,
+          "leer"
+        ],
+        [
+          1,
+          "double_team"
+        ],
+        [
+          1,
+          "astonish"
+        ],
+        [
+          4,
+          "double_team"
+        ],
+        [
+          10,
+          "astonish"
+        ],
+        [
+          13,
+          "icy_wind"
+        ],
+        [
+          19,
+          "confuse_ray"
+        ],
+        [
+          22,
+          "ominous_wind"
+        ],
+        [
+          37,
+          "ice_shard"
+        ],
+        [
+          40,
+          "hail"
+        ],
+        [
+          51,
+          "blizzard"
+        ],
+        [
+          59,
+          "destiny_bond"
+        ]
+      ],
+      "abilities": [
+        "Snow Cloak"
+      ],
+      "gender_rate": 8,
+      "special_attack": 80,
+      "special_defense": 70,
+      "base_experience": 168,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 479,
+      "name": "Rotom",
+      "types": [
+        "electric",
+        "ghost"
+      ],
+      "hp": 50,
+      "attack": 50,
+      "defense": 77,
+      "speed": 91,
+      "catch_rate": 45,
+      "moves": [
+        "astonish",
+        "thunder_wave",
+        "thunder_shock",
+        "confuse_ray"
+      ],
+      "learnset": [
+        [
+          1,
+          "trick"
+        ],
+        [
+          1,
+          "astonish"
+        ],
+        [
+          1,
+          "thunder_wave"
+        ],
+        [
+          1,
+          "thunder_shock"
+        ],
+        [
+          1,
+          "confuse_ray"
+        ],
+        [
+          8,
+          "uproar"
+        ],
+        [
+          15,
+          "double_team"
+        ],
+        [
+          22,
+          "shock_wave"
+        ],
+        [
+          29,
+          "ominous_wind"
+        ],
+        [
+          36,
+          "substitute"
+        ],
+        [
+          43,
+          "charge"
+        ],
+        [
+          50,
+          "discharge"
+        ]
+      ],
+      "abilities": [
+        "Levitate"
+      ],
+      "gender_rate": -1,
+      "special_attack": 95,
+      "special_defense": 77,
+      "base_experience": 154,
+      "growth_rate": "medium"
+    },
+    {
+      "id": 480,
+      "name": "Uxie",
+      "types": [
+        "psychic"
+      ],
+      "hp": 75,
+      "attack": 75,
+      "defense": 130,
+      "speed": 95,
+      "catch_rate": 3,
+      "moves": [
+        "rest"
+      ],
+      "learnset": [
+        [
+          1,
+          "rest"
+        ],
+        [
+          6,
+          "imprison"
+        ],
+        [
+          16,
+          "endure"
+        ],
+        [
+          21,
+          "confusion"
+        ],
+        [
+          31,
+          "yawn"
+        ],
+        [
+          36,
+          "future_sight"
+        ],
+        [
+          46,
+          "amnesia"
+        ],
+        [
+          51,
+          "extrasensory"
+        ],
+        [
+          61,
+          "flail"
+        ],
+        [
+          76,
+          "memento"
+        ]
+      ],
+      "abilities": [
+        "Levitate"
+      ],
+      "gender_rate": -1,
+      "special_attack": 75,
+      "special_defense": 130,
+      "base_experience": 261,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 481,
+      "name": "Mesprit",
+      "types": [
+        "psychic"
+      ],
+      "hp": 80,
+      "attack": 105,
+      "defense": 105,
+      "speed": 80,
+      "catch_rate": 3,
+      "moves": [
+        "rest"
+      ],
+      "learnset": [
+        [
+          1,
+          "rest"
+        ],
+        [
+          6,
+          "imprison"
+        ],
+        [
+          16,
+          "protect"
+        ],
+        [
+          21,
+          "confusion"
+        ],
+        [
+          36,
+          "future_sight"
+        ],
+        [
+          46,
+          "charm"
+        ],
+        [
+          51,
+          "extrasensory"
+        ]
+      ],
+      "abilities": [
+        "Levitate"
+      ],
+      "gender_rate": -1,
+      "special_attack": 105,
+      "special_defense": 105,
+      "base_experience": 261,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 482,
+      "name": "Azelf",
+      "types": [
+        "psychic"
+      ],
+      "hp": 75,
+      "attack": 125,
+      "defense": 70,
+      "speed": 115,
+      "catch_rate": 3,
+      "moves": [
+        "rest"
+      ],
+      "learnset": [
+        [
+          1,
+          "rest"
+        ],
+        [
+          6,
+          "imprison"
+        ],
+        [
+          16,
+          "detect"
+        ],
+        [
+          21,
+          "confusion"
+        ],
+        [
+          31,
+          "uproar"
+        ],
+        [
+          36,
+          "future_sight"
+        ],
+        [
+          46,
+          "nasty_plot"
+        ],
+        [
+          51,
+          "extrasensory"
+        ],
+        [
+          76,
+          "explosion"
+        ]
+      ],
+      "abilities": [
+        "Levitate"
+      ],
+      "gender_rate": -1,
+      "special_attack": 125,
+      "special_defense": 70,
+      "base_experience": 261,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 483,
+      "name": "Dialga",
+      "types": [
+        "steel",
+        "dragon"
+      ],
+      "hp": 100,
+      "attack": 120,
+      "defense": 120,
+      "speed": 90,
+      "catch_rate": 3,
+      "moves": [
+        "dragon_breath",
+        "scary_face"
+      ],
+      "learnset": [
+        [
+          1,
+          "dragon_breath"
+        ],
+        [
+          1,
+          "scary_face"
+        ],
+        [
+          10,
+          "metal_claw"
+        ],
+        [
+          20,
+          "ancient_power"
+        ],
+        [
+          30,
+          "dragon_claw"
+        ],
+        [
+          60,
+          "earth_power"
+        ],
+        [
+          70,
+          "slash"
+        ],
+        [
+          80,
+          "flash_cannon"
+        ],
+        [
+          90,
+          "aura_sphere"
+        ]
+      ],
+      "abilities": [
+        "Pressure"
+      ],
+      "gender_rate": -1,
+      "special_attack": 150,
+      "special_defense": 100,
+      "base_experience": 306,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 484,
+      "name": "Palkia",
+      "types": [
+        "water",
+        "dragon"
+      ],
+      "hp": 90,
+      "attack": 120,
+      "defense": 100,
+      "speed": 100,
+      "catch_rate": 3,
+      "moves": [
+        "dragon_breath",
+        "scary_face"
+      ],
+      "learnset": [
+        [
+          1,
+          "dragon_breath"
+        ],
+        [
+          1,
+          "scary_face"
+        ],
+        [
+          10,
+          "water_pulse"
+        ],
+        [
+          20,
+          "ancient_power"
+        ],
+        [
+          30,
+          "dragon_claw"
+        ],
+        [
+          40,
+          "spacial_rend"
+        ],
+        [
+          60,
+          "earth_power"
+        ],
+        [
+          70,
+          "slash"
+        ],
+        [
+          80,
+          "aqua_tail"
+        ],
+        [
+          90,
+          "aura_sphere"
+        ]
+      ],
+      "abilities": [
+        "Pressure"
+      ],
+      "gender_rate": -1,
+      "special_attack": 150,
+      "special_defense": 120,
+      "base_experience": 306,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 485,
+      "name": "Heatran",
+      "types": [
+        "fire",
+        "steel"
+      ],
+      "hp": 91,
+      "attack": 90,
+      "defense": 106,
+      "speed": 77,
+      "catch_rate": 3,
+      "moves": [
+        "ancient_power"
+      ],
+      "learnset": [
+        [
+          1,
+          "ancient_power"
+        ],
+        [
+          9,
+          "leer"
+        ],
+        [
+          17,
+          "fire_fang"
+        ],
+        [
+          25,
+          "metal_sound"
+        ],
+        [
+          33,
+          "crunch"
+        ],
+        [
+          41,
+          "scary_face"
+        ],
+        [
+          49,
+          "lava_plume"
+        ],
+        [
+          57,
+          "fire_spin"
+        ],
+        [
+          65,
+          "iron_head"
+        ],
+        [
+          73,
+          "earth_power"
+        ],
+        [
+          81,
+          "heat_wave"
+        ],
+        [
+          88,
+          "stone_edge"
+        ]
+      ],
+      "abilities": [
+        "Flash Fire"
+      ],
+      "gender_rate": 4,
+      "special_attack": 130,
+      "special_defense": 106,
+      "base_experience": 270,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 486,
+      "name": "Regigigas",
+      "types": [
+        "normal"
+      ],
+      "hp": 110,
+      "attack": 160,
+      "defense": 110,
+      "speed": 100,
+      "catch_rate": 3,
+      "moves": [
+        "mega_punch",
+        "knock_off",
+        "confuse_ray",
+        "stomp"
+      ],
+      "learnset": [
+        [
+          1,
+          "fire_punch"
+        ],
+        [
+          1,
+          "ice_punch"
+        ],
+        [
+          1,
+          "thunder_punch"
+        ],
+        [
+          1,
+          "mega_punch"
+        ],
+        [
+          1,
+          "knock_off"
+        ],
+        [
+          1,
+          "confuse_ray"
+        ],
+        [
+          1,
+          "stomp"
+        ],
+        [
+          25,
+          "superpower"
+        ],
+        [
+          50,
+          "zen_headbutt"
+        ]
+      ],
+      "abilities": [
+        "Slow Start"
+      ],
+      "gender_rate": -1,
+      "special_attack": 80,
+      "special_defense": 110,
+      "base_experience": 302,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 487,
+      "name": "Giratina",
+      "types": [
+        "ghost",
+        "dragon"
+      ],
+      "hp": 150,
+      "attack": 100,
+      "defense": 120,
+      "speed": 90,
+      "catch_rate": 3,
+      "moves": [
+        "dragon_breath",
+        "scary_face"
+      ],
+      "learnset": [
+        [
+          1,
+          "dragon_breath"
+        ],
+        [
+          1,
+          "scary_face"
+        ],
+        [
+          10,
+          "ominous_wind"
+        ],
+        [
+          20,
+          "ancient_power"
+        ],
+        [
+          30,
+          "dragon_claw"
+        ],
+        [
+          60,
+          "earth_power"
+        ],
+        [
+          70,
+          "slash"
+        ],
+        [
+          80,
+          "shadow_claw"
+        ],
+        [
+          90,
+          "aura_sphere"
+        ]
+      ],
+      "abilities": [
+        "Pressure"
+      ],
+      "gender_rate": -1,
+      "special_attack": 100,
+      "special_defense": 120,
+      "base_experience": 306,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 488,
+      "name": "Cresselia",
+      "types": [
+        "psychic"
+      ],
+      "hp": 120,
+      "attack": 70,
+      "defense": 110,
+      "speed": 85,
+      "catch_rate": 3,
+      "moves": [
+        "confusion",
+        "double_team"
+      ],
+      "learnset": [
+        [
+          1,
+          "confusion"
+        ],
+        [
+          1,
+          "double_team"
+        ],
+        [
+          11,
+          "safeguard"
+        ],
+        [
+          20,
+          "mist"
+        ],
+        [
+          29,
+          "aurora_beam"
+        ],
+        [
+          38,
+          "future_sight"
+        ],
+        [
+          47,
+          "slash"
+        ],
+        [
+          57,
+          "moonlight"
+        ],
+        [
+          66,
+          "psycho_cut"
+        ],
+        [
+          93,
+          "psychic"
+        ]
+      ],
+      "abilities": [
+        "Levitate"
+      ],
+      "gender_rate": 8,
+      "special_attack": 75,
+      "special_defense": 120,
+      "base_experience": 270,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 489,
+      "name": "Phione",
+      "types": [
+        "water"
+      ],
+      "hp": 80,
+      "attack": 80,
+      "defense": 80,
+      "speed": 80,
+      "catch_rate": 30,
+      "moves": [
+        "bubble",
+        "water_sport"
+      ],
+      "learnset": [
+        [
+          1,
+          "bubble"
+        ],
+        [
+          1,
+          "water_sport"
+        ],
+        [
+          9,
+          "charm"
+        ],
+        [
+          16,
+          "supersonic"
+        ],
+        [
+          24,
+          "bubble_beam"
+        ],
+        [
+          31,
+          "acid_armor"
+        ],
+        [
+          39,
+          "whirlpool"
+        ],
+        [
+          46,
+          "water_pulse"
+        ],
+        [
+          61,
+          "dive"
+        ],
+        [
+          69,
+          "rain_dance"
+        ]
+      ],
+      "abilities": [
+        "Hydration"
+      ],
+      "gender_rate": -1,
+      "special_attack": 80,
+      "special_defense": 80,
+      "base_experience": 216,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 490,
+      "name": "Manaphy",
+      "types": [
+        "water"
+      ],
+      "hp": 100,
+      "attack": 100,
+      "defense": 100,
+      "speed": 100,
+      "catch_rate": 3,
+      "moves": [
+        "tail_glow",
+        "bubble",
+        "water_sport"
+      ],
+      "learnset": [
+        [
+          1,
+          "tail_glow"
+        ],
+        [
+          1,
+          "bubble"
+        ],
+        [
+          1,
+          "water_sport"
+        ],
+        [
+          9,
+          "charm"
+        ],
+        [
+          16,
+          "supersonic"
+        ],
+        [
+          24,
+          "bubble_beam"
+        ],
+        [
+          31,
+          "acid_armor"
+        ],
+        [
+          39,
+          "whirlpool"
+        ],
+        [
+          46,
+          "water_pulse"
+        ],
+        [
+          61,
+          "dive"
+        ],
+        [
+          69,
+          "rain_dance"
+        ]
+      ],
+      "abilities": [
+        "Hydration"
+      ],
+      "gender_rate": -1,
+      "special_attack": 100,
+      "special_defense": 100,
+      "base_experience": 270,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 491,
+      "name": "Darkrai",
+      "types": [
+        "dark"
+      ],
+      "hp": 70,
+      "attack": 90,
+      "defense": 90,
+      "speed": 125,
+      "catch_rate": 3,
+      "moves": [
+        "night_shade",
+        "disable"
+      ],
+      "learnset": [
+        [
+          1,
+          "night_shade"
+        ],
+        [
+          1,
+          "disable"
+        ],
+        [
+          11,
+          "quick_attack"
+        ],
+        [
+          20,
+          "hypnosis"
+        ],
+        [
+          29,
+          "pursuit"
+        ],
+        [
+          38,
+          "nightmare"
+        ],
+        [
+          47,
+          "double_team"
+        ],
+        [
+          57,
+          "haze"
+        ],
+        [
+          84,
+          "dream_eater"
+        ],
+        [
+          93,
+          "dark_pulse"
+        ]
+      ],
+      "abilities": [
+        "Bad Dreams"
+      ],
+      "gender_rate": -1,
+      "special_attack": 135,
+      "special_defense": 90,
+      "base_experience": 270,
+      "growth_rate": "slow"
+    },
+    {
+      "id": 492,
+      "name": "Shaymin",
+      "types": [
+        "grass"
+      ],
+      "hp": 100,
+      "attack": 100,
+      "defense": 100,
+      "speed": 100,
+      "catch_rate": 45,
+      "moves": [
+        "defense_curl"
+      ],
+      "learnset": [
+        [
+          1,
+          "defense_curl"
+        ],
+        [
+          10,
+          "magical_leaf"
+        ],
+        [
+          19,
+          "leech_seed"
+        ],
+        [
+          28,
+          "synthesis"
+        ],
+        [
+          37,
+          "sweet_scent"
+        ],
+        [
+          64,
+          "aromatherapy"
+        ],
+        [
+          73,
+          "energy_ball"
+        ],
+        [
+          82,
+          "grass_whistle"
+        ],
+        [
+          100,
+          "seed_flare"
+        ]
+      ],
+      "abilities": [
+        "Natural Cure"
+      ],
+      "gender_rate": -1,
+      "special_attack": 100,
+      "special_defense": 100,
+      "base_experience": 270,
+      "growth_rate": "medium-slow"
+    },
+    {
+      "id": 493,
+      "name": "Arceus",
+      "types": [
+        "normal"
+      ],
+      "hp": 120,
+      "attack": 120,
+      "defense": 120,
+      "speed": 120,
+      "catch_rate": 3,
+      "moves": [
+        "seismic_toss",
+        "cosmic_power"
+      ],
+      "learnset": [
+        [
+          1,
+          "seismic_toss"
+        ],
+        [
+          1,
+          "cosmic_power"
+        ],
+        [
+          20,
+          "earth_power"
+        ],
+        [
+          30,
+          "hyper_voice"
+        ],
+        [
+          40,
+          "extreme_speed"
+        ],
+        [
+          50,
+          "refresh"
+        ],
+        [
+          60,
+          "future_sight"
+        ],
+        [
+          70,
+          "recover"
+        ],
+        [
+          80,
+          "hyper_beam"
+        ],
+        [
+          90,
+          "perish_song"
+        ]
+      ],
+      "abilities": [
+        "Multitype"
+      ],
+      "gender_rate": -1,
+      "special_attack": 120,
+      "special_defense": 120,
+      "base_experience": 324,
+      "growth_rate": "slow"
+    }
+  ]
+}

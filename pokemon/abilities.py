@@ -1,4 +1,4 @@
-"""Active ability behavior for the bundled Kanto/Johto species."""
+"""Supported active ability behavior for bundled species."""
 from .data import MOVES,SPECIES,MECHANICS,effectiveness
 
 
@@ -10,11 +10,11 @@ class AbilityEffects:
         raw=self.kanto_ability(player);key=ability_key(raw)
         own=ability_key(self.kanto_ability(True));other=ability_key(self.kanto_ability(False))
         if key!='neutralizing_gas' and ((own=='neutralizing_gas' and self.player_hp>0) or (other=='neutralizing_gas' and self.wild_hp>0)):return ''
-        if attacking is not None and attacking!=player and ability_key(self.kanto_ability(attacking))=='mold_breaker' and 'breakable' in MECHANICS['ability_flags'].get(raw,[]):return ''
+        if attacking is not None and attacking!=player and ability_key(self.kanto_ability(attacking)) in {'mold_breaker','teravolt','turboblaze'} and 'breakable' in MECHANICS['ability_flags'].get(raw,[]):return ''
         return key
 
     def active_weather(self):
-        if any(self.ability(side)=='cloud_nine' and self.effect_hp(side)>0 for side in (True,False)):return ''
+        if any(self.ability(side) in {'cloud_nine','air_lock'} and self.effect_hp(side)>0 for side in (True,False)):return ''
         return self.effects.get('weather',{}).get('kind','')
 
     def ability_gender(self,player):
@@ -23,9 +23,11 @@ class AbilityEffects:
 
     def ability_stage(self,target,stat,delta,*,opposing=True):
         key=self.ability(target,attacking=not target if opposing else None)
-        if delta<0 and opposing and (key=='clear_body' or (stat=='attack' and key=='hyper_cutter') or (stat=='accuracy' and key in {'keen_eye','illuminate'})):return False
+        if delta<0 and opposing and (key in {'clear_body','white_smoke'} or (stat=='attack' and key=='hyper_cutter') or (stat=='accuracy' and key in {'keen_eye','illuminate'})):return False
+        if key=='simple':delta*=2
         stages=self.player_stages if target else self.wild_stages;before=int(stages.get(stat,0));stages[stat]=max(-6,min(6,before+delta))
-        if stages[stat]<before and opposing and key=='competitive':stages['special_attack']=min(6,int(stages.get('special_attack',0))+2)
+        if stages[stat]<before and opposing and key in {'competitive','defiant'}:
+            boosted='special_attack' if key=='competitive' else 'attack';stages[boosted]=min(6,int(stages.get(boosted,0))+2)
         return stages[stat]!=before
 
     def ability_enter(self,player):
@@ -44,7 +46,8 @@ class AbilityEffects:
         elif key=='download':
             stat='attack' if self.effect_stat(not player,'defense')<self.effect_stat(not player,'special_defense') else 'special_attack'
             self.ability_stage(player,stat,1,opposing=False);lines.append(f"Download raised {stat.replace('_',' ')}.")
-        elif key=='sand_stream':self.effects['weather']={'kind':'sand','turns':5};lines.append('Sand Stream started a sandstorm.')
+        elif key in {'sand_stream','drizzle','drought','snow_warning'}:
+            weather={'sand_stream':'sand','drizzle':'rain','drought':'sun','snow_warning':'hail'}[key];self.effects['weather']={'kind':weather,'turns':5};lines.append(f"{self.kanto_ability(player)} changed the weather to {weather}.")
         elif key=='frisk':
             item=self.ability_held_item(not player)
             if item:lines.append(f"Frisk revealed {item.replace('_',' ')}.")
@@ -81,12 +84,14 @@ class AbilityEffects:
     def ability_stat(self,player,stat,value):
         key=self.ability(player);status=self.player_status if player else self.wild_status;weather=self.active_weather()
         if stat=='attack':
-            if key=='huge_power':value*=2
+            if key in {'huge_power','pure_power'}:value*=2
             elif key=='hustle' or (key=='guts' and status):value=value*3//2
         elif stat=='special_attack' and key=='solar_power' and weather=='sun':value=value*3//2
         elif stat=='speed':
             if (key=='chlorophyll' and weather=='sun') or (key=='swift_swim' and weather=='rain'):value*=2
             elif key=='quick_feet' and status:value=value*3//2
+        if key=='defeatist' and stat in {'attack','special_attack'} and self.effect_hp(player)*2<=self.effect_max_hp(player):value=max(1,value//2)
+        if stat=='speed' and key=='sand_rush' and weather=='sand':value*=2
         return self.item_stats(player,stat,value)
 
     def ability_accuracy(self,player,move,accuracy):
@@ -102,6 +107,10 @@ class AbilityEffects:
         key=self.ability(not player,attacking=player);target=self.effect_side(not player)
         if 'sound' in move.flags and key=='soundproof':return 'Soundproof blocked the move.'
         if move.type=='ground' and key=='levitate':return 'Levitate made the target immune.'
+        if move.category!='status' and key=='wonder_guard' and effectiveness(move.type,self.effect_types(not player))<=1:return 'Wonder Guard blocked the move.'
+        if move.type in {'electric','water','grass'} and key in {'motor_drive','storm_drain','sap_sipper'}:
+            wanted={'motor_drive':'electric','storm_drain':'water','sap_sipper':'grass'}
+            if move.type==wanted[key]:self.ability_stage(not player,{'motor_drive':'speed','storm_drain':'special_attack','sap_sipper':'attack'}[key],1,opposing=False);return 'The target absorbed the move with its ability.'
         if move.effect=='ohko' and key=='sturdy':return 'Sturdy prevented the one-hit knockout.'
         if (move.type=='water' and key in {'water_absorb','dry_skin'}) or (move.type=='electric' and key=='volt_absorb'):
             self.effect_set_hp(not player,self.effect_hp(not player)+max(1,self.effect_max_hp(not player)//4));return 'The target absorbed the move and restored HP.'
@@ -125,8 +134,9 @@ class AbilityEffects:
         if own in low and move.type==low[own] and self.effect_hp(player)*3<=self.effect_max_hp(player):factor*=1.5
         if move.type=='fire' and self.effect_side(player).get('flash_fire'):factor*=1.5
         if target=='thick_fat' and move.type in {'fire','ice'}:factor*=0.5
-        if target=='filter' and matchup>1:factor*=0.75
+        if target in {'filter','solid_rock'} and matchup>1:factor*=0.75
         if target=='dry_skin' and move.type=='fire':factor*=1.25
+        if own=='sand_force' and self.active_weather()=='sand' and move.type in {'rock','ground','steel'}:factor*=1.3
         return max(1,int(damage*factor)) if damage else 0
 
     def ability_secondary(self,player,chance):return min(100,chance*(2 if self.ability(player)=='serene_grace' else 1))
@@ -160,6 +170,7 @@ class AbilityEffects:
                 if player:self.player_status='';self.player_status_turns=0
                 else:self.wild_status='';self.wild_status_turns=0
                 lines.append(f"{self.effect_name(player)} recovered with its ability.")
+            if (key=='rain_dish' and weather=='rain') or (key=='ice_body' and weather=='hail'):self.effect_set_hp(player,self.effect_hp(player)+max(1,self.effect_max_hp(player)//16))
             if key=='dry_skin' and weather=='rain':self.effect_set_hp(player,self.effect_hp(player)+max(1,self.effect_max_hp(player)//8))
             if (key=='dry_skin' or key=='solar_power') and weather=='sun':self.effect_deal(player,max(1,self.effect_max_hp(player)//8),direct=False,reason='weather')
         return lines

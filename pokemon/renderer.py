@@ -578,6 +578,10 @@ class BattleRenderer:
     @staticmethod
     def _badge_icon(key,size):
         gym=GYMS[key];index=[item.key for item in REGION_GYMS[gym.region]].index(key)
+        if gym.region not in {"kanto","johto"}:
+            icon=Image.new("RGBA",(64,64),(0,0,0,0));draw=ImageDraw.Draw(icon);colors={"hoenn":(70,167,143),"sinnoh":(116,135,199),"unova":(175,126,179)};color=colors[gym.region]
+            draw.regular_polygon((32,32,29),n_sides=8,rotation=index*12,fill=color,outline=RETRO[0],width=3);draw.ellipse((15,15,49,49),fill=(245,225,147),outline=RETRO[0],width=2);draw.text((32,32),str(index+1),fill=RETRO[0],font=ImageFont.load_default(size=22),anchor="mm")
+            return icon.resize((size,size),Image.Resampling.NEAREST)
         with Image.open(JOHTO_BADGE_SPRITES if gym.region=="johto" else KANTO_BADGE_SPRITES) as source:
             sheet=source.convert("RGBA")
         tile=sheet.crop((0,index*16,16,index*16+16) if gym.region=="johto" else (index*16,0,index*16+16,16))
@@ -791,14 +795,15 @@ class BattleRenderer:
         return self._save(canvas)
 
     def _trainer_card_sync(self,user_name,conf,party,data,style):
+        extra=36*max(0,len(REGION_GYMS)-2)
         gold=style=="gold";paper=(247,225,153) if gold else RETRO[4];panel=(255,241,190) if gold else RETRO[5];ink=(91,60,27) if gold else RETRO[0]
-        canvas=Image.new("RGB",(800,610),paper);draw=ImageDraw.Draw(canvas)
-        draw.rounded_rectangle((24,24,776,586),22,fill=panel,outline=ink,width=7)
+        canvas=Image.new("RGB",(800,(610+extra)),paper);draw=ImageDraw.Draw(canvas)
+        draw.rounded_rectangle((24,24,776,(586+extra)),22,fill=panel,outline=ink,width=7)
         draw.text((55,48),"TRAINER CARD",fill=ink,font=ImageFont.load_default(size=32));draw.text((55,96),user_name[:28],fill=ink,font=ImageFont.load_default(size=27))
         if conf.get("vip"):
             vip_font=ImageFont.load_default(size=22);draw.rounded_rectangle((650,48,744,91),12,fill=(214,165,52),outline=ink,width=3);draw.text((675,58),"VIP",fill=ink,font=vip_font)
         earned=set(earned_badges(conf.get("badges",[])))
-        draw.text((55,150),f"BADGES  {len(earned)}/16",fill=ink,font=ImageFont.load_default(size=20))
+        draw.text((55,150),f"BADGES  {len(earned)}/{len(GYMS)}",fill=ink,font=ImageFont.load_default(size=20))
         for row,(region,gyms) in enumerate(REGION_GYMS.items()):
             y=177+row*36
             draw.text((55,y+8),region.upper(),fill=ink,font=ImageFont.load_default(size=14))
@@ -810,19 +815,19 @@ class BattleRenderer:
                 if gym.key not in earned:
                     alpha=icon.getchannel("A");gray=ImageOps.grayscale(icon.convert("RGB"));icon=ImageOps.colorize(gray,(93,105,91),(190,198,178)).convert("RGBA");icon.putalpha(alpha)
                 canvas.paste(icon,(x,y),icon)
-        draw.text((55,252),f"POKEDEX  {len(conf.get('pokedex_caught',[]))} caught / {len(conf.get('pokedex_seen',[]))} seen",fill=ink,font=ImageFont.load_default(size=19))
-        draw.text((55,284),f"COLLECTION  {len(conf.get('collection',[]))}    PARTY  {len(party)}/6",fill=ink,font=ImageFont.load_default(size=19))
-        draw.line((48,322,752,322),fill=ink,width=3);draw.text((55,333),"CURRENT PARTY",fill=ink,font=ImageFont.load_default(size=20))
+        draw.text((55,(252+extra)),f"POKEDEX  {len(conf.get('pokedex_caught',[]))} caught / {len(conf.get('pokedex_seen',[]))} seen",fill=ink,font=ImageFont.load_default(size=19))
+        draw.text((55,(284+extra)),f"COLLECTION  {len(conf.get('collection',[]))}    PARTY  {len(party)}/6",fill=ink,font=ImageFont.load_default(size=19))
+        draw.line((48,(322+extra),752,(322+extra)),fill=ink,width=3);draw.text((55,(333+extra)),"CURRENT PARTY",fill=ink,font=ImageFont.load_default(size=20))
         slot_width=112;gap=8;left=44
         for index in range(6):
-            x=left+index*(slot_width+gap);draw.rounded_rectangle((x,370,x+slot_width,550),12,fill=paper,outline=ink,width=3)
+            x=left+index*(slot_width+gap);draw.rounded_rectangle((x,(370+extra),x+slot_width,(550+extra)),12,fill=paper,outline=ink,width=3)
             if index>=len(party):
-                label="EMPTY";font=ImageFont.load_default(size=14);draw.text((x+(slot_width-int(draw.textlength(label,font=font)))//2,447),label,fill=ink,font=font);continue
-            pokemon=party[index];image=self._open(data[index],(96,100),trim=True,upscale=True);canvas.paste(image,(x+slot_width//2-image.width//2,483-image.height),image)
+                label="EMPTY";font=ImageFont.load_default(size=14);draw.text((x+(slot_width-int(draw.textlength(label,font=font)))//2,(447+extra)),label,fill=ink,font=font);continue
+            pokemon=party[index];image=self._open(data[index],(96,100),trim=True,upscale=True);canvas.paste(image,(x+slot_width//2-image.width//2,(483+extra)-image.height),image)
             name=pokemon.nickname or SPECIES[pokemon.species_id].name;font=ImageFont.load_default(size=14);name=name[:13]
-            draw.text((x+(slot_width-int(draw.textlength(name,font=font)))//2,495),name,fill=ink,font=font)
-            level=f"Lv. {pokemon.level}";small=ImageFont.load_default(size=12);draw.text((x+10,526),level,fill=ink,font=small)
-            self._gender_mark(draw,(x+92,525),pokemon.gender,ink)
+            draw.text((x+(slot_width-int(draw.textlength(name,font=font)))//2,(495+extra)),name,fill=ink,font=font)
+            level=f"Lv. {pokemon.level}";small=ImageFont.load_default(size=12);draw.text((x+10,(526+extra)),level,fill=ink,font=small)
+            self._gender_mark(draw,(x+92,(525+extra)),pokemon.gender,ink)
         return self._save(canvas)
 
     @staticmethod

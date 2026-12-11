@@ -14,6 +14,7 @@ def effective_evs(pokemon):
 
 
 def stat_value(pokemon,name):
+    if pokemon.species_id==292 and name=="hp":return 1
     species=SPECIES[pokemon.species_id];base=getattr(species,name)
     if not base and name=='special_attack':base=species.attack
     if not base and name=='special_defense':base=species.defense

@@ -67,6 +67,10 @@ def _load_moves():
         value=dict(value);value["stat_changes"]=tuple(tuple(item) for item in value.get("stat_changes",()))
         value["flags"]=tuple(value.get("flags",()))
         result[key]=Move(**value)
+    extra=json.loads(Path(__file__).with_name("regional_moves.json").read_text(encoding="utf-8"))
+    for key,value in extra["moves"].items():
+        value=dict(value);value["stat_changes"]=tuple(tuple(item) for item in value.get("stat_changes",()));value["flags"]=tuple(value.get("flags",()))
+        result[key]=Move(**value)
     return result
 
 
@@ -198,3 +202,10 @@ for _sid,_entry in MOVE_ACQUISITION.items():
     _learnset=tuple((int(level),str(key)) for level,key in _entry["level"])
     _starting=tuple(key for level,key in _learnset if level<=1)[-4:]
     SPECIES[int(_sid)]=_replace_species(SPECIES[int(_sid)],learnset=_learnset,moves=_starting)
+
+REGIONAL_CONTENT=json.loads(Path(__file__).with_name("regional_content.json").read_text(encoding="utf-8"))
+for _generation in (3,4,5):_load_bundled_species(f"gen{_generation}.json")
+MECHANICS["species"].update(REGIONAL_CONTENT["species"])
+MECHANICS["ability_flags"].update(REGIONAL_CONTENT["ability_flags"])
+MOVE_ACQUISITION.update(REGIONAL_CONTENT["acquisition"])
+EVOLUTIONS.update({int(source):(int(target),int(level)) for source,(target,level) in REGIONAL_CONTENT["fixed_evolutions"].items()})

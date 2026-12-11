@@ -10,7 +10,7 @@ BATTLE_HELD_ITEMS={key:key.replace('_',' ').title() for key in dict.fromkeys([*T
 
 
 class HeldItemEffects:
-    def held(self,player):return "" if self.effect_identity(player) in self.effects.get("knocked_items",[]) else self.ability_held_item(player)
+    def held(self,player):return "" if self.ability(player)=="klutz" or self.effect_identity(player) in self.effects.get("knocked_items",[]) else self.ability_held_item(player)
 
     def consume_held(self,player):
         item=self.held(player)

@@ -542,6 +542,120 @@
       },
       "generation": 2,
       "parent": "bundled-gen2-gs-v2"
+    },
+    "bundled-gen3-staged-v1": {
+      "dimensions": {
+        "abilities": {
+          "status": "partial",
+          "version": "regional-stage-gen3-v1"
+        },
+        "evolution_methods": {
+          "status": "partial",
+          "version": "regional-stage-gen3-v1"
+        },
+        "items": {
+          "status": "partial",
+          "version": "regional-stage-gen3-v1"
+        },
+        "learnsets": {
+          "status": "active",
+          "version": "regional-stage-gen3-v1"
+        },
+        "stats": {
+          "status": "active",
+          "version": "regional-stage-gen3-v1"
+        },
+        "terrain": {
+          "status": "reserved",
+          "version": "pokeapi-gen3-v1"
+        },
+        "typing": {
+          "status": "active",
+          "version": "regional-stage-gen3-v1"
+        },
+        "weather": {
+          "status": "partial",
+          "version": "regional-stage-gen3-v1"
+        }
+      },
+      "generation": 3,
+      "parent": "pokeapi-gen3-v1"
+    },
+    "bundled-gen4-staged-v1": {
+      "dimensions": {
+        "abilities": {
+          "status": "partial",
+          "version": "regional-stage-gen4-v1"
+        },
+        "evolution_methods": {
+          "status": "partial",
+          "version": "regional-stage-gen4-v1"
+        },
+        "items": {
+          "status": "partial",
+          "version": "regional-stage-gen4-v1"
+        },
+        "learnsets": {
+          "status": "active",
+          "version": "regional-stage-gen4-v1"
+        },
+        "stats": {
+          "status": "active",
+          "version": "regional-stage-gen4-v1"
+        },
+        "terrain": {
+          "status": "reserved",
+          "version": "pokeapi-gen4-v1"
+        },
+        "typing": {
+          "status": "active",
+          "version": "regional-stage-gen4-v1"
+        },
+        "weather": {
+          "status": "partial",
+          "version": "regional-stage-gen4-v1"
+        }
+      },
+      "generation": 4,
+      "parent": "pokeapi-gen4-v1"
+    },
+    "bundled-gen5-staged-v1": {
+      "dimensions": {
+        "abilities": {
+          "status": "partial",
+          "version": "regional-stage-gen5-v1"
+        },
+        "evolution_methods": {
+          "status": "partial",
+          "version": "regional-stage-gen5-v1"
+        },
+        "items": {
+          "status": "partial",
+          "version": "regional-stage-gen5-v1"
+        },
+        "learnsets": {
+          "status": "active",
+          "version": "regional-stage-gen5-v1"
+        },
+        "stats": {
+          "status": "active",
+          "version": "regional-stage-gen5-v1"
+        },
+        "terrain": {
+          "status": "reserved",
+          "version": "pokeapi-gen5-v1"
+        },
+        "typing": {
+          "status": "active",
+          "version": "regional-stage-gen5-v1"
+        },
+        "weather": {
+          "status": "partial",
+          "version": "regional-stage-gen5-v1"
+        }
+      },
+      "generation": 5,
+      "parent": "pokeapi-gen5-v1"
     }
   },
   "schema": 1

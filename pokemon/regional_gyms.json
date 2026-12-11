@@ -1,0 +1,27 @@
+{"hoenn":[
+["hoenn_stone","Stone Badge","Roxanne","Rustboro City",[[74,14],[299,15]]],
+["hoenn_knuckle","Knuckle Badge","Brawly","Dewford Town",[[66,17],[296,18]]],
+["hoenn_dynamo","Dynamo Badge","Wattson","Mauville City",[[81,22],[100,20],[82,23]]],
+["hoenn_heat","Heat Badge","Flannery","Lavaridge Town",[[218,26],[218,26],[324,28]]],
+["hoenn_balance","Balance Badge","Norman","Petalburg City",[[289,28],[288,30],[289,31]]],
+["hoenn_feather","Feather Badge","Winona","Fortree City",[[277,31],[279,30],[227,32],[334,33]]],
+["hoenn_mind","Mind Badge","Tate & Liza","Mossdeep City",[[337,42],[338,42]]],
+["hoenn_rain","Rain Badge","Wallace","Sootopolis City",[[370,40],[340,42],[364,40],[119,42],[350,43]]]],
+"sinnoh":[
+["sinnoh_coal","Coal Badge","Roark","Oreburgh City",[[74,12],[95,12],[408,14]]],
+["sinnoh_forest","Forest Badge","Gardenia","Eterna City",[[420,19],[387,19],[407,22]]],
+["sinnoh_cobble","Cobble Badge","Maylene","Veilstone City",[[307,27],[67,27],[448,30]]],
+["sinnoh_fen","Fen Badge","Crasher Wake","Pastoria City",[[130,27],[195,27],[419,30]]],
+["sinnoh_relic","Relic Badge","Fantina","Hearthome City",[[426,32],[94,34],[429,36]]],
+["sinnoh_mine","Mine Badge","Byron","Canalave City",[[436,36],[208,36],[411,39]]],
+["sinnoh_icicle","Icicle Badge","Candice","Snowpoint City",[[459,38],[215,38],[308,40],[460,42]]],
+["sinnoh_beacon","Beacon Badge","Volkner","Sunyshore City",[[26,46],[424,47],[224,48],[405,49]]]],
+"unova":[
+["unova_trio","Trio Badge","Cilan","Striaton City",[[506,12],[511,14]]],
+["unova_basic","Basic Badge","Lenora","Nacrene City",[[507,18],[505,20]]],
+["unova_beetle","Beetle Badge","Burgh","Castelia City",[[544,21],[557,21],[542,23]]],
+["unova_bolt","Bolt Badge","Elesa","Nimbasa City",[[587,25],[587,25],[523,27]]],
+["unova_quake","Quake Badge","Clay","Driftveil City",[[552,29],[536,29],[530,31]]],
+["unova_jet","Jet Badge","Skyla","Mistralton City",[[528,33],[521,33],[581,35]]],
+["unova_icicle","Icicle Badge","Brycen","Icirrus City",[[583,37],[615,37],[614,39]]],
+["unova_legend","Legend Badge","Drayden / Iris","Opelucid City",[[611,41],[621,41],[612,43]]]]}
