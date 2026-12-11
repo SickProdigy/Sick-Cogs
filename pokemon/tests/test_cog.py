@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, patch
 
 from pokemon.catalog import PokemonCatalog
 from pokemon.data import SPECIES
-from pokemon.gyms import COMPLETED_GYMS,KANTO_GYMS,badge_case,gym_status_embed,next_gym,trainer_profile_embed
+from pokemon.gyms import COMPLETED_GYMS,KANTO_GYMS,JOHTO_GYMS,REGION_GYMS,badge_case,gym_status_embed,next_gym,trainer_profile_embed
 from pokemon.models import Battle,OwnedPokemon,pokemon_max_hp
 from pokemon.pokemon import BIOMES, GLOBAL, GUILD, USER, MART_ITEMS, PACE, SPAWN_PROFILES, STONE_EVOLUTIONS, TRADE_EVOLUTIONS, Pokemon, active_guild_encounters, effective_center_cooldown, effective_concurrency, effective_encounter_timeout, effective_timer_minutes, jittered_spawn_due, activity_weight, authentic_moves_raw, available_species, biome_weight, bounded_pace, effective_generations, encounter_gender, encounter_is_expired, encounter_shiny, encounter_level, encounter_needs_level_migration, encounter_returns_after_timeout, first_pokedex_registration, format_quiet_clock, parse_quiet_clock, quiet_hours_active, grant_mart_item, mart_item_key, mart_prices, mart_purchase, migrate_ball_items, migrated_pokedex_stats, minimum_spawn_level, pace_for_settings, pokemon_needs_center, rarity_tier, scaled_wild_level, spawn_weight, repair_underleveled_evolution_moves, store_caught_pokemon, vip_pack_values
 from pokemon.pokedex import POKEDEX_STYLES, PokedexSession, PokedexView, generation_entries, render_pokedex, resolve_style
@@ -343,16 +343,16 @@ class GymProgressionTests(unittest.TestCase):
         self.assertEqual(next_gym([]).team,((74,12),(95,14)))
         self.assertEqual((next_gym(["boulder"]).leader,next_gym(["boulder"]).team),("Misty",((120,18),(121,21))))
         self.assertIsNone(next_gym([gym.key for gym in KANTO_GYMS]))
-        self.assertEqual(COMPLETED_GYMS,{gym.key for gym in KANTO_GYMS})
+        self.assertEqual(COMPLETED_GYMS,{gym.key for gym in (*KANTO_GYMS,*JOHTO_GYMS)})
 
     def test_badge_case_and_profile_show_journey(self):
         user=SimpleNamespace(display_name="SickProdigy",display_avatar=SimpleNamespace(url="https://example.com/avatar.png"))
         conf={"badges":["boulder"],"collection":[],"party":[],"balls":10,"pokedex_seen":[],"pokedex_caught":[]}
         profile=trainer_profile_embed(user,conf,300)
         self.assertIn("SickProdigy",profile.title)
-        self.assertIn("1/8",profile.fields[0].name)
+        self.assertIn("1/16",profile.fields[0].name)
         self.assertIn("Misty",profile.footer.text);self.assertNotIn("Locked",profile.footer.text)
-        self.assertEqual([field.name for field in profile.fields],["Badge Case · 1/8","Pokedex","Collection","Partner"])
+        self.assertEqual([field.name for field in profile.fields],["Badge Case · 1/16","Pokedex","Collection","Partner"])
         self.assertFalse(profile.fields[1].inline);self.assertFalse(profile.fields[2].inline)
         self.assertEqual(badge_case(["boulder"]).count("◻️"),7)
         status=gym_status_embed(user,conf,"!poke gym challenge","attachment://gym-leader-misty.png")
@@ -465,7 +465,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         cog=Pokemon.__new__(Pokemon);cog.renderer=SimpleNamespace(pokedex_registration=AsyncMock(return_value=io.BytesIO(b"png")))
         embed,files=await cog.rendered_pokedex_registration(pokemon,"  SickProdigy  ",42)
         self.assertEqual(embed.description,"New Pokemon data was added to SickProdigy's Pokedex.")
-        cog.renderer.pokedex_registration.assert_awaited_once_with(pokemon,"SickProdigy",42,151)
+        cog.renderer.pokedex_registration.assert_awaited_once_with(pokemon,"SickProdigy",42,251)
         self.assertEqual(len(files),1)
 
     async def test_owner_can_preview_registration_without_mutating_progress(self):
@@ -593,7 +593,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(sent["ephemeral"])
         self.assertIsInstance(sent["view"],StarterView)
         self.assertEqual([item.label for item in sent["view"].children],["◀","Choose Bulbasaur","▶"])
-        self.assertEqual(sent["view"].cycle(-1),7)
+        self.assertEqual(sent["view"].cycle(-1),158)
         await cog.choose_starter(interaction,4,9)
         self.assertTrue(section.value["starter_chosen"])
         self.assertEqual((section.value["collection"][0]["species_id"],section.value["collection"][0]["level"]),(4,1))
@@ -724,7 +724,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         ctx=SimpleNamespace(author=SimpleNamespace(id=42,display_name="SickProdigy"),send=AsyncMock())
         await Pokemon.pokemon_bag.callback(cog,ctx)
         sent=ctx.send.await_args.kwargs;self.assertEqual(sent["embed"].title,"SickProdigy’s Poke Bag");self.assertIsNone(sent["embed"].description);self.assertEqual(len(sent["files"]),1)
-        self.assertIsInstance(sent["view"],FieldBagView);self.assertEqual([item.label for item in sent["view"].children],["Potion x10","Revive x2","Fire Stone x0","Water Stone x0","Thunder Stone x0","Leaf Stone x0","Moon Stone x0"])
+        self.assertIsInstance(sent["view"],FieldBagView);self.assertEqual([item.label for item in sent["view"].children],["Potion x10","Revive x2","Fire Stone x0","Water Stone x0","Thunder Stone x0","Leaf Stone x0","Moon Stone x0","Sun Stone x0"])
         self.assertTrue(all(item.disabled for item in sent["view"].children[2:]))
         items,trainer=cog.renderer.bag_card.await_args.args;self.assertEqual(trainer,"SickProdigy");self.assertIn(("great_ball","Great Ball",6),items);self.assertIn(("moon_stone","Moon Stone",0),items)
 
@@ -1138,11 +1138,12 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([item["species_id"] for item in raw["battle"]["opponent_party"]],[74,95])
 
     async def test_every_gym_starts_its_complete_restart_safe_team(self):
-        for index,gym in enumerate(KANTO_GYMS):
+        for gym in (*KANTO_GYMS,*JOHTO_GYMS):
+            region_gyms=REGION_GYMS[gym.region];index=region_gyms.index(gym)
             with self.subTest(leader=gym.leader):
                 PokemonCatalog(Path(__file__).parents[1] / "gen1.json").load()
                 player=OwnedPokemon.create("gym-starter",1,22,seed=5)
-                conf={"collection":[player.raw()],"party":["gym-starter"],"badges":[item.key for item in KANTO_GYMS[:index]]}
+                conf={"collection":[player.raw()],"party":["gym-starter"],"gym_region":gym.region,"badges":[item.key for item in region_gyms[:index]]}
                 active=StoredValue(None);timeout=StoredValue(1800);next_encounter_value=StoredValue(22)
                 cog=Pokemon.__new__(Pokemon);cog.battles={};cog.locks={};user_section=StoredSection(conf)
                 guild_section=SimpleNamespace(all=AsyncMock(return_value={"active_encounter":None,"max_active_encounters":1}),active_encounter=active,battle_timeout=timeout,spawn_profile=StoredValue("balanced"))
@@ -1155,6 +1156,8 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual((battle.battle_kind,battle.gym_key,battle.wild_species_id,battle.wild_level,battle.opponent_total),("gym",gym.key,*gym.team[0],len(gym.team)))
                 self.assertEqual([(item["species_id"],item["level"]) for item in raw["battle"]["opponent_party"]],list(gym.team))
                 self.assertIn(gym.team[0][0],user_section.value["pokedex_seen"]);self.assertEqual(next_encounter_value.value,23)
+                self.assertEqual(battle.content_generation,2 if gym.region=="johto" else 1)
+                self.assertEqual(battle.catalog_version,"bundled-gen2-gs-v1" if gym.region=="johto" else "bundled-gen1-rby-v1")
 
     async def test_gym_badge_settlement_is_idempotent(self):
         PokemonCatalog(Path(__file__).parents[1] / "gen1.json").load()

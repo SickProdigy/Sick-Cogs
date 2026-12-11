@@ -37,7 +37,7 @@ class CatalogVersions:
 
     def for_generation(self,generation,*,bundled=False):
         generation=max(1,min(9,int(generation)))
-        key=self.default if bundled and generation==1 else f"pokeapi-gen{generation}-v1"
+        key=(self.default if generation==1 else "bundled-gen2-gs-v1") if bundled and generation<=2 else f"pokeapi-gen{generation}-v1"
         return self.get(key)
 
 CATALOG_VERSIONS=CatalogVersions()

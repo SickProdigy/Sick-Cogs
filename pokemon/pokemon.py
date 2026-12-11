@@ -15,15 +15,15 @@ from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
 from .data import EVOLUTIONS,MOVES,SPECIES,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
-from .gyms import COMPLETED_GYMS,GYMS,earned_badges,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
+from .gyms import COMPLETED_GYMS,GYMS,earned_badges,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
 from .pokedex import POKEDEX_STYLES,PokedexSession,PokedexView,render_pokedex,resolve_style
 from .renderer import BattleRenderer,ENCOUNTER_BACKDROPS,RenderError
-from .views import BagView,BattleView,CollectionBrowserView,EncounterView,FieldBagView,FieldMedicineView,FieldStoneView,FieldEvolutionResultView,FightView,MedicineView,MoveLearnView,PartyPlacementView,PartyView,StarterView,MainMenuView,TradeView,TradeLobbyView,TradeSelectionView,GymChallengeView,TradeCollectionView,ReleasePokemonView,MartView
+from .views import STARTERS,BagView,BattleView,CollectionBrowserView,EncounterView,FieldBagView,FieldMedicineView,FieldStoneView,FieldEvolutionResultView,FightView,MedicineView,MoveLearnView,PartyPlacementView,PartyView,StarterView,MainMenuView,TradeView,TradeLobbyView,TradeSelectionView,GymChallengeView,TradeCollectionView,ReleasePokemonView,MartView
 
 log=logging.getLogger("red.sick-cogs.Pokemon")
 CONFIG_IDENTIFIER=813604927242
 GUILD={"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
-USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
+USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
 MART_ITEMS={
     "poke_ball":("Poke Ball","balls",50),
     "great_ball":("Great Ball","great_ball",150),
@@ -35,9 +35,10 @@ MART_ITEMS={
     "thunder_stone":("Thunder Stone","thunder_stone",5000),
     "leaf_stone":("Leaf Stone","leaf_stone",5000),
     "moon_stone":("Moon Stone","moon_stone",25000),
+    "sun_stone":("Sun Stone","sun_stone",5000),
 }
-MART_ALIASES={"pokeball":"poke_ball","poke":"poke_ball","greatball":"great_ball","great":"great_ball","ultraball":"ultra_ball","ultra":"ultra_ball","firestone":"fire_stone","waterstone":"water_stone","thunderstone":"thunder_stone","leafstone":"leaf_stone","moonstone":"moon_stone","fire":"fire_stone","water":"water_stone","thunder":"thunder_stone","leaf":"leaf_stone","moon":"moon_stone"}
-GLOBAL={"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
+MART_ALIASES={"pokeball":"poke_ball","poke":"poke_ball","greatball":"great_ball","great":"great_ball","ultraball":"ultra_ball","ultra":"ultra_ball","firestone":"fire_stone","waterstone":"water_stone","thunderstone":"thunder_stone","leafstone":"leaf_stone","moonstone":"moon_stone","fire":"fire_stone","water":"water_stone","thunder":"thunder_stone","leaf":"leaf_stone","moon":"moon_stone","sun":"sun_stone","sunstone":"sun_stone"}
+GLOBAL={"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
 BOX_SIZE=30
 MAX_BOXES=8
 PARTY_SIZE=6
@@ -55,6 +56,7 @@ STONE_EVOLUTIONS={
     "thunder_stone":{25:26,133:135},
     "leaf_stone":{44:45,70:71,102:103},
     "moon_stone":{30:31,33:34,35:36,39:40},
+    "sun_stone":{44:182,191:192},
 }
 SERVER_TIMER_MINUTES=(1,10080)
 DEFAULT_SERVER_TIMER_MINUTES=30
@@ -67,7 +69,7 @@ SPAWN_PROFILES={
 COLLECTION_PAGE_SIZE=9
 RECENT_TRAINER_SECONDS=3600
 PACE={"active":(5,9,60),"normal":(8,15,120),"relaxed":(18,30,300)}
-SPECIAL_SPECIES={144,145,146,150,151}
+SPECIAL_SPECIES={144,145,146,150,151,243,244,245,249,250,251}
 COLLECTION_REWARDS={5:{"balls":5},10:{"great_ball":5},25:{"ultra_ball":3},50:{"balls":10,"great_ball":5,"ultra_ball":5},100:{"balls":20,"great_ball":10,"ultra_ball":10}}
 VICTORY_REWARDS={5:{"potion":5},10:{"revive":3},25:{"potion":10,"revive":5},50:{"potion":15,"revive":8},100:{"potion":25,"revive":12}}
 ENCOUNTER_REWARDS={10:{"balls":3},25:{"balls":5},50:{"great_ball":3},100:{"great_ball":5},250:{"ultra_ball":3},500:{"ultra_ball":5}}
@@ -219,6 +221,8 @@ def pokemon_needs_center(pokemon):
 
 def evolve_owned_raw(raw,target_species):
     pokemon=OwnedPokemon.from_raw(raw);source=pokemon.species_id;pokemon.species_id=int(target_species)
+    if generation_for(pokemon.species_id)>generation_for(source):
+        pokemon.catalog_version=CATALOG_VERSIONS.for_generation(generation_for(pokemon.species_id),bundled=pokemon.species_id<=251).key
     abilities=SPECIES[pokemon.species_id].abilities
     if abilities:pokemon.ability=abilities[0]
     return pokemon.raw(),{"instance_id":pokemon.instance_id,"from":source,"to":pokemon.species_id}
@@ -281,7 +285,7 @@ def minimum_spawn_level(species_id):
 
 def available_species(generations,allow_special=False,level=None):
     maximum=max(1,int(level)) if level is not None else 100
-    return [item for item in SPECIES.values() if item.id not in {1,4,7} and (allow_special or item.id not in SPECIAL_SPECIES) and generation_for(item.id) in generations and minimum_spawn_level(item.id)<=maximum]
+    return [item for item in SPECIES.values() if item.id not in STARTERS and (allow_special or item.id not in SPECIAL_SPECIES) and generation_for(item.id) in generations and minimum_spawn_level(item.id)<=maximum]
 
 def effective_generations(selected,allowed):
     effective=sorted(set(selected)&set(allowed))
@@ -334,7 +338,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.34";__author__="SickProdigy"
+    __version__="1.4.35";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -854,7 +858,7 @@ class Pokemon(commands.Cog):
             party=[OwnedPokemon.from_raw(collection[identity]) for identity in user["party"] if identity in collection]
             if not any((item.current_hp if item.current_hp is not None else pokemon_max_hp(item))>0 for item in party):
                 await i.response.send_message("Your party has fainted. Visit a Pokemon Center or use a Revive.",ephemeral=True);return
-            wild=SPECIES[raw["species_id"]];content_generation=generation_for(int(raw["species_id"]));catalog_version=CATALOG_VERSIONS.for_generation(content_generation,bundled=content_generation==1).key;battle=Battle(eid,i.user.id,raw["guild_id"],raw["channel_id"],raw["message_id"],owned,raw["species_id"],raw["level"],Battle.stat(owned,"hp"),wild.hp+raw["level"]*2,seed=random.SystemRandom().randrange(1,2**31),wild_gender=raw.get("gender","unknown"),content_generation=content_generation,catalog_version=catalog_version,wild_shiny=bool(raw.get("shiny",False)),trainer_name=str(getattr(i.user,"display_name",getattr(i.user,"name","Trainer")))[:24]);battle.initialize_party(party);battle.wild_hp=battle.wild_max_hp
+            wild=SPECIES[raw["species_id"]];content_generation=generation_for(int(raw["species_id"]));catalog_version=CATALOG_VERSIONS.for_generation(content_generation,bundled=content_generation<=2).key;battle=Battle(eid,i.user.id,raw["guild_id"],raw["channel_id"],raw["message_id"],owned,raw["species_id"],raw["level"],Battle.stat(owned,"hp"),wild.hp+raw["level"]*2,seed=random.SystemRandom().randrange(1,2**31),wild_gender=raw.get("gender","unknown"),content_generation=content_generation,catalog_version=catalog_version,wild_shiny=bool(raw.get("shiny",False)),trainer_name=str(getattr(i.user,"display_name",getattr(i.user,"name","Trainer")))[:24]);battle.initialize_party(party);battle.wild_hp=battle.wild_max_hp
             battle_seconds=await self.config.guild_from_id(int(raw["guild_id"])).battle_timeout()
             raw["state"]="battle";raw["expires_at"]=(datetime.now(timezone.utc)+timedelta(seconds=battle_seconds)).isoformat();raw["battle"]=battle.raw();raw["message_sync_pending"]=True;raw.pop("message_sync_attempts",None);raw.pop("message_sync_retry_at",None);encounters[str(eid)]=raw;await self.config.encounters.set(encounters);self.battles[eid]=battle
             await i.response.defer()
@@ -1019,7 +1023,7 @@ class Pokemon(commands.Cog):
             embed,files=await self.rendered_trainer_card(user,conf);await interaction.response.send_message(embed=embed,files=files,ephemeral=True);return
         if section=="achievements":await interaction.response.send_message(embed=self.accomplishments_embed(user,conf),ephemeral=True);return
         if section=="gym":
-            upcoming=next_gym(conf.get("badges",[]));view=GymChallengeView(self,user.id,upcoming.leader) if upcoming and upcoming.key in COMPLETED_GYMS else None
+            upcoming=next_gym(conf.get("badges",[]),gym_region(conf));view=GymChallengeView(self,user.id,upcoming.leader) if upcoming and upcoming.key in COMPLETED_GYMS else None
             leader_url,leader_files=self.gym_leader_attachment(upcoming)
             await interaction.response.send_message(embed=gym_status_embed(user,conf,leader_image_url=leader_url),files=leader_files,view=view,ephemeral=True);return
         if section=="trade":
@@ -1364,7 +1368,7 @@ class Pokemon(commands.Cog):
 
     @staticmethod
     def starter_embed(user,selected=0,setup_hint=None):
-        starter_ids=(1,4,7);sid=starter_ids[int(selected)%len(starter_ids)];species=SPECIES[sid]
+        starter_ids=STARTERS;sid=starter_ids[int(selected)%len(starter_ids)];species=SPECIES[sid]
         embed=discord.Embed(title=f"Choose {species.name}?",description="Use ◀ and ▶ to view each starter, then press **Choose**. Your first partner can only be selected once.",color=discord.Color.green())
         embed.add_field(name="Starter",value=f"{int(selected)%len(starter_ids)+1} of {len(starter_ids)}",inline=True)
         embed.set_image(url=sprite(sid))
@@ -1374,7 +1378,7 @@ class Pokemon(commands.Cog):
         return embed
 
     async def rendered_starter_choice(self,user,selected=0,setup_hint=None):
-        starter_ids=(1,4,7);sid=starter_ids[int(selected)%len(starter_ids)]
+        starter_ids=STARTERS;sid=starter_ids[int(selected)%len(starter_ids)]
         embed=self.starter_embed(user,selected,setup_hint)
         try:
             image=await self.renderer.starter_choice(sid);embed.set_image(url="attachment://starter-choice.png")
@@ -1389,7 +1393,7 @@ class Pokemon(commands.Cog):
             if conf["starter_chosen"] or conf["collection"]:
                 return None
             pokemon=OwnedPokemon.create(__import__("uuid").uuid4().hex,sid,1,seed=random.SystemRandom().randrange(1,2**31))
-            conf["collection"]=[pokemon.raw()];conf["party"]=[pokemon.instance_id];conf["starter_chosen"]=True;conf["pokedex_seen"]=[sid];conf["pokedex_caught"]=[sid];conf["pokedex_stats"]={str(sid):{"seen":1,"battled":0,"defeated":0,"caught":1,"escaped":0}}
+            conf["collection"]=[pokemon.raw()];conf["party"]=[pokemon.instance_id];conf["starter_chosen"]=True;conf["gym_region"]="johto" if sid>151 else "kanto";conf["pokedex_seen"]=[sid];conf["pokedex_caught"]=[sid];conf["pokedex_stats"]={str(sid):{"seen":1,"battled":0,"defeated":0,"caught":1,"escaped":0}}
             await section.set(conf)
             return pokemon
 
@@ -1417,7 +1421,7 @@ class Pokemon(commands.Cog):
     @pokemon.command(name="starter")
     async def starter(self,ctx,choice:str=None):
         """Choose or view your first partner Pokemon."""
-        choices={"bulbasaur":1,"charmander":4,"squirtle":7}
+        choices={SPECIES[sid].name.casefold():sid for sid in STARTERS}
         if choice is None:
             embed,files=await self.rendered_starter_choice(ctx.author)
             await ctx.send(embed=embed,files=files,view=StarterView(self,ctx.author.id))
@@ -1425,7 +1429,7 @@ class Pokemon(commands.Cog):
         sid=choices.get(choice.casefold())
         if not sid:
             embed,files=await self.rendered_starter_choice(ctx.author)
-            await ctx.send("Choose Bulbasaur, Charmander, or Squirtle.",embed=embed,files=files,view=StarterView(self,ctx.author.id))
+            await ctx.send("Choose Bulbasaur, Charmander, Squirtle, Chikorita, Cyndaquil, or Totodile.",embed=embed,files=files,view=StarterView(self,ctx.author.id))
             return
         pokemon=await self.grant_starter(ctx.author,sid)
         if pokemon is None:await ctx.send("You already chose a starter.");return
@@ -1924,7 +1928,7 @@ class Pokemon(commands.Cog):
         await self.show_field_bag(interaction,message)
 
     async def apply_evolution_stone(self,user,item_key,identifier):
-        if item_key not in STONE_EVOLUTIONS:return False,"Choose fire, water, thunder, leaf, or moon stone.",None,None
+        if item_key not in STONE_EVOLUTIONS:return False,"Choose fire, water, thunder, leaf, moon, or sun stone.",None,None
         if self.trainer_in_active_battle(user.id):return False,"Finish your active battle before evolving a Pokemon.",None,None
         async with self.lock(("user",user.id)):
             conf=await self.config.user(user).all();raw=self.find_owned(conf,identifier)
@@ -2004,7 +2008,7 @@ class Pokemon(commands.Cog):
 
     @pokemon_use.command(name="stone")
     async def use_stone(self,ctx,stone:str,identifier:str):
-        """Use a Kanto evolution stone on an eligible Pokemon."""
+        """Use an evolution stone on an eligible Pokemon."""
         key=mart_item_key(stone)
         success,message,pokemon,event=await self.apply_evolution_stone(ctx.author,key,identifier)
         if not success:await ctx.send(message);return
@@ -2109,15 +2113,30 @@ class Pokemon(commands.Cog):
 
     @pokemon.group(name="gym",invoke_without_command=True)
     async def gym(self,ctx):
-        """View your ordered Kanto Gym progress."""
-        conf=await self.config.user(ctx.author).all();upcoming=next_gym(conf.get("badges",[]))
+        """View your selected region’s Gym progress."""
+        conf=await self.config.user(ctx.author).all();upcoming=next_gym(conf.get("badges",[]),gym_region(conf))
         command=f"{getattr(ctx,'clean_prefix','[p]')}poke gym challenge";leader_url,leader_files=self.gym_leader_attachment(upcoming)
         await ctx.send(embed=gym_status_embed(ctx.author,conf,command,leader_url),files=leader_files,view=GymChallengeView(self,ctx.author.id,upcoming.leader) if upcoming and upcoming.key in COMPLETED_GYMS else None)
+
+    @gym.command(name="region")
+    async def gym_region_command(self,ctx,region:str=None):
+        """Choose your Kanto or Johto Gym campaign."""
+        if region is None:
+            conf=await self.config.user(ctx.author).all()
+            await ctx.send(f"Your Gym region is **{gym_region(conf).title()}**. Choose with `{ctx.clean_prefix}poke gym region kanto|johto`.");return
+        region=region.casefold()
+        if region not in {"kanto","johto"}:
+            await ctx.send("Choose kanto or johto.");return
+        async with self.lock(("user",ctx.author.id)):
+            if any(b.user_id==ctx.author.id and b.state=="active" for b in self.battles.values()):
+                await ctx.send("Finish your active battle first.");return
+            section=self.config.user(ctx.author);conf=await section.all();conf["gym_region"]=region;await section.set(conf)
+        await ctx.send(f"Your Gym campaign is now **{region.title()}**. Both regions’ badges and your party are preserved.")
 
     @gym.command(name="challenge")
     @commands.guild_only()
     async def gym_challenge(self,ctx):
-        """Challenge the next Kanto Gym Leader's team."""
+        """Challenge your region’s next Gym Leader."""
         await self.start_gym_challenge(ctx.author,ctx.guild,ctx.channel,ctx.send)
 
     async def gym_challenge_interaction(self,interaction):
@@ -2140,9 +2159,9 @@ class Pokemon(commands.Cog):
                 await send(f"This server is already using all {limit} active encounter slots.");return
             if channel.id in {int(raw.get("channel_id",0)) for raw in active.values()}:
                 await send("This channel already has an active encounter or Gym battle.");return
-            conf=await self.config.user(user).all();gym=next_gym(conf.get("badges",[]))
+            conf=await self.config.user(user).all();gym=next_gym(conf.get("badges",[]),gym_region(conf))
             if not gym:
-                await send("You already earned all eight Kanto badges.");return
+                await send(f"You already earned all eight {gym_region(conf).title()} badges.");return
             if gym.key not in COMPLETED_GYMS:
                 await send(f"{gym.leader}’s Gym is still under development. Only completed Gym Leader battles can be challenged.");return
             if not conf["party"]:
@@ -2156,7 +2175,7 @@ class Pokemon(commands.Cog):
             async with self.lock("encounters"):
                 eid=await self.config.next_encounter();await self.config.next_encounter.set(eid+1)
             lead=party[0];first_species,first_level=gym.team[0]
-            battle=Battle(eid,user.id,guild.id,channel.id,0,lead,first_species,first_level,Battle.stat(lead,"hp"),1,seed=random.SystemRandom().randrange(1,2**31),battle_kind="gym",gym_key=gym.key,trainer_name=str(getattr(user,"display_name",getattr(user,"name","Trainer")))[:24])
+            battle=Battle(eid,user.id,guild.id,channel.id,0,lead,first_species,first_level,Battle.stat(lead,"hp"),1,seed=random.SystemRandom().randrange(1,2**31),battle_kind="gym",gym_key=gym.key,content_generation=2 if gym.region=="johto" else 1,catalog_version=CATALOG_VERSIONS.for_generation(2 if gym.region=="johto" else 1,bundled=True).key,trainer_name=str(getattr(user,"display_name",getattr(user,"name","Trainer")))[:24])
             battle.initialize_party(party);battle.initialize_opponents(gym.team)
             seen={int(value) for value in conf.get("pokedex_seen",[])};seen.add(first_species);conf["pokedex_seen"]=sorted(seen);self.pokedex_stat(conf,first_species)["seen"]+=1;await self.config.user(user).set(conf)
             self.battles[eid]=battle

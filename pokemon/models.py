@@ -1,6 +1,6 @@
 import random
 import uuid
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import asdict, dataclass, field, fields, replace
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -57,8 +57,10 @@ class OwnedPokemon:
         seed: Optional[int] = None,
         shiny: bool = False,
         guild_id: Optional[int] = None,
-        catalog_version: str = "bundled-gen1-rby-v1",
+        catalog_version: str = None,
     ):
+        from .data import generation_for
+        if catalog_version is None:catalog_version=CATALOG_VERSIONS.for_generation(generation_for(species_id),bundled=species_id<=251).key
         rng = random.Random(seed)
         species=SPECIES[species_id]
         if species.gender_rate<0:
@@ -521,7 +523,21 @@ class Battle:
         parts.extend(f"{item}." for item in extra if item)
         return " ".join(parts)
 
+    def _resolved_move(self,move,player):
+        if move.name=="Hidden Power":
+            keys=("hp","attack","defense","speed","special_attack","special_defense")
+            ivs=self.player.ivs if player else {key:random.Random(f"{self.seed}:{self.wild_species_id}:{key}").randrange(32) for key in keys}
+            index=sum((int(ivs.get(key,0))%2)*(1<<bit) for bit,key in enumerate(keys))*15//63
+            return replace(move,type=("fighting","flying","poison","ground","rock","bug","ghost","steel","fire","water","grass","electric","psychic","ice","dragon","dark")[index])
+        if move.name in {"Flail","Reversal"}:
+            hp=self.player_hp if player else self.wild_hp;maximum=self.max_hp(self.player) if player else self.wild_max_hp
+            ratio=hp*48//max(1,maximum)
+            power=200 if ratio<=1 else 150 if ratio<=4 else 100 if ratio<=9 else 80 if ratio<=16 else 40 if ratio<=32 else 20
+            return replace(move,power=power)
+        return move
+
     def _player_attack(self, move):
+        move=self._resolved_move(move,True)
         self.player_acted=True
         rng=self.rng();allowed,message=self._can_act(True,rng)
         if not allowed:return message
@@ -536,6 +552,7 @@ class Battle:
         if category=="physical" and self.player_status=="burn":attack=self.rules().burned_attack(attack)
         defense=self.stage_stat(self.wild_stat(defense_name),defense_stage)
         damage=self._damage(attack,self.wild_species_id,self.player.level,move,rng,critical,self.wild_hp,SPECIES[self.player.species_id].types,defense)
+        if move.name=="False Swipe":damage=min(damage,max(0,self.wild_hp-1))
         self.wild_hp=max(0,self.wild_hp-damage)
         if move.drain>0:self.player_hp=min(self.max_hp(self.player),self.player_hp+max(1,damage*move.drain//100))
         elif move.drain<0:self.player_hp=max(0,self.player_hp-max(1,damage*(-move.drain)//100))
@@ -545,6 +562,7 @@ class Battle:
         return self.attack_line(SPECIES[self.player.species_id].name,self.wild_species_id,move,damage,critical,applied_status,stat_changes,ruleset=self.ruleset)
 
     def _wild_attack(self, move):
+        move=self._resolved_move(move,False)
         self.wild_acted=True
         rng=self.rng();allowed,message=self._can_act(False,rng)
         if not allowed:return message
@@ -558,6 +576,7 @@ class Battle:
         if category=="physical" and self.wild_status=="burn":attack=self.rules().burned_attack(attack)
         defense=self.stage_stat(self.stat(self.player,defense_name),defense_stage)
         damage=self._damage(attack,self.player.species_id,self.wild_level,move,rng,critical,self.player_hp,wild.types,defense)
+        if move.name=="False Swipe":damage=min(damage,max(0,self.player_hp-1))
         self.player_hp=max(0,self.player_hp-damage)
         if move.drain>0:self.wild_hp=min(self.wild_max_hp,self.wild_hp+max(1,damage*move.drain//100))
         elif move.drain<0:self.wild_hp=max(0,self.wild_hp-max(1,damage*(-move.drain)//100))
@@ -730,7 +749,7 @@ class Battle:
         data.setdefault("ruleset","standard")
         data.setdefault("mechanics_generation",resolve_ruleset(data["ruleset"]).mechanics_generation)
         data.setdefault("content_generation",1)
-        data.setdefault("catalog_version",CATALOG_VERSIONS.for_generation(data["content_generation"],bundled=data["content_generation"]==1).key)
+        data.setdefault("catalog_version",CATALOG_VERSIONS.for_generation(data["content_generation"],bundled=data["content_generation"]<=2).key)
         CATALOG_VERSIONS.get(data["catalog_version"])
         data.setdefault("participants",[data["player"].instance_id])
         data.setdefault("experience_awards",{})
