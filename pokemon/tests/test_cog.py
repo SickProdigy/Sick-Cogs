@@ -343,7 +343,7 @@ class GymProgressionTests(unittest.TestCase):
         self.assertEqual(next_gym([]).team,((74,12),(95,14)))
         self.assertEqual((next_gym(["boulder"]).leader,next_gym(["boulder"]).team),("Misty",((120,18),(121,21))))
         self.assertIsNone(next_gym([gym.key for gym in KANTO_GYMS]))
-        self.assertEqual(COMPLETED_GYMS,{"boulder","cascade"})
+        self.assertEqual(COMPLETED_GYMS,{gym.key for gym in KANTO_GYMS})
 
     def test_badge_case_and_profile_show_journey(self):
         user=SimpleNamespace(display_name="SickProdigy",display_avatar=SimpleNamespace(url="https://example.com/avatar.png"))
@@ -359,7 +359,7 @@ class GymProgressionTests(unittest.TestCase):
         self.assertEqual(status.fields[1].value,"Misty · Cerulean City");self.assertNotIn("Poke Balls",status.fields[1].value);self.assertNotIn("Staryu",status.fields[1].value);self.assertNotIn("Starmie",status.fields[1].value);self.assertIn("!poke gym challenge",status.footer.text)
         self.assertEqual(status.thumbnail.url,"attachment://gym-leader-misty.png")
         locked=gym_status_embed(user,{**conf,"badges":["boulder","cascade"]},"!poke gym challenge")
-        self.assertIn("Lt. Surge",locked.fields[1].value);self.assertIn("under development",locked.fields[1].value)
+        self.assertEqual(locked.fields[1].value,"Lt. Surge · Vermilion City");self.assertNotIn("Locked",locked.fields[1].name)
 
 
 class PokedexTests(unittest.TestCase):
@@ -1094,8 +1094,9 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         cog=Pokemon.__new__(Pokemon);cog.locks={};cog.battles={};cog.config=SimpleNamespace(user=lambda user:section,guild=lambda guild:guild_section,all=AsyncMock(return_value={"maximum_concurrency":3}))
         cog.guild_encounters=AsyncMock(return_value={})
         ctx=SimpleNamespace(author=SimpleNamespace(id=42),guild=SimpleNamespace(id=1),channel=SimpleNamespace(id=2),clean_prefix="!",send=AsyncMock())
-        await Pokemon.gym.callback(cog,ctx);self.assertIsNone(ctx.send.await_args.kwargs["view"]);self.assertIn("Locked",ctx.send.await_args.kwargs["embed"].fields[1].name)
-        ctx.send.reset_mock();await cog.start_gym_challenge(ctx.author,ctx.guild,ctx.channel,ctx.send);self.assertIn("under development",ctx.send.await_args.args[0])
+        with patch("pokemon.pokemon.COMPLETED_GYMS",{"boulder","cascade"}),patch("pokemon.gyms.COMPLETED_GYMS",{"boulder","cascade"}):
+            await Pokemon.gym.callback(cog,ctx);self.assertIsNone(ctx.send.await_args.kwargs["view"]);self.assertIn("Locked",ctx.send.await_args.kwargs["embed"].fields[1].name)
+            ctx.send.reset_mock();await cog.start_gym_challenge(ctx.author,ctx.guild,ctx.channel,ctx.send);self.assertIn("under development",ctx.send.await_args.args[0])
 
     async def test_gym_challenge_view_is_trainer_scoped(self):
         view=GymChallengeView(SimpleNamespace(),42,"Brock")
@@ -1136,22 +1137,24 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((raw["kind"],raw["gym_key"],raw["battle"]["battle_kind"]),("gym","boulder","gym"))
         self.assertEqual([item["species_id"] for item in raw["battle"]["opponent_party"]],[74,95])
 
-    async def test_second_gym_starts_misty_restart_safe_battle(self):
-        PokemonCatalog(Path(__file__).parents[1] / "gen1.json").load()
-        player=OwnedPokemon.create("misty-starter",1,22,seed=5)
-        conf={"collection":[player.raw()],"party":["misty-starter"],"badges":["boulder"]}
-        active=StoredValue(None);timeout=StoredValue(1800);next_encounter_value=StoredValue(22)
-        cog=Pokemon.__new__(Pokemon);cog.battles={};cog.locks={};user_section=StoredSection(conf)
-        guild_section=SimpleNamespace(all=AsyncMock(return_value={"active_encounter":None,"max_active_encounters":1}),active_encounter=active,battle_timeout=timeout,spawn_profile=StoredValue("balanced"))
-        cog.config=SimpleNamespace(user=lambda user:user_section,guild=lambda guild:guild_section,next_encounter=next_encounter_value,all=AsyncMock(return_value={"maximum_concurrency":3}))
-        cog.rendered_battle=AsyncMock(return_value=(discord.Embed(title="Misty Gym"),[]));cog.put_encounter=AsyncMock()
-        message=SimpleNamespace(id=109)
-        ctx=SimpleNamespace(author=SimpleNamespace(id=42),guild=SimpleNamespace(id=1),channel=SimpleNamespace(id=2),send=AsyncMock(return_value=message))
-        await Pokemon.gym_challenge.callback(cog,ctx)
-        battle=cog.battles[22];raw=cog.put_encounter.await_args.args[1]
-        self.assertEqual((battle.battle_kind,battle.gym_key,battle.wild_species_id,battle.wild_level,battle.opponent_total),("gym","cascade",120,18,2))
-        self.assertEqual([(item["species_id"],item["level"]) for item in raw["battle"]["opponent_party"]],[(120,18),(121,21)])
-        self.assertIn(120,user_section.value["pokedex_seen"]);self.assertEqual(next_encounter_value.value,23)
+    async def test_every_gym_starts_its_complete_restart_safe_team(self):
+        for index,gym in enumerate(KANTO_GYMS):
+            with self.subTest(leader=gym.leader):
+                PokemonCatalog(Path(__file__).parents[1] / "gen1.json").load()
+                player=OwnedPokemon.create("gym-starter",1,22,seed=5)
+                conf={"collection":[player.raw()],"party":["gym-starter"],"badges":[item.key for item in KANTO_GYMS[:index]]}
+                active=StoredValue(None);timeout=StoredValue(1800);next_encounter_value=StoredValue(22)
+                cog=Pokemon.__new__(Pokemon);cog.battles={};cog.locks={};user_section=StoredSection(conf)
+                guild_section=SimpleNamespace(all=AsyncMock(return_value={"active_encounter":None,"max_active_encounters":1}),active_encounter=active,battle_timeout=timeout,spawn_profile=StoredValue("balanced"))
+                cog.config=SimpleNamespace(user=lambda user:user_section,guild=lambda guild:guild_section,next_encounter=next_encounter_value,all=AsyncMock(return_value={"maximum_concurrency":3}))
+                cog.rendered_battle=AsyncMock(return_value=(discord.Embed(title=f"{gym.leader} Gym"),[]));cog.put_encounter=AsyncMock()
+                message=SimpleNamespace(id=109)
+                ctx=SimpleNamespace(author=SimpleNamespace(id=42),guild=SimpleNamespace(id=1),channel=SimpleNamespace(id=2),send=AsyncMock(return_value=message))
+                await Pokemon.gym_challenge.callback(cog,ctx)
+                battle=cog.battles[22];raw=cog.put_encounter.await_args.args[1]
+                self.assertEqual((battle.battle_kind,battle.gym_key,battle.wild_species_id,battle.wild_level,battle.opponent_total),("gym",gym.key,*gym.team[0],len(gym.team)))
+                self.assertEqual([(item["species_id"],item["level"]) for item in raw["battle"]["opponent_party"]],list(gym.team))
+                self.assertIn(gym.team[0][0],user_section.value["pokedex_seen"]);self.assertEqual(next_encounter_value.value,23)
 
     async def test_gym_badge_settlement_is_idempotent(self):
         PokemonCatalog(Path(__file__).parents[1] / "gen1.json").load()
@@ -1175,6 +1178,30 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((stored["pokedex_stats"]["121"]["battled"],stored["pokedex_stats"]["121"]["defeated"]),(1,1))
         stored["badges"]=["boulder"];lost=Battle(10,42,1,2,3,player,120,18,50,1,battle_kind="gym",gym_key="cascade");lost.state="lost";lost.result="Gym challenge lost."
         await cog.sync_battle_player(lost);self.assertEqual(stored["badges"],["boulder"])
+
+    async def test_full_kanto_journey_awards_each_badge_once(self):
+        PokemonCatalog(Path(__file__).parents[1] / "gen1.json").load()
+        player=OwnedPokemon.create("journey-player",9,70,seed=4)
+        stored={"collection":[player.raw()],"party":[player.instance_id],"badges":[]}
+        section=SimpleNamespace(all=AsyncMock(side_effect=lambda:dict(stored)),set=AsyncMock(side_effect=lambda value:stored.update(value)))
+        cog=Pokemon.__new__(Pokemon);cog.config=SimpleNamespace(user_from_id=lambda user_id:section)
+        for index,gym in enumerate(KANTO_GYMS):
+            with self.subTest(leader=gym.leader):
+                self.assertEqual(next_gym(stored["badges"]),gym)
+                current=Battle(100+index,42,1,2,3,player,*gym.team[0],pokemon_max_hp(player),1,battle_kind="gym",gym_key=gym.key)
+                current.initialize_opponents(gym.team)
+                for opponent in gym.team:
+                    current=Battle.from_raw(current.raw());current.wild_hp=0;current._finish_if_needed()
+                await cog.sync_battle_player(current)
+                await cog.sync_battle_player(Battle.from_raw(current.raw()))
+                self.assertEqual(stored["badges"],[item.key for item in KANTO_GYMS[:index+1]])
+                self.assertEqual(current.result.count(gym.badge),1)
+        self.assertIsNone(next_gym(stored["badges"]))
+        self.assertEqual(stored["pokedex_stats"]["109"]["defeated"],2)
+        user=SimpleNamespace(display_name="Trainer",display_avatar=SimpleNamespace(url="https://example.com/avatar.png"))
+        status=gym_status_embed(user,stored)
+        self.assertIn("All eight",status.fields[1].value)
+        self.assertIn("complete",trainer_profile_embed(user,stored,246).footer.text)
 
     async def test_gym_view_removes_bag_and_rejects_poke_balls(self):
         current=battle();current.battle_kind="gym";current.gym_key="boulder"
