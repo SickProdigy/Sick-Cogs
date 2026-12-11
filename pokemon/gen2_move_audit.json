@@ -1,0 +1,290 @@
+{
+  "catalog_generation": 2,
+  "moves": {
+    "mimic": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "bide": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "egg_bomb": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "fire_blast": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "soft_boiled": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "psywave": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "rock_slide": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "sketch": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "triple_kick": {
+      "classification": "standardized",
+      "reason": "Uses the bounded singles engine: base damage or healing without move-specific turn, weather, switch, or conditional modifiers."
+    },
+    "spider_web": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "flame_wheel": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "snore": {
+      "classification": "standardized",
+      "reason": "Uses the bounded singles engine: base damage or healing without move-specific turn, weather, switch, or conditional modifiers."
+    },
+    "curse": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "flail": {
+      "classification": "accurate",
+      "reason": "Preserves the target at one HP (False Swipe) or resolves power from the attacker HP ratio (Flail/Reversal)."
+    },
+    "conversion_2": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "aeroblast": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "cotton_spore": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "reversal": {
+      "classification": "accurate",
+      "reason": "Preserves the target at one HP (False Swipe) or resolves power from the attacker HP ratio (Flail/Reversal)."
+    },
+    "spite": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "powder_snow": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "protect": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "scary_face": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "feint_attack": {
+      "classification": "standardized",
+      "reason": "Uses the bounded singles engine: base damage or healing without move-specific turn, weather, switch, or conditional modifiers."
+    },
+    "sweet_kiss": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "octazooka": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "spikes": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "zap_cannon": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "foresight": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "destiny_bond": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "perish_song": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "detect": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "lock_on": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "sandstorm": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "giga_drain": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "endure": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "charm": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "rollout": {
+      "classification": "standardized",
+      "reason": "Uses the bounded singles engine: base damage or healing without move-specific turn, weather, switch, or conditional modifiers."
+    },
+    "false_swipe": {
+      "classification": "accurate",
+      "reason": "Preserves the target at one HP (False Swipe) or resolves power from the attacker HP ratio (Flail/Reversal)."
+    },
+    "swagger": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "milk_drink": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "spark": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "steel_wing": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "mean_look": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "heal_bell": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "present": {
+      "classification": "standardized",
+      "reason": "Uses the bounded singles engine: base damage or healing without move-specific turn, weather, switch, or conditional modifiers."
+    },
+    "safeguard": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "pain_split": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "sacred_fire": {
+      "classification": "standardized",
+      "reason": "Uses the bounded singles engine: base damage or healing without move-specific turn, weather, switch, or conditional modifiers."
+    },
+    "megahorn": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "baton_pass": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "encore": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "pursuit": {
+      "classification": "standardized",
+      "reason": "Uses the bounded singles engine: base damage or healing without move-specific turn, weather, switch, or conditional modifiers."
+    },
+    "rapid_spin": {
+      "classification": "standardized",
+      "reason": "Uses the bounded singles engine: base damage or healing without move-specific turn, weather, switch, or conditional modifiers."
+    },
+    "sweet_scent": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "metal_claw": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "morning_sun": {
+      "classification": "standardized",
+      "reason": "Uses the bounded singles engine: base damage or healing without move-specific turn, weather, switch, or conditional modifiers."
+    },
+    "synthesis": {
+      "classification": "standardized",
+      "reason": "Uses the bounded singles engine: base damage or healing without move-specific turn, weather, switch, or conditional modifiers."
+    },
+    "moonlight": {
+      "classification": "standardized",
+      "reason": "Uses the bounded singles engine: base damage or healing without move-specific turn, weather, switch, or conditional modifiers."
+    },
+    "hidden_power": {
+      "classification": "standardized",
+      "reason": "Uses modern fixed 60 power with an IV-derived type; opponents use deterministic encounter-seeded IVs that survive reload."
+    },
+    "twister": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "rain_dance": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "sunny_day": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "crunch": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "mirror_coat": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "psych_up": {
+      "classification": "deferred",
+      "reason": "Requires dedicated persistent field, move-history, targeting, or special-case state; no substitute effect is applied."
+    },
+    "ancient_power": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "future_sight": {
+      "classification": "standardized",
+      "reason": "Uses the bounded singles engine: base damage or healing without move-specific turn, weather, switch, or conditional modifiers."
+    },
+    "beat_up": {
+      "classification": "standardized",
+      "reason": "Uses the bounded singles engine: base damage or healing without move-specific turn, weather, switch, or conditional modifiers."
+    },
+    "bubble_beam": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "mega_drain": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    }
+  },
+  "summary": {
+    "deferred": 28,
+    "accurate": 28,
+    "standardized": 14
+  }
+}

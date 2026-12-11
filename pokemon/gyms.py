@@ -17,6 +17,7 @@ class Gym:
     leader: str
     city: str
     team: tuple
+    region: str = "kanto"
 
     @property
     def species_id(self):return self.team[-1][0]
@@ -35,9 +36,25 @@ KANTO_GYMS=(
     Gym("volcano","Volcano Badge","🔥","Blaine","Cinnabar Island",((58,42),(77,40),(78,42),(59,47))),
     Gym("earth","Earth Badge","🌍","Giovanni","Viridian City",((111,45),(51,42),(31,44),(34,45),(112,50))),
 )
-GYMS={gym.key:gym for gym in KANTO_GYMS}
+JOHTO_GYMS=(
+    Gym("zephyr","Zephyr Badge","🪽","Falkner","Violet City",((16,7),(17,9)),"johto"),
+    Gym("hive","Hive Badge","🐞","Bugsy","Azalea Town",((11,14),(14,14),(123,16)),"johto"),
+    Gym("plain","Plain Badge","⚪","Whitney","Goldenrod City",((35,18),(241,20)),"johto"),
+    Gym("fog","Fog Badge","👻","Morty","Ecruteak City",((92,21),(93,21),(94,25),(93,23)),"johto"),
+    Gym("storm","Storm Badge","👊","Chuck","Cianwood City",((57,27),(62,30)),"johto"),
+    Gym("mineral","Mineral Badge","⚙️","Jasmine","Olivine City",((81,30),(81,30),(208,35)),"johto"),
+    Gym("glacier","Glacier Badge","❄️","Pryce","Mahogany Town",((86,27),(87,29),(221,31)),"johto"),
+    Gym("rising","Rising Badge","🐉","Clair","Blackthorn City",((148,37),(148,37),(148,37),(230,40)),"johto"),
+)
+REGION_GYMS={"kanto":KANTO_GYMS,"johto":JOHTO_GYMS}
+GYMS={gym.key:gym for gyms in REGION_GYMS.values() for gym in gyms}
 COMPLETED_GYMS=set(GYMS)
 GYM_LEADER_ASSETS={"boulder":"brock-frlg.png","cascade":"misty-frlg.png","thunder":"lt_surge-frlg.png","rainbow":"erika-frlg.png","soul":"koga-frlg.png","marsh":"sabrina-frlg.png","volcano":"blaine-frlg.png","earth":"giovanni-frlg.png"}
+
+GYM_LEADER_ASSETS.update({gym.key:f"{gym.leader.lower()}-crystal.png" for gym in JOHTO_GYMS})
+
+def gym_region(conf):
+    return "johto" if conf.get("gym_region")=="johto" else "kanto"
 
 
 def gym_leader_path(key):
@@ -52,9 +69,13 @@ def gym_leader_image(key):
     if path is None:return None
     data=path.read_bytes()
     with Image.open(io.BytesIO(data)) as image:
-        if image.mode!="P" or "transparency" in image.info:return data
+        if image.convert("RGBA").getchannel("A").getextrema()[0]<255:return data
         output=io.BytesIO()
-        image.save(output,"PNG",transparency=image.getpixel((0,0)))
+        if image.mode=="P":image.save(output,"PNG",transparency=image.getpixel((0,0)))
+        else:
+            image=image.convert("RGBA");background=image.getpixel((0,0))[:3]
+            image.putdata([(*pixel[:3],0 if pixel[:3]==background else 255) for pixel in image.get_flattened_data()])
+            image.save(output,"PNG")
         return output.getvalue()
 
 
@@ -63,39 +84,39 @@ def earned_badges(raw):
     return [key for key in dict.fromkeys(raw or []) if key in known]
 
 
-def next_gym(raw):
+def next_gym(raw,region="kanto"):
     badges=set(earned_badges(raw))
-    return next((gym for gym in KANTO_GYMS if gym.key not in badges),None)
+    return next((gym for gym in REGION_GYMS[region] if gym.key not in badges),None)
 
 
 def gym_by_key(value):
     key=(value or "").casefold().replace(" badge","").replace(" ","")
-    for gym in KANTO_GYMS:
+    for gym in GYMS.values():
         if key in {gym.key,gym.leader.casefold().replace(" ","").replace(".","")}:
             return gym
     return None
 
 
-def badge_case(raw):
+def badge_case(raw,region="kanto"):
     badges=set(earned_badges(raw))
-    return " ".join(gym.symbol if gym.key in badges else "◻️" for gym in KANTO_GYMS)
+    return " ".join(gym.symbol if gym.key in badges else "◻️" for gym in REGION_GYMS[region])
 
 
 def gym_status_embed(user,conf,challenge_command="[p]poke gym challenge",leader_image_url=None):
-    badges=earned_badges(conf.get("badges",[]));upcoming=next_gym(badges)
-    embed=discord.Embed(title="Kanto Gym Challenge",color=discord.Color.gold())
+    region=gym_region(conf);badges=[key for key in earned_badges(conf.get("badges",[])) if GYMS[key].region==region];upcoming=next_gym(badges,region)
+    embed=discord.Embed(title=f"{region.title()} Gym Challenge",color=discord.Color.gold())
     if leader_image_url:embed.set_thumbnail(url=leader_image_url)
     names=", ".join(GYMS[key].badge for key in badges) or "No badges earned yet."
-    embed.description=badge_case(badges)+"\n"+names
-    embed.add_field(name="Badges",value=f"{len(badges)}/{len(KANTO_GYMS)}",inline=True)
+    embed.description=badge_case(badges,region)+"\n"+names
+    embed.add_field(name="Badges",value=f"{len(badges)}/{len(REGION_GYMS[region])}",inline=True)
     if upcoming:
         if upcoming.key in COMPLETED_GYMS:
             embed.add_field(name="Next challenge",value=f"{upcoming.leader} · {upcoming.city}",inline=True);embed.set_footer(text=f"Use {challenge_command} when your party is ready, or press Challenge {upcoming.leader} below.")
         else:
             embed.add_field(name="Next challenge · Locked",value=f"{upcoming.leader} · {upcoming.city}\nThis Gym is still under development.",inline=True);embed.set_footer(text="Only completed Gym Leader battles can be challenged.")
     else:
-        embed.add_field(name="Journey",value="All eight Kanto badges earned.",inline=True)
-        embed.set_footer(text="You completed the Kanto Gym challenge.")
+        embed.add_field(name="Journey",value=f"All eight {region.title()} badges earned.",inline=True)
+        embed.set_footer(text=f"You completed the {region.title()} Gym challenge.")
     return embed
 
 
@@ -109,7 +130,7 @@ def trainer_profile_embed(user,conf,max_collection):
     avatar=getattr(getattr(user,"display_avatar",None),"url",None)
     if avatar:embed.set_thumbnail(url=avatar)
     badge_names=", ".join(GYMS[key].badge for key in badges) or "No badges earned yet."
-    embed.add_field(name=f"Badge Case · {len(badges)}/8",value=badge_case(badges)+"\n"+badge_names,inline=False)
+    embed.add_field(name=f"Badge Case · {len(badges)}/16",value=badge_case(badges,"kanto")+" Kanto\n"+badge_case(badges,"johto")+" Johto\n"+badge_names,inline=False)
     embed.add_field(name="Pokedex",value=f"{len(conf.get('pokedex_seen',[]))} seen · {len(conf.get('pokedex_caught',[]))} caught",inline=False)
     embed.add_field(name="Collection",value=f"{len(conf.get('collection',[]))}/{max_collection} Pokemon · {len(conf.get('party',[]))}/6 in party",inline=False)
     if lead:
@@ -120,6 +141,6 @@ def trainer_profile_embed(user,conf,max_collection):
         embed.add_field(name="Partner",value=f"{SPECIES[lead['species_id']].name} · Lv. {lead['level']}\nHP {current}/{maximum} · {progress}",inline=False)
     else:
         embed.add_field(name="Partner",value="Choose a starter to begin your journey.",inline=False)
-    upcoming=next_gym(badges)
-    embed.set_footer(text=(f"Next: {upcoming.leader} in {upcoming.city}" if upcoming and upcoming.key in COMPLETED_GYMS else f"Next: {upcoming.leader} · Locked while under development" if upcoming else "Kanto Gym challenge complete"))
+    upcoming=next_gym(badges,gym_region(conf))
+    embed.set_footer(text=(f"Next: {upcoming.leader} in {upcoming.city}" if upcoming and upcoming.key in COMPLETED_GYMS else f"Next: {upcoming.leader} · Locked while under development" if upcoming else f"{gym_region(conf).title()} Gym challenge complete"))
     return embed
