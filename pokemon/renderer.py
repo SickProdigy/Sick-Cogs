@@ -12,10 +12,12 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from .data import MOVES, SPECIES, sprite
 from .models import OwnedPokemon,pokemon_max_hp
+from .evolution import HELD_ITEMS
 from .gyms import GYM_LEADER_ASSETS,GYMS,REGION_GYMS,earned_badges,gym_leader_image
 
 SPRITE_HOST = "raw.githubusercontent.com"
-ITEM_SPRITES={key:key.replace("_","-") for key in ("poke_ball","great_ball","ultra_ball","potion","revive","fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone","sun_stone")}
+ITEM_SPRITES={key:key.replace("_","-") for key in ("poke_ball","great_ball","ultra_ball","potion","revive","fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone","sun_stone","metal_coat","kings_rock","dragon_scale","upgrade")}
+ITEM_SPRITES["upgrade"]="up-grade"
 MAX_SPRITE_BYTES = 2 * 1024 * 1024
 MAX_RENDER_BYTES = 8 * 1024 * 1024
 MAX_COVER_BYTES = 6 * 1024 * 1024
@@ -464,6 +466,9 @@ class BattleRenderer:
             draw.ellipse((x-25,y-25,x+25,y+25),fill=color,outline=(42,70,58),width=3);draw.rectangle((x-24,y-2,x+24,y+6),fill=(245,239,207));draw.ellipse((x-7,y-7,x+7,y+7),fill=(245,239,207),outline=(42,70,58),width=2)
         elif key in {"potion","revive"}:
             color=(205,90,119) if key=="potion" else (238,190,64);draw.rounded_rectangle((x-17,y-19,x+17,y+25),7,fill=color,outline=(42,70,58),width=3);draw.rectangle((x-9,y-28,x+9,y-18),fill=(225,231,216),outline=(42,70,58),width=2);draw.line((x-9,y+2,x+9,y+2),fill=(245,239,207),width=4)
+        elif key in HELD_ITEMS:
+            draw.ellipse((x-22,y-22,x+22,y+22),fill=(201,177,97),outline=(42,70,58),width=3)
+            draw.text((x,y),{"metal_coat":"M","kings_rock":"K","dragon_scale":"D","upgrade":"U"}[key],fill=(42,70,58),font=ImageFont.load_default(size=24),anchor="mm")
         else:
             palettes={"fire_stone":((126,48,31),(226,78,39),(255,177,72)),"water_stone":((34,78,142),(52,132,211),(151,219,255)),"thunder_stone":((156,111,18),(239,190,32),(255,242,116)),"leaf_stone":((42,104,53),(72,154,70),(166,218,111)),"moon_stone":((69,58,111),(125,104,170),(206,190,232)),"sun_stone":((167,72,15),(241,142,34),(255,225,110))};dark,base,glow=palettes[key]
             layers=(((0,-29),(22,-8),(17,23),(-17,23),(-22,-8)),((0,-23),(17,-6),(13,18),(-13,18),(-17,-6)),((-2,-17),(11,-5),(8,10),(-8,10),(-11,-5)))
@@ -482,27 +487,29 @@ class BattleRenderer:
     def _bag_card_sync(self,items,trainer_name,item_data=None):
         canvas=Image.new("RGB",(900,650),(225,217,177));draw=ImageDraw.Draw(canvas);draw.rounded_rectangle((20,18,880,632),18,fill=(245,239,207),outline=(54,83,70),width=5)
         trainer=" ".join(str(trainer_name).split())[:24] or "Trainer";draw.text((45,35),f"{trainer.upper()}'S POKE BAG",fill=(42,70,58),font=ImageFont.load_default(size=29),stroke_width=1,stroke_fill=(42,70,58))
+        columns=3 if len(items)>12 else 2
         for index,(key,label,count) in enumerate(items):
-            col=index%2;row=index//2;left=43+410*col;top=92+(82 if len(items)>10 else 99)*row
-            draw.rounded_rectangle((left,top,left+384,top+(74 if len(items)>10 else 82)),12,fill=(221,229,200),outline=(78,105,88),width=3)
+            col=index%columns;row=index//columns;left=43+(272 if columns==3 else 410)*col;top=92+(82 if columns==2 and len(items)>10 else 99)*row
+            draw.rounded_rectangle((left,top,left+(250 if columns==3 else 384),top+(74 if columns==2 and len(items)>10 else 82)),12,fill=(221,229,200),outline=(78,105,88),width=3)
             data=item_data[index] if item_data and index<len(item_data) else None
             if data:
-                icon=self._open(data,(58,58),trim=True,upscale=True);canvas.paste(icon,(left+48-icon.width//2,top+41-icon.height//2),icon)
-            else:self._mart_icon(draw,key,(left+48,top+41))
-            draw.text((left+88,top+16),label,fill=(42,70,58),font=ImageFont.load_default(size=19),stroke_width=1,stroke_fill=(42,70,58));draw.text((left+88,top+47),f"OWNED  {count:,}",fill=(65,91,78),font=ImageFont.load_default(size=20),stroke_width=1,stroke_fill=(65,91,78))
-        draw.text((45,598),"BALLS · MEDICINE · EVOLUTION STONES",fill=(65,91,78),font=ImageFont.load_default(size=14));return self._save(canvas)
+                icon=self._open(data,(58,58),trim=True,upscale=True);canvas.paste(icon,(left+(35 if columns==3 else 48)-icon.width//2,top+41-icon.height//2),icon)
+            else:self._mart_icon(draw,key,(left+(35 if columns==3 else 48),top+41))
+            draw.text((left+(70 if columns==3 else 88),top+16),label,fill=(42,70,58),font=ImageFont.load_default(size=16 if columns==3 else 19),stroke_width=1,stroke_fill=(42,70,58));draw.text((left+(70 if columns==3 else 88),top+47),f"OWNED  {count:,}",fill=(65,91,78),font=ImageFont.load_default(size=18 if columns==3 else 20),stroke_width=1,stroke_fill=(65,91,78))
+        draw.text((45,598),"BALLS · MEDICINE · EVOLUTION STONES · HELD ITEMS",fill=(65,91,78),font=ImageFont.load_default(size=14));return self._save(canvas)
 
     def _mart_card_sync(self,items,balance,currency,scope,item_data=None):
         canvas=Image.new("RGB",(900,650),(225,217,177));draw=ImageDraw.Draw(canvas);draw.rounded_rectangle((20,18,880,632),18,fill=(245,239,207),outline=(54,83,70),width=5)
         draw.text((45,35),"POKE MART",fill=(42,70,58),font=ImageFont.load_default(size=31),stroke_width=1,stroke_fill=(42,70,58));draw.text((650,39),f"BALANCE  {balance:,} {currency}",fill=(55,80,68),font=ImageFont.load_default(size=24),anchor="mt")
+        columns=3 if len(items)>12 else 2
         for index,(key,label,price) in enumerate(items):
-            col=index%2;row=index//2;left=43+410*col;top=92+(82 if len(items)>10 else 99)*row
-            draw.rounded_rectangle((left,top,left+384,top+(74 if len(items)>10 else 82)),12,fill=(221,229,200),outline=(78,105,88),width=3)
+            col=index%columns;row=index//columns;left=43+(272 if columns==3 else 410)*col;top=92+(82 if columns==2 and len(items)>10 else 99)*row
+            draw.rounded_rectangle((left,top,left+(250 if columns==3 else 384),top+(74 if columns==2 and len(items)>10 else 82)),12,fill=(221,229,200),outline=(78,105,88),width=3)
             data=item_data[index] if item_data and index<len(item_data) else None
             if data:
-                icon=self._open(data,(58,58),trim=True,upscale=True);canvas.paste(icon,(left+48-icon.width//2,top+41-icon.height//2),icon)
-            else:self._mart_icon(draw,key,(left+48,top+41))
-            draw.text((left+88,top+10),label,fill=(42,70,58),font=ImageFont.load_default(size=22),stroke_width=1,stroke_fill=(42,70,58));draw.text((left+88,top+43),f"{price:,} {currency}",fill=(55,80,68),font=ImageFont.load_default(size=25))
+                icon=self._open(data,(58,58),trim=True,upscale=True);canvas.paste(icon,(left+(35 if columns==3 else 48)-icon.width//2,top+41-icon.height//2),icon)
+            else:self._mart_icon(draw,key,(left+(35 if columns==3 else 48),top+41))
+            draw.text((left+(70 if columns==3 else 88),top+10),label,fill=(42,70,58),font=ImageFont.load_default(size=22),stroke_width=1,stroke_fill=(42,70,58));draw.text((left+(70 if columns==3 else 88),top+43),f"{price:,} {currency}",fill=(55,80,68),font=ImageFont.load_default(size=18 if columns==3 else 25))
         draw.text((45,598),f"{scope.upper()} BANK · USE THE BUTTONS BELOW TO BUY ONE",fill=(65,91,78),font=ImageFont.load_default(size=14))
         return self._save(canvas)
 

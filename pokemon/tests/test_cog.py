@@ -724,7 +724,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         ctx=SimpleNamespace(author=SimpleNamespace(id=42,display_name="SickProdigy"),send=AsyncMock())
         await Pokemon.pokemon_bag.callback(cog,ctx)
         sent=ctx.send.await_args.kwargs;self.assertEqual(sent["embed"].title,"SickProdigy’s Poke Bag");self.assertIsNone(sent["embed"].description);self.assertEqual(len(sent["files"]),1)
-        self.assertIsInstance(sent["view"],FieldBagView);self.assertEqual([item.label for item in sent["view"].children],["Potion x10","Revive x2","Fire Stone x0","Water Stone x0","Thunder Stone x0","Leaf Stone x0","Moon Stone x0","Sun Stone x0"])
+        self.assertIsInstance(sent["view"],FieldBagView);self.assertEqual([item.label for item in sent["view"].children],["Potion x10","Revive x2","Fire Stone x0","Water Stone x0","Thunder Stone x0","Leaf Stone x0","Moon Stone x0","Sun Stone x0","Metal Coat x0","King's Rock x0","Dragon Scale x0","Upgrade x0","Take held item"])
         self.assertTrue(all(item.disabled for item in sent["view"].children[2:]))
         items,trainer=cog.renderer.bag_card.await_args.args;self.assertEqual(trainer,"SickProdigy");self.assertIn(("great_ball","Great Ball",6),items);self.assertIn(("moon_stone","Moon Stone",0),items)
 
@@ -1157,7 +1157,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual([(item["species_id"],item["level"]) for item in raw["battle"]["opponent_party"]],list(gym.team))
                 self.assertIn(gym.team[0][0],user_section.value["pokedex_seen"]);self.assertEqual(next_encounter_value.value,23)
                 self.assertEqual(battle.content_generation,2 if gym.region=="johto" else 1)
-                self.assertEqual(battle.catalog_version,"bundled-gen2-gs-v1" if gym.region=="johto" else "bundled-gen1-rby-v1")
+                self.assertEqual(battle.catalog_version,"bundled-gen2-gs-v2" if gym.region=="johto" else "bundled-gen1-rby-v1")
 
     async def test_gym_badge_settlement_is_idempotent(self):
         PokemonCatalog(Path(__file__).parents[1] / "gen1.json").load()

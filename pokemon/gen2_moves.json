@@ -18,7 +18,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "bide": {
       "name": "Bide",
@@ -37,7 +38,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "egg_bomb": {
       "name": "Egg Bomb",
@@ -94,7 +96,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 50,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "psywave": {
       "name": "Psywave",
@@ -151,7 +154,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "triple_kick": {
       "name": "Triple Kick",
@@ -189,7 +193,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "flame_wheel": {
       "name": "Flame Wheel",
@@ -246,7 +251,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "flail": {
       "name": "Flail",
@@ -284,7 +290,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "aeroblast": {
       "name": "Aeroblast",
@@ -403,7 +410,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "scary_face": {
       "name": "Scary Face",
@@ -446,7 +454,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "sweet_kiss": {
       "name": "Sweet Kiss",
@@ -508,7 +517,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "zap_cannon": {
       "name": "Zap Cannon",
@@ -546,7 +556,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "destiny_bond": {
       "name": "Destiny Bond",
@@ -565,7 +576,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "perish_song": {
       "name": "Perish Song",
@@ -584,7 +596,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "detect": {
       "name": "Detect",
@@ -603,7 +616,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "lock_on": {
       "name": "Lock-On",
@@ -622,7 +636,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "sandstorm": {
       "name": "Sandstorm",
@@ -641,7 +656,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "giga_drain": {
       "name": "Giga Drain",
@@ -679,7 +695,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "charm": {
       "name": "Charm",
@@ -779,7 +796,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 50,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "spark": {
       "name": "Spark",
@@ -841,7 +859,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "heal_bell": {
       "name": "Heal Bell",
@@ -860,7 +879,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "present": {
       "name": "Present",
@@ -898,7 +918,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "pain_split": {
       "name": "Pain Split",
@@ -917,7 +938,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "sacred_fire": {
       "name": "Sacred Fire",
@@ -974,7 +996,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "encore": {
       "name": "Encore",
@@ -1103,7 +1126,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 50,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "synthesis": {
       "name": "Synthesis",
@@ -1122,7 +1146,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 50,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "moonlight": {
       "name": "Moonlight",
@@ -1141,7 +1166,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 50,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "hidden_power": {
       "name": "Hidden Power",
@@ -1198,7 +1224,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "sunny_day": {
       "name": "Sunny Day",
@@ -1217,7 +1244,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "crunch": {
       "name": "Crunch",
@@ -1279,7 +1307,8 @@
       "max_hits": 1,
       "drain": 0,
       "healing": 0,
-      "crit_rate": 0
+      "crit_rate": 0,
+      "always_hit": true
     },
     "ancient_power": {
       "name": "Ancient Power",
@@ -1401,6 +1430,16 @@
       "drain": 50,
       "healing": 0,
       "crit_rate": 0
+    },
+    "struggle": {
+      "name": "Struggle",
+      "type": "normal",
+      "power": 50,
+      "accuracy": 100,
+      "pp": 1,
+      "category": "physical",
+      "effect": "damage",
+      "always_hit": true
     }
   }
 }

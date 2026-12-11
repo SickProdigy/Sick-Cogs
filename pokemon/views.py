@@ -1,6 +1,7 @@
 import discord
 
 from .data import MOVES, SPECIES
+from .evolution import HELD_ITEMS
 
 
 STARTERS = (1,4,7,152,155,158)
@@ -212,6 +213,28 @@ class FieldStoneButton(discord.ui.Button):
         self.cog=cog;self.user_id=user_id;self.item_key=item_key
     async def callback(self,interaction):await self.cog.open_field_stone(interaction,self.item_key)
 
+class HeldItemButton(discord.ui.Button):
+    def __init__(self,cog,key,label,count):
+        super().__init__(label=label if count is None else f"{label} x{count}",style=discord.ButtonStyle.secondary,row=4 if key is None else 3,disabled=count==0)
+        self.cog=cog;self.item_key=key
+    async def callback(self,interaction):await self.cog.open_held_item(interaction,self.item_key)
+
+class HeldItemSelect(discord.ui.Select):
+    def __init__(self,cog,key,targets):
+        options=[discord.SelectOption(label=f"{slot}. {name}",value=identity,description=f"Currently holds {HELD_ITEMS.get(held,held or 'nothing')}") for slot,identity,name,held in targets]
+        super().__init__(placeholder="Choose a party Pokemon...",options=options or [discord.SelectOption(label="No eligible party Pokemon",value="none")],disabled=not options)
+        self.cog=cog;self.item_key=key
+    async def callback(self,interaction):await self.cog.choose_held_item(interaction,self.item_key,self.values[0])
+
+class HeldItemView(discord.ui.View):
+    def __init__(self,cog,user_id,key,targets):
+        super().__init__(timeout=180);self.cog=cog;self.user_id=user_id;self.add_item(HeldItemSelect(cog,key,targets))
+    async def interaction_check(self,interaction):
+        if interaction.user.id==self.user_id:return True
+        await interaction.response.send_message("This Bag belongs to another trainer.",ephemeral=True);return False
+    @discord.ui.button(label="Back to Bag",style=discord.ButtonStyle.secondary,row=1)
+    async def back(self,interaction,button):await self.cog.show_field_bag(interaction)
+
 class FieldBagView(discord.ui.View):
     def __init__(self,cog,user_id,conf):
         super().__init__(timeout=180);self.cog=cog;self.user_id=user_id;items=conf.get("items",{})
@@ -219,6 +242,10 @@ class FieldBagView(discord.ui.View):
         self.add_item(FieldMedicineButton(cog,user_id,"revive","Revive","✨",int(items.get("revive",0))))
         for key in ("fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone","sun_stone"):
             self.add_item(FieldStoneButton(cog,user_id,key,key.replace("_"," ").title(),int(items.get(key,0))))
+        for key,label in HELD_ITEMS.items():self.add_item(HeldItemButton(cog,key,label,int(items.get(key,0))))
+        take=HeldItemButton(cog,None,"Take held item",None)
+        take.disabled=not any(raw.get("held_item") and raw.get("instance_id") in conf.get("party",[]) for raw in conf.get("collection",[]))
+        self.add_item(take)
     async def interaction_check(self,interaction):
         if interaction.user.id==self.user_id:return True
         await interaction.response.send_message("This Poke Bag belongs to another trainer.",ephemeral=True);return False
@@ -438,9 +465,10 @@ class FightView(BattleMenu):
         super().__init__(cog, encounter_id)
         battle = cog.battles.get(encounter_id)
         if battle:
-            for index, move_key in enumerate(battle.player.moves[:4]):
+            for index, move_key in enumerate(battle.effect_moves(True)[:4]):
                 pp = battle.player.move_pp.get(move_key, MOVES[move_key].pp)
-                self.add_item(MoveButton(cog, encounter_id, index, move_key, pp <= 0))
+                forced=battle.effect_forced_move(True)
+                self.add_item(MoveButton(cog, encounter_id, index, move_key, (pp<=0 and move_key!=forced) or (forced is not None and move_key!=forced)))
         self.add_item(BackButton(cog, encounter_id, row=2))
 
 

@@ -29,7 +29,7 @@ class DataTests(unittest.TestCase):
         self.assertTrue(EVOLUTIONS)
         self.assertTrue(all(1<=source<=251 and 1<=target<=251 and 2<=level<=100 for source,(target,level) in EVOLUTIONS.items()))
         from pokemon.data import MOVES
-        self.assertEqual(len(MOVES),217)
+        self.assertEqual(len(MOVES),218)
         self.assertTrue(all(SPECIES[key].learnset for key in range(1,152)))
         self.assertEqual(SPECIES[63].moves,("teleport",))
         self.assertEqual(SPECIES[129].moves,("splash",))
@@ -41,7 +41,7 @@ class DataTests(unittest.TestCase):
         audit=json.loads((Path(__file__).parents[1]/"move_audit.json").read_text(encoding="utf-8"))
         extra=json.loads((Path(__file__).parents[1]/"gen2_move_audit.json").read_text(encoding="utf-8"))
         self.assertEqual(set(audit["moves"])|set(extra["moves"]),set(MOVES))
-        self.assertEqual(sum(extra["summary"].values()),70)
+        self.assertEqual(sum(extra["summary"].values()),71)
         self.assertEqual(sum(audit["summary"].values()),147)
         self.assertEqual({item["classification"] for item in audit["moves"].values()},{"accurate","standardized","deferred"})
         self.assertEqual(audit["moves"]["transform"]["classification"],"deferred")

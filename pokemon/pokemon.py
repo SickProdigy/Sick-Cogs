@@ -15,10 +15,11 @@ from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
 from .data import EVOLUTIONS,MOVES,SPECIES,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
+from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,evolution_hint
 from .gyms import COMPLETED_GYMS,GYMS,earned_badges,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
 from .pokedex import POKEDEX_STYLES,PokedexSession,PokedexView,render_pokedex,resolve_style
 from .renderer import BattleRenderer,ENCOUNTER_BACKDROPS,RenderError
-from .views import STARTERS,BagView,BattleView,CollectionBrowserView,EncounterView,FieldBagView,FieldMedicineView,FieldStoneView,FieldEvolutionResultView,FightView,MedicineView,MoveLearnView,PartyPlacementView,PartyView,StarterView,MainMenuView,TradeView,TradeLobbyView,TradeSelectionView,GymChallengeView,TradeCollectionView,ReleasePokemonView,MartView
+from .views import STARTERS,HeldItemView,BagView,BattleView,CollectionBrowserView,EncounterView,FieldBagView,FieldMedicineView,FieldStoneView,FieldEvolutionResultView,FightView,MedicineView,MoveLearnView,PartyPlacementView,PartyView,StarterView,MainMenuView,TradeView,TradeLobbyView,TradeSelectionView,GymChallengeView,TradeCollectionView,ReleasePokemonView,MartView
 
 log=logging.getLogger("red.sick-cogs.Pokemon")
 CONFIG_IDENTIFIER=813604927242
@@ -36,8 +37,9 @@ MART_ITEMS={
     "leaf_stone":("Leaf Stone","leaf_stone",5000),
     "moon_stone":("Moon Stone","moon_stone",25000),
     "sun_stone":("Sun Stone","sun_stone",5000),
+    **{key:(label,key,5000) for key,label in HELD_ITEMS.items()},
 }
-MART_ALIASES={"pokeball":"poke_ball","poke":"poke_ball","greatball":"great_ball","great":"great_ball","ultraball":"ultra_ball","ultra":"ultra_ball","firestone":"fire_stone","waterstone":"water_stone","thunderstone":"thunder_stone","leafstone":"leaf_stone","moonstone":"moon_stone","fire":"fire_stone","water":"water_stone","thunder":"thunder_stone","leaf":"leaf_stone","moon":"moon_stone","sun":"sun_stone","sunstone":"sun_stone"}
+MART_ALIASES={"pokeball":"poke_ball","poke":"poke_ball","greatball":"great_ball","great":"great_ball","ultraball":"ultra_ball","ultra":"ultra_ball","firestone":"fire_stone","waterstone":"water_stone","thunderstone":"thunder_stone","leafstone":"leaf_stone","moonstone":"moon_stone","fire":"fire_stone","water":"water_stone","thunder":"thunder_stone","leaf":"leaf_stone","moon":"moon_stone","sun":"sun_stone","sunstone":"sun_stone","metalcoat":"metal_coat","kingsrock":"kings_rock","king's_rock":"kings_rock","dragonscale":"dragon_scale","up_grade":"upgrade"}
 GLOBAL={"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
 BOX_SIZE=30
 MAX_BOXES=8
@@ -228,8 +230,12 @@ def evolve_owned_raw(raw,target_species):
     return pokemon.raw(),{"instance_id":pokemon.instance_id,"from":source,"to":pokemon.species_id}
 
 def trade_evolve_raw(raw):
-    target=TRADE_EVOLUTIONS.get(int(raw.get("species_id",0)))
-    return evolve_owned_raw(raw,target) if target else (dict(raw),None)
+    source=int(raw.get("species_id",0));item=raw.get("held_item","")
+    item_target=HELD_TRADE_EVOLUTIONS.get((source,item));target=item_target or TRADE_EVOLUTIONS.get(source)
+    result,event=evolve_owned_raw(raw,target) if target else (dict(raw),None)
+    result["friendship"]=70
+    if item_target:result["held_item"]=""
+    return result,event
 
 def register_owned_species(conf,raw):
     species_id=int(raw["species_id"]);conf["pokedex_seen"]=sorted({int(value) for value in conf.get("pokedex_seen",[])}|{species_id});conf["pokedex_caught"]=sorted({int(value) for value in conf.get("pokedex_caught",[])}|{species_id})
@@ -338,7 +344,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.35";__author__="SickProdigy"
+    __version__="1.4.36";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -1112,6 +1118,7 @@ class Pokemon(commands.Cog):
         e.add_field(name="Moves",value=" · ".join(f"{n+1}. {MOVES[k].name} ({b.player.move_pp.get(k,MOVES[k].pp)} PP)" for n,k in enumerate(b.player.moves)),inline=False)
         needed=experience_to_next(b.player.species_id,b.player.level)
         e.add_field(name="Experience",value="MAX" if not needed else f"{b.player.experience}/{needed} XP",inline=True)
+        if b.effect_summary():e.add_field(name="Field effects",value=b.effect_summary(),inline=False)
         e.set_footer(text="Defeat the Gym Leader to earn the badge; switch Pokemon or forfeit." if gym else "Defeat it for XP, catch it from Bag, switch Pokemon, or run.")
         return e
     async def battle_action(self,i,eid,action):
@@ -1142,8 +1149,8 @@ class Pokemon(commands.Cog):
             item.current_hp=max(0,min(pokemon_max_hp(item),int(battle.party_hp.get(item.instance_id,pokemon_max_hp(item)))))
             item.status=battle.party_status.get(item.instance_id,"")
             item.status_turns=battle.party_status_turns.get(item.instance_id,0)
-            updates[item.instance_id]=item.raw()
-        updates[battle.player.instance_id]=battle.player.raw()
+            updates[item.instance_id]=battle.persistent_party_raw(item)
+        updates[battle.player.instance_id]=battle.persistent_party_raw(battle.player)
         conf["collection"]=[updates.get(raw["instance_id"],raw) for raw in conf["collection"]]
 
     @staticmethod
@@ -1194,7 +1201,8 @@ class Pokemon(commands.Cog):
         if key in recorded:return []
         self.ensure_daily_research(conf)
         if battle.battle_kind=="gym" and battle.opponent_party:
-            encountered=battle.opponent_party[:battle.opponent_index+1]
+            seen_indices=list(dict.fromkeys([*battle.effects.get("seen_opponents",list(range(battle.opponent_index+1))),battle.opponent_index]))
+            encountered=[battle.opponent_party[index] for index in seen_indices]
             for index,raw in enumerate(encountered):
                 species_id=int(raw["species_id"]);entry=self.pokedex_stat(conf,species_id);entry["battled"]+=1
                 if index:entry["seen"]+=1
@@ -1858,6 +1866,70 @@ class Pokemon(commands.Cog):
         except RenderError:
             files=[]
         return embed,files
+
+    async def apply_held_item(self,user,item_key,identifier):
+        if item_key is not None and item_key not in HELD_ITEMS:return False,"Choose metal_coat, kings_rock, dragon_scale, or upgrade."
+        async with self.lock(("user",user.id)):
+            if self.trainer_in_active_battle(user.id):return False,"Finish your active battle before changing held items."
+            section=self.config.user(user);conf=await section.all();raw=self.find_owned(conf,identifier)
+            if not raw:return False,"Choose a party slot or unique Pokemon name."
+            if self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved in a pending trade or gift."
+            old=raw.get("held_item","");items=conf.setdefault("items",{})
+            if old==item_key:return False,"That Pokemon already holds this item."
+            if item_key is None and not old:return False,"That Pokemon is not holding an item."
+            if item_key and int(items.get(item_key,0))<1:return False,f"You have no {HELD_ITEMS[item_key]}."
+            if item_key:items[item_key]=int(items.get(item_key,0))-1
+            if old:items[old]=int(items.get(old,0))+1
+            raw["held_item"]=item_key or "";await section.set(conf)
+        name=raw.get("nickname") or SPECIES[raw["species_id"]].name
+        return True,f"{name} now holds {HELD_ITEMS[item_key]}." if item_key else f"Returned {HELD_ITEMS.get(old,old)} to your Bag."
+
+    async def open_held_item(self,interaction,item_key):
+        if self.trainer_in_active_battle(interaction.user.id):
+            await interaction.response.send_message("Finish your active battle before changing held items.",ephemeral=True);return
+        conf=await self.config.user(interaction.user).all();owned={raw["instance_id"]:raw for raw in conf.get("collection",[])}
+        targets=[]
+        for index,identity in enumerate(conf.get("party",[]),1):
+            raw=owned.get(identity)
+            if raw and (item_key is not None or raw.get("held_item")):
+                targets.append((index,identity,raw.get("nickname") or SPECIES[raw["species_id"]].name,raw.get("held_item","")))
+        await interaction.response.edit_message(content="Choose a party Pokemon to give or return its held item.",view=HeldItemView(self,interaction.user.id,item_key,targets))
+
+    async def choose_held_item(self,interaction,item_key,identifier):
+        success,message=await self.apply_held_item(interaction.user,item_key,identifier)
+        if not success:await interaction.response.send_message(message,ephemeral=True);return
+        await self.show_field_bag(interaction,message)
+
+    @pokemon.command(name="hold")
+    async def hold_item(self,ctx,item:str,*,identifier:str):
+        """Give a Pokemon a held item, returning its previous item to your Bag."""
+        key=mart_item_key(item)
+        if key not in HELD_ITEMS:await ctx.send("Choose metal_coat, kings_rock, dragon_scale, or upgrade.");return
+        success,message=await self.apply_held_item(ctx.author,key,identifier);await ctx.send(message)
+
+    @pokemon.command(name="takeitem")
+    async def take_item(self,ctx,*,identifier:str):
+        """Return a Pokemon's held item to your Bag."""
+        success,message=await self.apply_held_item(ctx.author,None,identifier);await ctx.send(message)
+
+    @pokemon.command(name="friendship")
+    async def friendship(self,ctx,*,identifier:str=None):
+        """Show friendship, held items, and evolution requirements."""
+        conf=await self.config.user(ctx.author).all()
+        if identifier:
+            raw=self.find_owned(conf,identifier)
+            if not raw:await ctx.send("Choose a party slot or unique Pokemon name.");return
+            records=[raw]
+        else:
+            owned={raw["instance_id"]:raw for raw in conf.get("collection",[])};records=[owned[key] for key in conf.get("party",[]) if key in owned]
+        if not records:await ctx.send("Choose a starter first.");return
+        embed=discord.Embed(title="Friendship and evolution",color=discord.Color.gold())
+        for raw in records:
+            pokemon=OwnedPokemon.from_raw(raw);name=pokemon.nickname or SPECIES[pokemon.species_id].name
+            held=HELD_ITEMS.get(pokemon.held_item,pokemon.held_item or "None")
+            embed.add_field(name=f"{name} · Lv. {pokemon.level}",value=f"Friendship: **{pokemon.friendship}/255** · Held: **{held}**\n{evolution_hint(pokemon)}",inline=False)
+        embed.set_footer(text="Friendship grows through battle XP and levels. Day/night evolution uses UTC.")
+        await ctx.send(embed=embed)
 
     @pokemon.command(name="bag")
     async def pokemon_bag(self,ctx):
