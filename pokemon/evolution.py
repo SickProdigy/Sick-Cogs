@@ -1,6 +1,7 @@
 """Kanto/Johto evolution requirements independent of Discord and persistence."""
 from datetime import datetime,timezone
 from .data import EVOLUTIONS,SPECIES
+from .training import stat_value
 
 FRIENDSHIP_EVOLUTIONS={42:169,113:242,172:25,173:35,174:39,175:176}
 FRIENDSHIP_THRESHOLD=220
@@ -19,8 +20,7 @@ def level_evolution(pokemon,now=None):
     if ordinary and pokemon.level>=ordinary[1]:return ordinary[0]
     if sid==236 and pokemon.level>=20:
         species=SPECIES[sid]
-        attack=((2*species.attack+int(pokemon.ivs.get("attack",0)))*pokemon.level)//100+5
-        defense=((2*species.defense+int(pokemon.ivs.get("defense",0)))*pokemon.level)//100+5
+        attack=stat_value(pokemon,"attack");defense=stat_value(pokemon,"defense")
         return 106 if attack>defense else 107 if defense>attack else 237
     if pokemon.friendship<FRIENDSHIP_THRESHOLD:return None
     if sid in FRIENDSHIP_EVOLUTIONS:return FRIENDSHIP_EVOLUTIONS[sid]

@@ -45,6 +45,8 @@ class Move:
     healing: int = 0
     crit_rate: int = 0
     always_hit: bool = False
+    flags: tuple = ()
+    target: str = "normal"
 
 
 def _load_moves():
@@ -53,10 +55,12 @@ def _load_moves():
     for key,value in raw["moves"].items():
         value=dict(value)
         value["stat_changes"]=tuple(tuple(item) for item in value.get("stat_changes",()))
+        value["flags"]=tuple(value.get("flags",()))
         result[key]=Move(**value)
     extra=json.loads(Path(__file__).with_name("gen2_moves.json").read_text(encoding="utf-8"))
     for key,value in extra["moves"].items():
         value=dict(value);value["stat_changes"]=tuple(tuple(item) for item in value.get("stat_changes",()))
+        value["flags"]=tuple(value.get("flags",()))
         result[key]=Move(**value)
     return result
 
@@ -169,3 +173,5 @@ NATURES=("Hardy","Lonely","Brave","Adamant","Naughty","Bold","Docile","Relaxed",
 EVOLUTIONS={1:(2,16),2:(3,32),4:(5,16),5:(6,36),7:(8,16),8:(9,36),10:(11,7),11:(12,10),13:(14,7),14:(15,10),16:(17,18),17:(18,36),19:(20,20),21:(22,20),23:(24,22),27:(28,22),29:(30,16),32:(33,16),41:(42,22),43:(44,21),46:(47,24),48:(49,31),50:(51,26),52:(53,28),54:(55,33),56:(57,28),60:(61,25),63:(64,16),66:(67,28),69:(70,21),72:(73,30),74:(75,25),77:(78,40),79:(80,37),81:(82,30),84:(85,31),86:(87,34),88:(89,38),92:(93,25),96:(97,26),98:(99,28),100:(101,30),104:(105,28),109:(110,35),111:(112,42),116:(117,32),118:(119,33),129:(130,20),138:(139,40),140:(141,40),147:(148,30),148:(149,55)}
 
 EVOLUTIONS.update({152:(153,16),153:(154,32),155:(156,14),156:(157,36),158:(159,18),159:(160,30),161:(162,15),163:(164,20),165:(166,18),167:(168,22),170:(171,27),177:(178,25),179:(180,15),180:(181,30),183:(184,18),187:(188,18),188:(189,27),194:(195,20),204:(205,31),209:(210,23),216:(217,30),218:(219,38),220:(221,33),223:(224,25),228:(229,24),231:(232,25),238:(124,30),239:(125,30),240:(126,30),246:(247,30),247:(248,55)})
+
+MECHANICS=json.loads(Path(__file__).with_name("species_mechanics.json").read_text(encoding="utf-8"))

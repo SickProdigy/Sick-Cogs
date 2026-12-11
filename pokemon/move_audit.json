@@ -2,8 +2,8 @@
   "catalog_generation": 1,
   "moves": {
     "absorb": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "acid": {
       "classification": "accurate",
@@ -26,16 +26,16 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "barrage": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "barrier": {
       "classification": "accurate",
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "bind": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "bite": {
       "classification": "accurate",
@@ -54,20 +54,20 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "bonemerang": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "bubble": {
       "classification": "accurate",
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "clamp": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "comet_punch": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "confuse_ray": {
       "classification": "accurate",
@@ -82,12 +82,12 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "conversion": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "counter": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "crabhammer": {
       "classification": "accurate",
@@ -98,40 +98,40 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "dig": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "disable": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "dizzy_punch": {
       "classification": "accurate",
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "double_edge": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "double_kick": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "double_slap": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "double_team": {
       "classification": "accurate",
       "reason": "Accuracy and evasion stages now affect the standard singles accuracy check, including Foresight handling."
     },
     "dragon_rage": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "dream_eater": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "drill_peck": {
       "classification": "accurate",
@@ -146,32 +146,32 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "explosion": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "fire_punch": {
       "classification": "accurate",
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "fire_spin": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "flamethrower": {
       "classification": "accurate",
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "focus_energy": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "fury_attack": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "fury_swipes": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "glare": {
       "classification": "accurate",
@@ -198,32 +198,32 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "haze": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "headbutt": {
       "classification": "accurate",
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "high_jump_kick": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "horn_attack": {
       "classification": "accurate",
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "horn_drill": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "hydro_pump": {
       "classification": "accurate",
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "hyper_beam": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "hyper_fang": {
       "classification": "accurate",
@@ -242,8 +242,8 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "jump_kick": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "karate_chop": {
       "classification": "accurate",
@@ -254,12 +254,12 @@
       "reason": "Accuracy and evasion stages now affect the standard singles accuracy check, including Foresight handling."
     },
     "leech_life": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "leech_seed": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "leer": {
       "classification": "accurate",
@@ -270,8 +270,8 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "light_screen": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "lovely_kiss": {
       "classification": "accurate",
@@ -294,40 +294,40 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "metronome": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "minimize": {
       "classification": "accurate",
       "reason": "Accuracy and evasion stages now affect the standard singles accuracy check, including Foresight handling."
     },
     "mirror_move": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "mist": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "night_shade": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "pay_day": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "peck": {
       "classification": "accurate",
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "petal_dance": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "pin_missile": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "poison_gas": {
       "classification": "accurate",
@@ -358,8 +358,8 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "rage": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "razor_leaf": {
       "classification": "accurate",
@@ -370,16 +370,16 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "reflect": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "rest": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Rest restores HP and replaces primary status with two-turn sleep, with full-health and sleep-immunity failure checks and Early Bird support."
     },
     "roar": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "rock_throw": {
       "classification": "accurate",
@@ -402,12 +402,12 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "seismic_toss": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "self_destruct": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "sharpen": {
       "classification": "accurate",
@@ -418,12 +418,12 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "skull_bash": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "sky_attack": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "slam": {
       "classification": "accurate",
@@ -450,16 +450,16 @@
       "reason": "Accuracy and evasion stages now affect the standard singles accuracy check, including Foresight handling."
     },
     "solar_beam": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "sonic_boom": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "spike_cannon": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "splash": {
       "classification": "accurate",
@@ -482,16 +482,16 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "submission": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "substitute": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "super_fang": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "supersonic": {
       "classification": "accurate",
@@ -514,16 +514,16 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "take_down": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "teleport": {
       "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "reason": "Escapes wild encounters; trainer pivot behavior is not yet supported."
     },
     "thrash": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "thunder": {
       "classification": "accurate",
@@ -546,16 +546,16 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "transform": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "tri_attack": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     },
     "twineedle": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "vice_grip": {
       "classification": "accurate",
@@ -574,8 +574,8 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "whirlwind": {
-      "classification": "standardized",
-      "reason": "Supported with a documented bounded singles-engine interpretation."
+      "classification": "accurate",
+      "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "wing_attack": {
       "classification": "accurate",
@@ -586,15 +586,14 @@
       "reason": "Direct damage, stat, status, healing, recoil, drain, or flinch behavior is represented by the standard ruleset."
     },
     "wrap": {
-      "classification": "deferred",
-      "reason": "Requires dedicated persistent turn, field, move-history, escalating-status, or special-case state."
+      "classification": "accurate",
+      "reason": "Explicit modern singles behavior with serializable effects; covered by test_kanto_completion and interaction tests."
     }
   },
   "ruleset": "standard",
   "schema": 1,
   "summary": {
-    "standardized": 26,
-    "accurate": 90,
-    "deferred": 31
+    "accurate": 146,
+    "standardized": 1
   }
 }

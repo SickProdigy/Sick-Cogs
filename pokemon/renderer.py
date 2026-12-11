@@ -285,14 +285,14 @@ class BattleRenderer:
                 if battle.state=="won" and battle.gym_key:return await self._render(self._gym_victory_sync,battle,result_sprite,avatar_data)
                 return await self._render(self._battle_result_sync,battle,result_sprite,avatar_data,ball_sprite,participant_sprites)
             except (OSError,ValueError) as exc:raise RenderError("Battle result rendering failed.") from exc
-        front = await self.get_sprite(battle.wild_species_id,shiny=battle.wild_shiny)
+        front = await self.get_sprite(battle.effect_species_id(False),shiny=battle.wild_shiny)
         try:
             back = await self.get_sprite(
-                battle.player.species_id, back=True, shiny=battle.player.shiny
+                battle.effect_species_id(True), back=True, shiny=battle.player.shiny
             )
         except RenderError:
             back = await self.get_sprite(
-                battle.player.species_id, shiny=battle.player.shiny
+                battle.effect_species_id(True), shiny=battle.player.shiny
             )
         try:
             return await self._render(self._battle_sync, battle, front, back, avatar_data)
@@ -544,7 +544,7 @@ class BattleRenderer:
 
     @staticmethod
     def battle_result_text(battle):
-        wild=SPECIES[battle.wild_species_id];player=SPECIES[battle.player.species_id]
+        wild=SPECIES[battle.effect_species_id(False)];player=SPECIES[battle.effect_species_id(True)]
         trainer=" ".join(str(battle.trainer_name or "Trainer").split())[:24] or "Trainer"
         if battle.state=="caught":return f"Gotcha! {wild.name} was caught by {trainer}!"
         if battle.state=="won":return f"{trainer} defeated {wild.name}!"
@@ -914,8 +914,8 @@ class BattleRenderer:
             self._trainer_portrait(canvas,draw,avatar_data,center=(62,255),diameter=68)
         canvas.paste(front, (595 - front.width // 2, 220 - front.height), front)
         canvas.paste(back, (205 - back.width // 2, 350 - back.height), back)
-        wild = SPECIES[battle.wild_species_id]
-        player = SPECIES[battle.player.species_id]
+        wild = SPECIES[battle.effect_species_id(False)]
+        player = SPECIES[battle.effect_species_id(True)]
         self._status_box(draw,(40,35),wild.name,battle.wild_level,battle.wild_hp,battle.wild_max_hp,battle.wild_status,battle.wild_gender)
         self._status_box(draw,(430,270),player.name,battle.player.level,battle.player_hp,battle.max_hp(battle.player),battle.player_status,battle.player.gender)
         self._battle_party_markers(draw,battle)

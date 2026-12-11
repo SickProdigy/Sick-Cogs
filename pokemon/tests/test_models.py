@@ -13,7 +13,9 @@ from pokemon.rulesets import STANDARD,TYPE_CHARTS
 
 def battle(seed=1,wild=10):
     p=OwnedPokemon("abc",4,10)
-    return Battle(1,100,1,2,3,p,wild,4,SPECIES[4].hp+10,SPECIES[wild].hp+8,seed=seed)
+    current=Battle(1,100,1,2,3,p,wild,4,SPECIES[4].hp+10,SPECIES[wild].hp+8,seed=seed)
+    current.effect_side(False)["ability_override"]=""
+    return current
 
 class DataTests(unittest.TestCase):
     def test_initial_catalog_and_types(self):
@@ -43,8 +45,8 @@ class DataTests(unittest.TestCase):
         self.assertEqual(set(audit["moves"])|set(extra["moves"]),set(MOVES))
         self.assertEqual(sum(extra["summary"].values()),71)
         self.assertEqual(sum(audit["summary"].values()),147)
-        self.assertEqual({item["classification"] for item in audit["moves"].values()},{"accurate","standardized","deferred"})
-        self.assertEqual(audit["moves"]["transform"]["classification"],"deferred")
+        self.assertEqual({item["classification"] for item in audit["moves"].values()},{"accurate","standardized"})
+        self.assertEqual(audit["moves"]["transform"]["classification"],"accurate")
         self.assertEqual(audit["moves"]["headbutt"]["classification"],"accurate")
 
 class BattleTests(unittest.TestCase):

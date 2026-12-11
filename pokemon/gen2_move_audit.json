@@ -34,8 +34,8 @@
       "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
     },
     "triple_kick": {
-      "classification": "standardized",
-      "reason": "Escalating hits and individual later-hit accuracy are supported; the current singles damage engine shares one critical roll across the attack."
+      "classification": "accurate",
+      "reason": "Modern per-hit critical checks and eligible teammate powers; Baton Pass transfers supported volatile state including Substitute and resumes the queued opposing action exactly once."
     },
     "spider_web": {
       "classification": "accurate",
@@ -198,8 +198,8 @@
       "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
     },
     "baton_pass": {
-      "classification": "standardized",
-      "reason": "Trainer chooses a teammate and the exact pending opposing action resumes once; supported stat/confusion/curse/perish effects pass. Unimplemented Kanto effects such as Substitute remain outside this move support."
+      "classification": "accurate",
+      "reason": "Modern per-hit critical checks and eligible teammate powers; Baton Pass transfers supported volatile state including Substitute and resumes the queued opposing action exactly once."
     },
     "encore": {
       "classification": "accurate",
@@ -270,8 +270,8 @@
       "reason": "A serialized position-targeted attack resolves after two intervening turns; it uses a cast-time offensive snapshot and current target defense."
     },
     "beat_up": {
-      "classification": "standardized",
-      "reason": "Eligible conscious, status-free teammates determine hit powers; the current singles damage engine shares one critical roll across the attack."
+      "classification": "accurate",
+      "reason": "Modern per-hit critical checks and eligible teammate powers; Baton Pass transfers supported volatile state including Substitute and resumes the queued opposing action exactly once."
     },
     "bubble_beam": {
       "classification": "accurate",
@@ -287,7 +287,7 @@
     }
   },
   "summary": {
-    "accurate": 66,
-    "standardized": 5
+    "accurate": 69,
+    "standardized": 2
   }
 }
