@@ -8,9 +8,10 @@ from dataclasses import replace
 from .data import MOVES, SPECIES, effectiveness, moves_for_level
 from .kanto_effects import KantoEffects
 from .abilities import AbilityEffects
+from .battle_items import HeldItemEffects
 
 
-class BattleEffects(KantoEffects,AbilityEffects):
+class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
     def effect_side(self,player):
         return self.effects.setdefault("player" if player else "wild",{})
 
@@ -31,6 +32,8 @@ class BattleEffects(KantoEffects,AbilityEffects):
         keys=tuple(state.get("transform",{}).get("moves") or (self.player.moves if player else state.get("moves") or moves_for_level(self.wild_species_id,self.wild_level)))
         forced=self.kanto_forced(player) or ("bide" if state.get("bide") else "rollout" if state.get("rollout") else None)
         if forced:return keys if forced in keys else (forced,)
+        locked=state.get("choice_move") if self.held(player)=="choice_band" else None
+        if locked in keys and (self.effect_pp(player).get(locked,MOVES[locked].pp)<=0 or state.get("disabled")==locked):return ("struggle",)
         if state.get("encore") and state.get("encore")==state.get("disabled"):return ("struggle",)
         pp=self.effect_pp(player)
         return keys if any(pp.get(key,MOVES[key].pp)>0 and state.get("disabled")!=key for key in keys) else ("struggle",)
@@ -50,6 +53,8 @@ class BattleEffects(KantoEffects,AbilityEffects):
         if forced:return forced
         if state.get("bide"):return "bide"
         if state.get("rollout"):return "rollout"
+        locked=self.item_locked_move(player)
+        if locked:return locked if self.effect_pp(player).get(locked,MOVES[locked].pp)>0 and state.get("disabled")!=locked else "struggle"
         key=state.get("encore")
         if key and key==state.get("disabled"):return "struggle"
         if key and key in self.effect_moves(player) and self.effect_pp(player).get(key,MOVES[key].pp)>0:return key
@@ -57,6 +62,7 @@ class BattleEffects(KantoEffects,AbilityEffects):
 
     def effect_begin_turn(self):
         self.ability_enter(True);self.ability_enter(False)
+        for player in (True,False):self.effects.setdefault("item_messages",[]).extend(self.item_check(player))
         self.effects.pop("selected",None);self.effects.pop("prepaid",None)
         for player in (True,False):
             state=self.effect_side(player)
@@ -72,6 +78,7 @@ class BattleEffects(KantoEffects,AbilityEffects):
             return absorbed
         state["last_hit_substitute"]=False
         if direct and before==self.effect_max_hp(target) and amount>=before and self.ability(target,attacking=not target)=="sturdy":amount=max(0,before-1)
+        if direct:amount=self.item_survive(target,amount)
         if direct and state.get("endure") and before>0:amount=min(amount,max(0,before-1))
         self.effect_set_hp(target,before-amount);actual=before-self.effect_hp(target)
         if direct and actual:
@@ -90,6 +97,7 @@ class BattleEffects(KantoEffects,AbilityEffects):
             if state.get("bide"):state["bide"]["damage"]+=actual
             if self.effect_hp(target)==0 and state.get("destiny_bond"):
                 self.effect_set_hp(not target,0)
+        if actual:self.effects.setdefault("item_messages",[]).extend(self.item_check(target))
         return actual
 
     def effect_clear(self,player,*,baton=False):
@@ -266,7 +274,9 @@ class BattleEffects(KantoEffects,AbilityEffects):
             state.pop("rollout",None);state.pop("bide",None);state.pop("charge",None);state.pop("rampage",None);state.pop("recharge",None);return message
         previous=state.get("last_name");state["last_name"]=move.name
         key=next((key for key,value in MOVES.items() if value.name==move.name),None)
-        if key:state["last_move"]=key
+        if key:
+            state["last_move"]=key
+            if self.held(player)=="choice_band" and key!="struggle":state.setdefault("choice_move",key)
         move=self._resolved_move(move,player);state["last_type"]=move.type
         if move.name not in {"Protect","Detect","Endure"}:state.pop("protection_streak",None)
         if move.name in {"Explosion","Self Destruct","Self-Destruct"} and any(self.ability(side)=="damp" for side in (True,False)):
@@ -288,7 +298,7 @@ class BattleEffects(KantoEffects,AbilityEffects):
             difference=(self.player.level if player else self.wild_level)-(self.wild_level if player else self.player.level)
             if difference<0:return f"{self.effect_name(player)} used {move.name}, but the target is too high-level."
             accuracy=30+difference
-        accuracy=self.ability_accuracy(player,move,accuracy)
+        accuracy=self.item_accuracy(player,self.ability_accuracy(player,move,accuracy))
         if not self_target and not aimed and not move.always_hit and move.name not in {"Feint Attack","Swift","Foresight","Lock-On","Bide"} and rng.randrange(100)>=accuracy:
             state.pop("rollout",None);return f"{self.effect_name(player)} used {move.name}, but it missed."+self.kanto_failure(move,player)
         if not self_target:
@@ -319,14 +329,14 @@ class BattleEffects(KantoEffects,AbilityEffects):
         user=self.effect_name(player);target_id=self.wild_species_id if player else self.player.species_id
         attack_name,defense_name=self.rules().damage_stats(move)
         own_stages=self.player_stages if player else self.wild_stages;target_stages=self.wild_stages if player else self.player_stages
-        critical_move=replace(move,crit_rate=move.crit_rate+(2 if self.effect_side(player).get("focus_energy") else 0)+(1 if self.ability(player)=="super_luck" else 0))
+        critical_move=replace(move,crit_rate=move.crit_rate+self.item_critical(player)+(2 if self.effect_side(player).get("focus_energy") else 0)+(1 if self.ability(player)=="super_luck" else 0))
         critical=rng.randrange(self.rules().critical_denominator(critical_move,self.combat_speed(player)))==0
         if self.ability(not player,attacking=player) in {"battle_armor","shell_armor"}:critical=False
         attack_stage=self.rules().effective_stage(own_stages.get(attack_name,0),critical=critical,offensive=True)
         defense_stage=self.rules().effective_stage(target_stages.get(defense_name,0),critical=critical,offensive=False)
         attack=self.stage_stat(self.ability_stat(player,attack_name,self.effect_stat(player,attack_name)),attack_stage)
         if move.category=="physical" and (self.player_status if player else self.wild_status)=="burn" and self.ability(player)!="guts":attack=self.rules().burned_attack(attack)
-        defense=self.stage_stat(self.effect_stat(not player,defense_name),defense_stage)
+        defense=self.stage_stat(self.ability_stat(not player,defense_name,self.effect_stat(not player,defense_name)),defense_stage)
         weather=self.active_weather()
         if weather=="sand" and move.category=="special" and "rock" in self.effect_types(not player):defense=defense*3//2
         types=self.effect_types(not player)
@@ -352,14 +362,14 @@ class BattleEffects(KantoEffects,AbilityEffects):
             if index and move.name=="Triple Kick" and not move.always_hit and self.ability(player)!="skill_link":
                 accuracy_stage=(self.player_stages if player else self.wild_stages).get("accuracy",0)-(0 if self.effect_side(not player).get("foresight") or self.ability(player) in {"keen_eye","illuminate"} else (self.wild_stages if player else self.player_stages).get("evasion",0))
                 accuracy_stage=max(-6,min(6,accuracy_stage));hit_accuracy=move.accuracy*(3+accuracy_stage)/3 if accuracy_stage>=0 else move.accuracy*3/(3-accuracy_stage)
-                if rng.randrange(100)>=self.ability_accuracy(player,move,hit_accuracy):break
+                if rng.randrange(100)>=self.item_accuracy(player,self.ability_accuracy(player,move,hit_accuracy)):break
             if index:
                 critical=rng.randrange(self.rules().critical_denominator(critical_move,self.combat_speed(player)))==0 and self.ability(not player,attacking=player) not in {"battle_armor","shell_armor"}
                 attack_stage=self.rules().effective_stage(own_stages.get(attack_name,0),critical=critical,offensive=True)
                 defense_stage=self.rules().effective_stage(target_stages.get(defense_name,0),critical=critical,offensive=False)
                 attack=self.stage_stat(self.ability_stat(player,attack_name,self.effect_stat(player,attack_name)),attack_stage)
                 if move.category=="physical" and (self.player_status if player else self.wild_status)=="burn" and self.ability(player)!="guts":attack=self.rules().burned_attack(attack)
-                defense=self.stage_stat(self.effect_stat(not player,defense_name),defense_stage)
+                defense=self.stage_stat(self.ability_stat(not player,defense_name,self.effect_stat(not player,defense_name)),defense_stage)
                 if weather=="sand" and move.category=="special" and "rock" in self.effect_types(not player):defense=defense*3//2
             any_critical=any_critical or critical
             amount=self._damage(attack,target_id,self.player.level if player else self.wild_level,hit,rng,critical,self.effect_hp(not player),() if move.name=="Struggle" else self.effect_types(player),defense,defender_types=types,target_level=self.wild_level if player else self.player.level)
@@ -368,7 +378,7 @@ class BattleEffects(KantoEffects,AbilityEffects):
             if not fixed and weather in {"sun","rain"} and move.type in {"fire","water"}:
                 boosted=(weather=="sun")== (move.type=="fire");amount=amount*3//2 if boosted else amount//2
                 if amount==0 and effectiveness(move.type,types)>0:amount=1
-            if not fixed and player and self.player.held_item=="metal_coat" and move.type=="steel":amount=amount*6//5
+            if not fixed:amount=self.item_damage(player,move,amount)
             if move.name=="False Swipe":amount=min(amount,max(0,self.effect_hp(not player)-1))
             amount=self.ability_damage(player,move,amount,critical)
             self.effects["hit_critical"]=critical
@@ -376,9 +386,10 @@ class BattleEffects(KantoEffects,AbilityEffects):
             self.effects.pop("hit_critical",None)
             body_hit=not self.effect_side(not player).get("last_hit_substitute")
             if amount and body_hit and self.ability(not player,attacking=player)!="shield_dust" and move.status and rng.randrange(100)<self.ability_secondary(player,move.status_chance):applied=self._set_status(move.status,not player,rng) or applied
-            if amount and body_hit and ((player and self.player.held_item=="kings_rock") or self.ability(player)=="stench") and move.status!="flinch" and rng.randrange(100)<self.ability_secondary(player,10):self._set_status("flinch",not player,rng)
+            if amount and body_hit and (self.held(player)=="kings_rock" or self.ability(player)=="stench") and move.status!="flinch" and rng.randrange(100)<self.ability_secondary(player,10):self._set_status("flinch",not player,rng)
             if amount and move.stat_changes and (all(change>0 for stat,change in move.stat_changes) or (body_hit and self.ability(not player,attacking=player)!="shield_dust")) and rng.randrange(100)<self.ability_secondary(player,move.stat_chance):changes.extend(self._apply_stat_changes(move,player))
 
+        if total and self.held(player)=="shell_bell":self.effect_set_hp(player,self.effect_hp(player)+max(1,total//8))
         self.kanto_damage_done(move,player,total,rng)
         if not total:self.kanto_failure(move,player)
         if move.name=="Rollout" and not total:self.effect_side(player).pop("rollout",None)
@@ -407,7 +418,7 @@ class BattleEffects(KantoEffects,AbilityEffects):
         return self.attack_line(user,target_id,move,total,critical,applied,changes,ruleset=self.ruleset)
 
     def effect_end_turn(self):
-        lines=self.kanto_end_turn()+self.ability_end_turn()
+        lines=self.kanto_end_turn()+self.ability_end_turn()+self.item_end_turn()+self.effects.pop("item_messages",[])
         for hit in list(self.effects.get("future_sight",[])):
             if self.turn>=hit["due"]:
                 self.effects["future_sight"].remove(hit);player=bool(hit["target"])

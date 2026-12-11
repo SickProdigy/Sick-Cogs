@@ -461,14 +461,14 @@ class BattleRenderer:
     @staticmethod
     def _mart_icon(draw,key,center):
         x,y=center
-        if key.endswith("ball"):
+        if key in {"poke_ball","great_ball","ultra_ball"}:
             colors={"poke_ball":(205,63,58),"great_ball":(55,103,170),"ultra_ball":(55,55,48)};color=colors[key]
             draw.ellipse((x-25,y-25,x+25,y+25),fill=color,outline=(42,70,58),width=3);draw.rectangle((x-24,y-2,x+24,y+6),fill=(245,239,207));draw.ellipse((x-7,y-7,x+7,y+7),fill=(245,239,207),outline=(42,70,58),width=2)
         elif key in {"potion","revive"}:
             color=(205,90,119) if key=="potion" else (238,190,64);draw.rounded_rectangle((x-17,y-19,x+17,y+25),7,fill=color,outline=(42,70,58),width=3);draw.rectangle((x-9,y-28,x+9,y-18),fill=(225,231,216),outline=(42,70,58),width=2);draw.line((x-9,y+2,x+9,y+2),fill=(245,239,207),width=4)
         elif key in HELD_ITEMS:
             draw.ellipse((x-22,y-22,x+22,y+22),fill=(201,177,97),outline=(42,70,58),width=3)
-            draw.text((x,y),{"metal_coat":"M","kings_rock":"K","dragon_scale":"D","upgrade":"U"}[key],fill=(42,70,58),font=ImageFont.load_default(size=24),anchor="mm")
+            draw.text((x,y),{"metal_coat":"M","kings_rock":"K","dragon_scale":"D","upgrade":"U"}.get(key,"".join(word[0] for word in key.split("_")[:2]).upper()),fill=(42,70,58),font=ImageFont.load_default(size=24),anchor="mm")
         else:
             palettes={"fire_stone":((126,48,31),(226,78,39),(255,177,72)),"water_stone":((34,78,142),(52,132,211),(151,219,255)),"thunder_stone":((156,111,18),(239,190,32),(255,242,116)),"leaf_stone":((42,104,53),(72,154,70),(166,218,111)),"moon_stone":((69,58,111),(125,104,170),(206,190,232)),"sun_stone":((167,72,15),(241,142,34),(255,225,110))};dark,base,glow=palettes[key]
             layers=(((0,-29),(22,-8),(17,23),(-17,23),(-22,-8)),((0,-23),(17,-6),(13,18),(-13,18),(-17,-6)),((-2,-17),(11,-5),(8,10),(-8,10),(-11,-5)))

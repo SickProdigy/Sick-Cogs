@@ -5,7 +5,9 @@ from .training import stat_value
 
 FRIENDSHIP_EVOLUTIONS={42:169,113:242,172:25,173:35,174:39,175:176}
 FRIENDSHIP_THRESHOLD=220
-HELD_ITEMS={"metal_coat":"Metal Coat","kings_rock":"King's Rock","dragon_scale":"Dragon Scale","upgrade":"Upgrade"}
+from .battle_items import BATTLE_HELD_ITEMS
+
+HELD_ITEMS={"metal_coat":"Metal Coat","kings_rock":"King's Rock","dragon_scale":"Dragon Scale","upgrade":"Upgrade",**BATTLE_HELD_ITEMS}
 HELD_TRADE_EVOLUTIONS={(95,"metal_coat"):208,(123,"metal_coat"):212,(61,"kings_rock"):186,(79,"kings_rock"):199,(117,"dragon_scale"):230,(137,"upgrade"):233}
 
 
@@ -15,6 +17,7 @@ def friendship_gain(value):
 
 def level_evolution(pokemon,now=None):
     """Resolve an eligible level-up without substituting unrelated conditions."""
+    if pokemon.held_item=="everstone":return None
     sid=pokemon.species_id
     ordinary=EVOLUTIONS.get(sid)
     if ordinary and pokemon.level>=ordinary[1]:return ordinary[0]
