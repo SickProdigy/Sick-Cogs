@@ -10,7 +10,7 @@ BATTLE_HELD_ITEMS={key:key.replace('_',' ').title() for key in dict.fromkeys([*T
 
 
 class HeldItemEffects:
-    def held(self,player):return self.ability_held_item(player)
+    def held(self,player):return "" if self.effect_identity(player) in self.effects.get("knocked_items",[]) else self.ability_held_item(player)
 
     def consume_held(self,player):
         item=self.held(player)
@@ -51,7 +51,7 @@ class HeldItemEffects:
     def effect_moves_unlocked(self,player):
         state=self.effects.get('player' if player else 'wild',{})
         from .data import moves_for_level
-        return tuple(state.get('transform',{}).get('moves') or (self.player.moves if player else state.get('moves') or moves_for_level(self.wild_species_id,self.wild_level)))
+        return tuple(state.get('transform',{}).get('moves') or (self.player.moves if player else state.get('moves') or self.wild_native()["moves"]))
 
     def item_check(self,player):
         item=self.held(player);state=self.effect_side(player)
@@ -60,7 +60,7 @@ class HeldItemEffects:
         used=False;label='';maximum=self.effect_max_hp(player);hp=self.effect_hp(player)
         if item in STATUS_BERRIES:
             cure=STATUS_BERRIES[item]
-            if (status and cure in {status,'all'}) or (confusion and cure in {'confusion','all'}):
+            if (status and (cure in {status,'all'} or cure=='poison' and status=='toxic')) or (confusion and cure in {'confusion','all'}):
                 if cure!='confusion':
                     if player:self.player_status='';self.player_status_turns=0
                     else:self.wild_status='';self.wild_status_turns=0

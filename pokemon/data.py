@@ -62,6 +62,11 @@ def _load_moves():
         value=dict(value);value["stat_changes"]=tuple(tuple(item) for item in value.get("stat_changes",()))
         value["flags"]=tuple(value.get("flags",()))
         result[key]=Move(**value)
+    extra=json.loads(Path(__file__).with_name("gba_moves.json").read_text(encoding="utf-8"))
+    for key,value in extra["moves"].items():
+        value=dict(value);value["stat_changes"]=tuple(tuple(item) for item in value.get("stat_changes",()))
+        value["flags"]=tuple(value.get("flags",()))
+        result[key]=Move(**value)
     return result
 
 
@@ -96,6 +101,12 @@ def _load_bundled_species(filename):
 
 _load_bundled_species("gen1.json")
 _load_bundled_species("gen2.json")
+LEGACY_LEARNSETS={sid:(species.learnset,species.moves) for sid,species in SPECIES.items()}
+
+def legacy_moves_for_level(species_id,level):
+    learned,starting=LEGACY_LEARNSETS[species_id]
+    return tuple([key for learned_level,key in learned if learned_level<=level][-4:]) or starting
+
 SPAWN_IDS=(10,16,19,23,25,29,32,41,52)
 TYPE={
 ("normal","rock"):.5,("normal","ghost"):0,("normal","steel"):.5,
@@ -123,7 +134,7 @@ def effectiveness(move_type,defender_types):
     return value
 def direct_moves_for_level(species_id,level):
     species=SPECIES[species_id]
-    learned=[move for learned_level,move in species.learnset if learned_level<=level]
+    learned=list(dict.fromkeys(move for learned_level,move in species.learnset if learned_level<=level))
     return tuple((learned or list(species.moves))[-4:])
 
 def move_source_species(species_id,level):
@@ -135,6 +146,11 @@ def move_source_species(species_id,level):
 
 def moves_for_level(species_id,level):
     return direct_moves_for_level(move_source_species(species_id,level),level)
+
+def moves_for_catalog(species_id,level,catalog_version):
+    if int(species_id)<=251 and "-gba-modern-" not in str(catalog_version):
+        return legacy_moves_for_level(move_source_species(species_id,level),level)
+    return moves_for_level(species_id,level)
 
 
 def total_experience(level,growth_rate="medium"):
@@ -175,3 +191,10 @@ EVOLUTIONS={1:(2,16),2:(3,32),4:(5,16),5:(6,36),7:(8,16),8:(9,36),10:(11,7),11:(
 EVOLUTIONS.update({152:(153,16),153:(154,32),155:(156,14),156:(157,36),158:(159,18),159:(160,30),161:(162,15),163:(164,20),165:(166,18),167:(168,22),170:(171,27),177:(178,25),179:(180,15),180:(181,30),183:(184,18),187:(188,18),188:(189,27),194:(195,20),204:(205,31),209:(210,23),216:(217,30),218:(219,38),220:(221,33),223:(224,25),228:(229,24),231:(232,25),238:(124,30),239:(125,30),240:(126,30),246:(247,30),247:(248,55)})
 
 MECHANICS=json.loads(Path(__file__).with_name("species_mechanics.json").read_text(encoding="utf-8"))
+
+MOVE_ACQUISITION=json.loads(Path(__file__).with_name("move_acquisition.json").read_text(encoding="utf-8"))["species"]
+from dataclasses import replace as _replace_species
+for _sid,_entry in MOVE_ACQUISITION.items():
+    _learnset=tuple((int(level),str(key)) for level,key in _entry["level"])
+    _starting=tuple(key for level,key in _learnset if level<=1)[-4:]
+    SPECIES[int(_sid)]=_replace_species(SPECIES[int(_sid)],learnset=_learnset,moves=_starting)

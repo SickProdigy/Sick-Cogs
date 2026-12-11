@@ -9,9 +9,10 @@ from .data import MOVES, SPECIES, effectiveness, moves_for_level
 from .kanto_effects import KantoEffects
 from .abilities import AbilityEffects
 from .battle_items import HeldItemEffects
+from .gba_effects import GbaEffects
 
 
-class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
+class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects,GbaEffects):
     def effect_side(self,player):
         return self.effects.setdefault("player" if player else "wild",{})
 
@@ -29,14 +30,14 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
 
     def effect_moves(self,player):
         state=self.effects.get("player" if player else "wild",{})
-        keys=tuple(state.get("transform",{}).get("moves") or (self.player.moves if player else state.get("moves") or moves_for_level(self.wild_species_id,self.wild_level)))
-        forced=self.kanto_forced(player) or ("bide" if state.get("bide") else "rollout" if state.get("rollout") else None)
+        keys=tuple(state.get("transform",{}).get("moves") or (self.player.moves if player else state.get("moves") or self.wild_native()["moves"]))
+        forced=self.kanto_forced(player) or ("bide" if state.get("bide") else state.get("rollout_key","rollout") if state.get("rollout") else None)
         if forced:return keys if forced in keys else (forced,)
         locked=state.get("choice_move") if self.held(player)=="choice_band" else None
         if locked in keys and (self.effect_pp(player).get(locked,MOVES[locked].pp)<=0 or state.get("disabled")==locked):return ("struggle",)
         if state.get("encore") and state.get("encore")==state.get("disabled"):return ("struggle",)
         pp=self.effect_pp(player)
-        return keys if any(pp.get(key,MOVES[key].pp)>0 and state.get("disabled")!=key for key in keys) else ("struggle",)
+        return keys if any(pp.get(key,MOVES[key].pp)>0 and state.get("disabled")!=key and not self.gba_move_blocked(player,key) for key in keys) else ("struggle",)
 
     def effect_pp(self,player):
         copied=self.effects.get("player" if player else "wild",{}).get("transform")
@@ -45,14 +46,14 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
 
     def effect_free_continuation(self,player,key):
         state=self.effects.get("player" if player else "wild",{})
-        return bool((key=="bide" and state.get("bide")) or (key=="rollout" and state.get("rollout")) or self.kanto_forced(player)==key)
+        return bool((key=="bide" and state.get("bide")) or (key in {"rollout","ice_ball"} and state.get("rollout")) or self.kanto_forced(player)==key)
 
     def effect_forced_move(self,player):
         state=self.effects.get("player" if player else "wild",{})
         forced=self.kanto_forced(player)
         if forced:return forced
         if state.get("bide"):return "bide"
-        if state.get("rollout"):return "rollout"
+        if state.get("rollout"):return state.get("rollout_key","rollout")
         locked=self.item_locked_move(player)
         if locked:return locked if self.effect_pp(player).get(locked,MOVES[locked].pp)>0 and state.get("disabled")!=locked else "struggle"
         key=state.get("encore")
@@ -66,7 +67,7 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
         self.effects.pop("selected",None);self.effects.pop("prepaid",None)
         for player in (True,False):
             state=self.effect_side(player)
-            for key in ("protect","endure","damage_received") :state.pop(key,None)
+            for key in ("protect","endure","damage_received","magic_coat","snatch") :state.pop(key,None)
 
     def effect_deal(self,target,amount,*,move=None,direct=True,reason=""):
         state=self.effect_side(target);before=self.effect_hp(target)
@@ -82,6 +83,9 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
         if direct and state.get("endure") and before>0:amount=min(amount,max(0,before-1))
         self.effect_set_hp(target,before-amount);actual=before-self.effect_hp(target)
         if direct and actual:
+            if self.effect_hp(target)==0 and state.get("grudge"):
+                key=self.effect_side(not target).get("last_move")
+                if key in MOVES:self.effect_pp(not target)[key]=0
             previous=state.get("damage_received",{})
             category=move.category if move else "physical"
             accumulated=previous.get("amount",0) if previous.get("turn")==self.turn and previous.get("category")==category else 0
@@ -108,7 +112,7 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
                 copied=saved.get("copied")
                 self.player.moves=tuple("mimic" if key==copied else key for key in self.player.moves)
                 self.player.move_pp.pop(copied,None);self.player.move_pp["mimic"]=saved["pp"].get("mimic",MOVES["mimic"].pp)
-        carry={key:state[key] for key in (("perish","curse","safeguard","reflect","light_screen","mist","substitute","seeded","focus_energy") if baton else ("safeguard","reflect","light_screen","mist")) if key in state}
+        carry={key:state[key] for key in (("perish","curse","safeguard","reflect","light_screen","mist","substitute","seeded","focus_energy","ingrain","stockpile","lansat") if baton else ("safeguard","reflect","light_screen","mist")) if key in state}
         self.effects["player" if player else "wild"]=carry
         # Mean Look and Spider Web end when the trapping Pokemon leaves.
         self.effect_side(not player).pop("trapped",None);self.effect_side(not player).pop("binding",None);self.effect_side(not player).pop("attracted_by",None)
@@ -116,6 +120,7 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
             (self.player_stages if player else self.wild_stages).clear()
 
     def effect_entry(self,player):
+        self.effect_side(player)["active_turns"]=-1
         layers=int(self.effects.get("spikes_player" if player else "spikes_wild",0))
         if layers and "flying" not in self.effect_types(player) and self.ability(player) not in {"levitate","magic_guard"}:
             maximum=self.effect_max_hp(player);damage=maximum//8 if layers==1 else maximum//6 if layers==2 else maximum//4
@@ -132,6 +137,8 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
 
     def _effect_special(self,move,player,rng,previous):
         """Return narration for handled moves; None delegates to ordinary damage."""
+        special=self.gba_special(move,player,rng)
+        if special is not None:return special
         special=self.kanto_special(move,player,rng)
         if special is not None:return special
         name=move.name;state=self.effect_side(player);target=self.effect_side(not player)
@@ -153,7 +160,9 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
         if name=="Spikes":
             key="spikes_wild" if player else "spikes_player";self.effects[key]=min(3,int(self.effects.get(key,0))+1)
             return done("scattered Spikes on the opposing side")
-        if name=="Teleport" and state.get("trapped") and "ghost" not in self.effect_types(player):return done("but the user is trapped and cannot escape")
+        if name=="Teleport":
+            if state.get("ingrain") or ((state.get("trapped") or state.get("binding") or self.ability_trapped(player)) and "ghost" not in self.effect_types(player)):return done("but the user is trapped and cannot escape")
+            if self.battle_kind!="wild":return self.effect_baton_pass(player,baton=False,name="Teleport")
         if name in {"Mean Look","Spider Web"}:
             if "ghost" in self.effect_types(not player):return done("but the Ghost-type target cannot be trapped")
             target["trapped"]=True;return done(f"{other} cannot escape")
@@ -259,37 +268,44 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
         state=self.effect_side(player);target=self.effect_side(not player);rng=self.rng()
         side="player" if player else "wild";selected=self.effects.get("selected",{}).get(side)
         forced=state.get("encore")
-        if selected and forced in MOVES and forced!=selected and forced in self.effect_moves(player) and self.effect_pp(player).get(forced,MOVES[forced].pp)>0:
+        if not self.effects.get("called_action") and selected and forced in MOVES and forced!=selected and forced in self.effect_moves(player) and self.effect_pp(player).get(forced,MOVES[forced].pp)>0:
             pp=self.effect_pp(player)
             if self.effects.get("prepaid",{}).get(side):pp[selected]=min(MOVES[selected].pp,int(pp.get(selected,0))+int(self.effects["prepaid"][side]))
             self.effects["prepaid"][side]=self.ability_consume_pp(player,forced);move=MOVES[forced];self.effects["selected"][side]=forced
         if state.pop("force_struggle",False):move=MOVES["struggle"]
         setattr(self,"player_acted" if player else "wild_acted",True)
-        state.pop("destiny_bond",None)
+        state.pop("destiny_bond",None);state.pop("grudge",None)
         if move.name in {"Sacred Fire","Flame Wheel"} and (self.player_status if player else self.wild_status)=="freeze":
             if player:self.player_status=""
             else:self.wild_status=""
         allowed,message=(True,"") if self.effects.get("called_action")==side else self._can_act(player,rng,move)
         if not allowed:
             state.pop("rollout",None);state.pop("bide",None);state.pop("charge",None);state.pop("rampage",None);state.pop("recharge",None);return message
+        gate=self.gba_gate(move,player)
+        if gate is not None:return gate
         previous=state.get("last_name");state["last_name"]=move.name
         key=next((key for key,value in MOVES.items() if value.name==move.name),None)
         if key:
             state["last_move"]=key
             if self.held(player)=="choice_band" and key!="struggle":state.setdefault("choice_move",key)
-        move=self._resolved_move(move,player);state["last_type"]=move.type
+        move=self.gba_resolve(self._resolved_move(move,player),player);state["last_type"]=move.type
         if move.name not in {"Protect","Detect","Endure"}:state.pop("protection_streak",None)
         if move.name in {"Explosion","Self Destruct","Self-Destruct"} and any(self.ability(side)=="damp" for side in (True,False)):
             return "Damp prevented the explosion."
         gate=self.kanto_gate(move,player,rng)
         if gate is not None:return gate
-        self_target=move.healing or move.name in {"Protect","Detect","Endure","Rain Dance","Sunny Day","Sandstorm","Safeguard","Spikes","Perish Song","Heal Bell","Psych Up","Conversion 2","Baton Pass","Future Sight","Teleport","Reflect","Light Screen","Mist","Focus Energy","Substitute","Conversion","Metronome"} or (move.name=="Bide" and (not state.get("bide") or state["bide"]["turns"]>1)) or (move.name=="Curse" and "ghost" not in self.effect_types(player)) or (move.category=="status" and move.stat_changes and all(change>0 for stat,change in move.stat_changes))
+        self_target=move.target in {"self","allySide","allies","allyTeam","all"} or move.healing or move.name in {"Protect","Detect","Endure","Rain Dance","Sunny Day","Sandstorm","Safeguard","Spikes","Perish Song","Heal Bell","Psych Up","Conversion 2","Baton Pass","Future Sight","Teleport","Reflect","Light Screen","Mist","Focus Energy","Substitute","Conversion","Metronome"} or (move.name=="Bide" and (not state.get("bide") or state["bide"]["turns"]>1)) or (move.name=="Curse" and "ghost" not in self.effect_types(player)) or (move.category=="status" and move.stat_changes and all(change>0 for stat,change in move.stat_changes))
+        redirect=self.gba_redirect(move,player)
+        if redirect is not None:return redirect
         if target.get("protect") and not self_target:
             state.pop("rollout",None);return f"{self.effect_name(not player)} protected itself from {move.name}."+self.kanto_failure(move,player)
         phase=target.get("charge",{}).get("kind")
         if phase=="underground" and move.name not in {"Earthquake","Magnitude","Fissure"} and state.get("lock_on")!=self.effect_identity(not player) and self.ability(player)!="no_guard" and self.ability(not player,attacking=player)!="no_guard":
             return f"{self.effect_name(player)} used {move.name}, but the target is underground."+self.kanto_failure(move,player)
         if phase=="underground" and move.name in {"Earthquake","Magnitude"}:move=replace(move,power=move.power*2)
+        if phase=="airborne" and move.name not in {"Gust","Twister","Thunder","Sky Uppercut","Whirlwind"} and state.get("lock_on")!=self.effect_identity(not player) and self.ability(player)!="no_guard" and self.ability(not player,attacking=player)!="no_guard":return f"{self.effect_name(player)} used {move.name}, but the target is airborne."+self.kanto_failure(move,player)
+        if phase=="underwater" and move.name not in {"Surf","Whirlpool"} and state.get("lock_on")!=self.effect_identity(not player) and self.ability(player)!="no_guard" and self.ability(not player,attacking=player)!="no_guard":return f"{self.effect_name(player)} used {move.name}, but the target is underwater."+self.kanto_failure(move,player)
+        if phase=="airborne" and move.name in {"Gust","Twister"} or phase=="underwater" and move.name in {"Surf","Whirlpool"}:move=replace(move,power=move.power*2)
         aimed=not self_target and state.pop("lock_on",None)==self.effect_identity(not player)
         attack_stage=(self.player_stages if player else self.wild_stages).get("accuracy",0)
         evade_stage=0 if target.get("foresight") or self.ability(player) in {"keen_eye","illuminate"} else (self.wild_stages if player else self.player_stages).get("evasion",0)
@@ -297,7 +313,7 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
         if move.effect=="ohko":
             difference=(self.player.level if player else self.wild_level)-(self.wild_level if player else self.player.level)
             if difference<0:return f"{self.effect_name(player)} used {move.name}, but the target is too high-level."
-            accuracy=30+difference
+            accuracy=(20 if move.name=="Sheer Cold" and "ice" not in self.effect_types(player) else 30)+difference
         accuracy=self.item_accuracy(player,self.ability_accuracy(player,move,accuracy))
         if not self_target and not aimed and not move.always_hit and move.name not in {"Feint Attack","Swift","Foresight","Lock-On","Bide"} and rng.randrange(100)>=accuracy:
             state.pop("rollout",None);return f"{self.effect_name(player)} used {move.name}, but it missed."+self.kanto_failure(move,player)
@@ -320,7 +336,8 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
                 before=self.effect_hp(not player);self.effect_set_hp(not player,before+max(1,self.effect_max_hp(not player)//4))
                 return f"{self.effect_name(player)} used Present and healed {self.effect_name(not player)} for {self.effect_hp(not player)-before} HP."
             move=replace(move,power=40 if roll<4 else 80 if roll<7 else 120)
-        if move.name=="Rollout":
+        if move.name in {"Rollout","Ice Ball"}:
+            state["rollout_key"]="ice_ball" if move.name=="Ice Ball" else "rollout"
             chain=int(state.get("rollout",0));move=replace(move,power=30*(2**chain)*(2 if state.get("defense_curl") else 1));state["rollout"]=chain+1
             if state["rollout"]>=5:state.pop("rollout",None)
         return self._effect_damage_attack(move,player,rng)
@@ -335,7 +352,7 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
         attack_stage=self.rules().effective_stage(own_stages.get(attack_name,0),critical=critical,offensive=True)
         defense_stage=self.rules().effective_stage(target_stages.get(defense_name,0),critical=critical,offensive=False)
         attack=self.stage_stat(self.ability_stat(player,attack_name,self.effect_stat(player,attack_name)),attack_stage)
-        if move.category=="physical" and (self.player_status if player else self.wild_status)=="burn" and self.ability(player)!="guts":attack=self.rules().burned_attack(attack)
+        if move.category=="physical" and (self.player_status if player else self.wild_status)=="burn" and self.ability(player)!="guts" and move.name!="Facade":attack=self.rules().burned_attack(attack)
         defense=self.stage_stat(self.ability_stat(not player,defense_name,self.effect_stat(not player,defense_name)),defense_stage)
         weather=self.active_weather()
         if weather=="sand" and move.category=="special" and "rock" in self.effect_types(not player):defense=defense*3//2
@@ -368,7 +385,7 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
                 attack_stage=self.rules().effective_stage(own_stages.get(attack_name,0),critical=critical,offensive=True)
                 defense_stage=self.rules().effective_stage(target_stages.get(defense_name,0),critical=critical,offensive=False)
                 attack=self.stage_stat(self.ability_stat(player,attack_name,self.effect_stat(player,attack_name)),attack_stage)
-                if move.category=="physical" and (self.player_status if player else self.wild_status)=="burn" and self.ability(player)!="guts":attack=self.rules().burned_attack(attack)
+                if move.category=="physical" and (self.player_status if player else self.wild_status)=="burn" and self.ability(player)!="guts" and move.name!="Facade":attack=self.rules().burned_attack(attack)
                 defense=self.stage_stat(self.ability_stat(not player,defense_name,self.effect_stat(not player,defense_name)),defense_stage)
                 if weather=="sand" and move.category=="special" and "rock" in self.effect_types(not player):defense=defense*3//2
             any_critical=any_critical or critical
@@ -390,6 +407,7 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
             if amount and move.stat_changes and (all(change>0 for stat,change in move.stat_changes) or (body_hit and self.ability(not player,attacking=player)!="shield_dust")) and rng.randrange(100)<self.ability_secondary(player,move.stat_chance):changes.extend(self._apply_stat_changes(move,player))
 
         if total and self.held(player)=="shell_bell":self.effect_set_hp(player,self.effect_hp(player)+max(1,total//8))
+        self.gba_after_hit(move,player,total)
         self.kanto_damage_done(move,player,total,rng)
         if not total:self.kanto_failure(move,player)
         if move.name=="Rollout" and not total:self.effect_side(player).pop("rollout",None)
@@ -418,7 +436,7 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
         return self.attack_line(user,target_id,move,total,critical,applied,changes,ruleset=self.ruleset)
 
     def effect_end_turn(self):
-        lines=self.kanto_end_turn()+self.ability_end_turn()+self.item_end_turn()+self.effects.pop("item_messages",[])
+        lines=self.kanto_end_turn()+self.gba_end_turn()+self.ability_end_turn()+self.item_end_turn()+self.effects.pop("item_messages",[])
         for hit in list(self.effects.get("future_sight",[])):
             if self.turn>=hit["due"]:
                 self.effects["future_sight"].remove(hit);player=bool(hit["target"])
@@ -448,22 +466,22 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects):
             if weather["turns"]<=0:self.effects.pop("weather",None);lines.append("The weather returned to normal.")
         return lines
 
-    def effect_baton_pass(self,player):
+    def effect_baton_pass(self,player,baton=True,name="Baton Pass"):
         if player:
             eligible=[owned for owned in self.party if owned.instance_id!=self.player.instance_id and self.party_hp.get(owned.instance_id,0)>0]
-            if not eligible:return f"{self.effect_name(True)} used Baton Pass, but no teammate can switch in."
-            self.effects["pending_switch"]={"baton":True}
-            return f"{self.effect_name(True)} used Baton Pass. Choose a teammate."
+            if not eligible:return f"{self.effect_name(True)} used {name}, but no teammate can switch in."
+            self.effects["pending_switch"]={"baton":baton}
+            return f"{self.effect_name(True)} used {name}. Choose a teammate."
         eligible=[index for index,owned in enumerate(self.opponent_party) if index!=self.opponent_index and owned.get("hp",0)>0]
-        if not eligible:return f"{self.effect_name(False)} used Baton Pass, but no teammate can switch in."
-        self._save_current_opponent();self.opponent_party[self.opponent_index]["confusion_turns"]=0;self._load_opponent(eligible[0],baton=True)
-        return f"Baton Pass sent out {self.effect_name(False)}."
+        if not eligible:return f"{self.effect_name(False)} used {name}, but no teammate can switch in."
+        self._save_current_opponent();self.opponent_party[self.opponent_index]["confusion_turns"]=0;self._load_opponent(eligible[0],baton=baton)
+        return f"{name} sent out {self.effect_name(False)}."
 
     def effect_choose_wild(self):
         keys=self.effect_moves(False);pp=self.effect_pp(False)
         for key in keys:pp.setdefault(key,MOVES[key].pp)
         forced=self.effect_forced_move(False)
-        available=[key for key in keys if pp.get(key,0)>0 and self.effect_side(False).get("disabled")!=key]
+        available=[key for key in keys if pp.get(key,0)>0 and self.effect_side(False).get("disabled")!=key and not self.gba_move_blocked(False,key)]
         key=forced or (available[self.rng().randrange(len(available))] if available else "struggle")
         self.effects.setdefault("prepaid",{})["wild"]=self.ability_consume_pp(False,key)
         return key

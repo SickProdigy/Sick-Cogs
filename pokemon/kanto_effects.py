@@ -2,9 +2,9 @@
 from dataclasses import replace
 from .data import MOVES,SPECIES
 
-CHARGING={"dig":"underground","skull_bash":"charging","sky_attack":"charging","solar_beam":"charging"}
-BINDING={"Bind","Clamp","Fire Spin","Wrap"}
-RAMPAGE={"Thrash","Petal Dance"}
+CHARGING={"dig":"underground","skull_bash":"charging","sky_attack":"charging","solar_beam":"charging","fly":"airborne","bounce":"airborne","dive":"underwater","razor_wind":"charging"}
+BINDING={"Bind","Clamp","Fire Spin","Wrap","Whirlpool","Sand Tomb"}
+RAMPAGE={"Thrash","Petal Dance","Outrage"}
 
 
 class KantoEffects:
@@ -42,6 +42,8 @@ class KantoEffects:
         return None
 
     def kanto_failure(self,move,player):
+        self.effect_side(player).pop("fury_cutter",None)
+        if move.name=="Spit Up":self.gba_release_stockpile(player)
         if move.name in {"Jump Kick","High Jump Kick"}:
             amount=self.effect_deal(player,max(1,self.effect_max_hp(player)//2),direct=False,reason="crash")
             return f" {self.effect_name(player)} crashed for {amount} damage."
@@ -54,7 +56,7 @@ class KantoEffects:
         stages=self.player_stages if player else self.wild_stages
         def done(text):return f"{self.effect_name(player)} used {name}; {text}."
         if name in {"Roar","Whirlwind"}:
-            if self.ability(not player,attacking=player)=="suction_cups":return done("Suction Cups kept the target in place")
+            if self.ability(not player,attacking=player)=="suction_cups" or target.get("ingrain"):return done("the target stayed rooted in place")
             if self.battle_kind=="wild":
                 if (self.player.level if player else self.wild_level)<(self.wild_level if player else self.player.level):return done("but the target is too high-level")
                 self.state="ran";self.escape_reason=f"move:{name}";self.result=done("ended the wild encounter");return self.result
@@ -114,7 +116,7 @@ class KantoEffects:
             banned={"metronome","mirror_move","mimic","sketch","struggle"}
             if name=="Mirror Move":key=side.get("last_received_move")
             else:
-                available=[key for key in sorted(MOVES) if key not in banned];key=available[rng.randrange(len(available))]
+                available=[key for key in sorted(MOVES) if key not in banned and "metronome" in MOVES[key].flags];key=available[rng.randrange(len(available))]
             if key not in MOVES or key in banned:return done("but it failed")
             history={key:side.get(key) for key in ("last_move","last_name","last_type")};self.effects["called_action"]="player" if player else "wild"
             try:line=self._effect_attack(MOVES[key],player)

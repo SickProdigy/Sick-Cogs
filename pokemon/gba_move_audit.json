@@ -1,0 +1,485 @@
+{
+  "catalog_era": "gba-kanto-johto",
+  "moves": {
+    "razor_wind": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "cut": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "fly": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "surf": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "strength": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "fissure": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "toxic": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "flash": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "thief": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "mind_reader": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "nightmare": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "mach_punch": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "belly_drum": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "sludge_bomb": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "mud_slap": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "icy_wind": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "bone_rush": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "outrage": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "fury_cutter": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "attract": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "sleep_talk": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "return": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "frustration": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "magnitude": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "dynamic_punch": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "dragon_breath": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "iron_tail": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "vital_throw": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "cross_chop": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "extreme_speed": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "shadow_ball": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "rock_smash": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "whirlpool": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "fake_out": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "uproar": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "stockpile": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "spit_up": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "swallow": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "heat_wave": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "hail": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "torment": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "flatter": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "will_o_wisp": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "memento": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "facade": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "focus_punch": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "smelling_salts": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "follow_me": {
+      "classification": "standardized",
+      "reason": "Requires an allied active Pokemon; correctly fails in singles."
+    },
+    "nature_power": {
+      "classification": "standardized",
+      "reason": "The Discord battle arena uses Tri Attack; terrain-based variants are outside this content batch."
+    },
+    "charge": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "taunt": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "helping_hand": {
+      "classification": "standardized",
+      "reason": "Requires another allied active Pokemon; correctly fails in singles."
+    },
+    "trick": {
+      "classification": "standardized",
+      "reason": "Swaps real held items in wild/trainer battles; ownership changes persist with party settlement."
+    },
+    "role_play": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "wish": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "assist": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "ingrain": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "superpower": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "magic_coat": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "recycle": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "revenge": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "brick_break": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "yawn": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "knock_off": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "endeavor": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "skill_swap": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "imprison": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "refresh": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "grudge": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "snatch": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "secret_power": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "dive": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "camouflage": {
+      "classification": "standardized",
+      "reason": "The Discord battle arena yields Normal typing."
+    },
+    "feather_dance": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "mud_sport": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "ice_ball": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "hyper_voice": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "poison_fang": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "crush_claw": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "blast_burn": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "hydro_cannon": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "meteor_mash": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "astonish": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "aromatherapy": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "fake_tears": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "air_cutter": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "overheat": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "odor_sleuth": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "rock_tomb": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "silver_wind": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "metal_sound": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "grass_whistle": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "tickle": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "cosmic_power": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "signal_beam": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "shadow_punch": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "extrasensory": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "sky_uppercut": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "sand_tomb": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "sheer_cold": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "bullet_seed": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "aerial_ace": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "icicle_spear": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "iron_defense": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "block": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "howl": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "dragon_claw": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "frenzy_plant": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "bulk_up": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "bounce": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "mud_shot": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "covet": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "magical_leaf": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "water_sport": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "calm_mind": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "dragon_dance": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "rock_blast": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "shock_wave": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    },
+    "water_pulse": {
+      "classification": "accurate",
+      "reason": "Explicit modern singles effect or standard damage/stat/status metadata; verified in the GBA move integration suite."
+    }
+  },
+  "summary": {
+    "accurate": 114,
+    "standardized": 5
+  }
+}

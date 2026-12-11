@@ -31,7 +31,7 @@ class DataTests(unittest.TestCase):
         self.assertTrue(EVOLUTIONS)
         self.assertTrue(all(1<=source<=251 and 1<=target<=251 and 2<=level<=100 for source,(target,level) in EVOLUTIONS.items()))
         from pokemon.data import MOVES
-        self.assertEqual(len(MOVES),218)
+        self.assertEqual(len(MOVES),337)
         self.assertTrue(all(SPECIES[key].learnset for key in range(1,152)))
         self.assertEqual(SPECIES[63].moves,("teleport",))
         self.assertEqual(SPECIES[129].moves,("splash",))
@@ -42,10 +42,11 @@ class DataTests(unittest.TestCase):
         from pokemon.data import MOVES
         audit=json.loads((Path(__file__).parents[1]/"move_audit.json").read_text(encoding="utf-8"))
         extra=json.loads((Path(__file__).parents[1]/"gen2_move_audit.json").read_text(encoding="utf-8"))
-        self.assertEqual(set(audit["moves"])|set(extra["moves"]),set(MOVES))
+        gba=json.loads((Path(__file__).parents[1]/"gba_move_audit.json").read_text())
+        self.assertEqual(set(audit["moves"])|set(extra["moves"])|set(gba["moves"]),set(MOVES))
         self.assertEqual(sum(extra["summary"].values()),71)
         self.assertEqual(sum(audit["summary"].values()),147)
-        self.assertEqual({item["classification"] for item in audit["moves"].values()},{"accurate","standardized"})
+        self.assertEqual({item["classification"] for item in audit["moves"].values()},{"accurate"})
         self.assertEqual(audit["moves"]["transform"]["classification"],"accurate")
         self.assertEqual(audit["moves"]["headbutt"]["classification"],"accurate")
 
@@ -75,10 +76,10 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(STANDARD.effective_stage(3,critical=True,offensive=True),3)
 
     def test_classic_level_and_move_learning_narration(self):
-        player=OwnedPokemon.create("learner",4,8,seed=3);player.experience=experience_to_next(4,8)-1
+        player=OwnedPokemon.create("learner",4,6,seed=3);player.experience=experience_to_next(4,6)-1
         current=Battle(1,100,1,2,3,player,10,3,20,20,seed=4)
         detail=current._award_experience(1)
-        self.assertIn("Charmander grew to Lv. 9!",detail)
+        self.assertIn("Charmander grew to Lv. 7!",detail)
         self.assertIn("Charmander learned Ember!",detail)
 
     def test_status_and_fixed_damage_moves_are_not_tackle_substitutes(self):
@@ -236,7 +237,7 @@ class BattleTests(unittest.TestCase):
 
     def test_voluntary_switch_can_knock_out_the_incoming_pokemon(self):
         first=OwnedPokemon.create("one",4,10,seed=1);second=OwnedPokemon.create("two",7,10,seed=2);third=OwnedPokemon.create("three",1,10,seed=3)
-        b=Battle(1,100,1,2,3,first,6,100,30,300,seed=4);b.initialize_party([first,second,third]);b.party_hp["two"]=1;b.wild_pp={"rage":1,"slash":0,"flamethrower":0,"fire_spin":0}
+        b=Battle(1,100,1,2,3,first,6,100,30,300,seed=4);b.initialize_party([first,second,third]);b.party_hp["two"]=1;b.effect_side(False)["moves"]=["rage"];b.wild_pp={"rage":1}
         b.switch_to(1)
         self.assertEqual((b.player.instance_id,b.player_hp,b.turn),("two",0,2))
         self.assertTrue(b.needs_switch)
@@ -370,15 +371,15 @@ class BattleTests(unittest.TestCase):
         levels,evolved,learned=pokemon.gain_experience(1)
         self.assertEqual((levels,evolved,learned,pokemon.level),(1,None,[],6))
     def test_supported_move_learning(self):
-        pokemon=OwnedPokemon.create("learner",4,8,seed=4)
-        pokemon.experience=experience_to_next(4,8)-1
+        pokemon=OwnedPokemon.create("learner",4,6,seed=4)
+        pokemon.experience=experience_to_next(4,6)-1
         levels,evolved,learned=pokemon.gain_experience(1)
-        self.assertEqual((levels,evolved,pokemon.level),(1,None,9))
+        self.assertEqual((levels,evolved,pokemon.level),(1,None,7))
         self.assertIn("ember",learned)
         self.assertIn("ember",pokemon.moves)
     def test_underleveled_evolved_species_inherits_pre_evolution_moves(self):
-        self.assertEqual(moves_for_level(78,3),("ember",))
-        self.assertEqual(moves_for_level(78,30),("ember","tail_whip"))
+        self.assertEqual(moves_for_level(78,3),("quick_attack",))
+        self.assertEqual(moves_for_level(78,30),("tail_whip","ember","stomp","fire_spin"))
         self.assertIn("fire_spin",moves_for_level(78,40))
 
     def test_level_evolution(self):
@@ -393,8 +394,8 @@ class BattleTests(unittest.TestCase):
         pokemon.experience=experience_to_next(25,25)-1
         levels,evolved,learned=pokemon.gain_experience(1)
         self.assertEqual((levels,evolved,learned,pokemon.level),(1,None,[],26))
-        self.assertEqual(pokemon.pending_moves,["thunderbolt","swift"])
-        self.assertEqual(OwnedPokemon.from_raw(pokemon.raw()).pending_moves,["thunderbolt","swift"])
+        self.assertEqual(pokemon.pending_moves,["thunderbolt"])
+        self.assertEqual(OwnedPokemon.from_raw(pokemon.raw()).pending_moves,["thunderbolt"])
 
     def test_party_can_switch_after_fainting(self):
         first=OwnedPokemon.create("first",4,5,seed=1)

@@ -518,8 +518,8 @@
       "reason": "Modern singles damage, per-hit critical and secondary rolls, fixed-damage immunity, healing or trainer phazing behavior."
     },
     "teleport": {
-      "classification": "standardized",
-      "reason": "Escapes wild encounters; trainer pivot behavior is not yet supported."
+      "classification": "accurate",
+      "reason": "Escapes wild battles unless trapped; trainer battles pause for a non-Baton teammate choice and resume the pending opposing action once."
     },
     "thrash": {
       "classification": "accurate",
@@ -593,7 +593,6 @@
   "ruleset": "standard",
   "schema": 1,
   "summary": {
-    "accurate": 146,
-    "standardized": 1
+    "accurate": 147
   }
 }
