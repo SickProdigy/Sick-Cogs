@@ -14,7 +14,7 @@ from redbot.core import Config,bank,commands
 from redbot.core.data_manager import cog_data_path
 from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
-from .data import EVOLUTIONS,MOVES,SPECIES,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
+from .data import EVOLUTIONS,MOVES,MOVE_ACQUISITION,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
 from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,evolution_hint
 from .gyms import COMPLETED_GYMS,GYMS,earned_badges,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
@@ -26,6 +26,9 @@ log=logging.getLogger("red.sick-cogs.Pokemon")
 CONFIG_IDENTIFIER=813604927242
 GUILD={"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
 USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
+HM_MOVES={"cut","fly","surf","strength","flash","rock_smash","waterfall","dive"}
+MACHINE_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["machine"]})
+TUTOR_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["tutor"]})
 MART_ITEMS={
     "poke_ball":("Poke Ball","balls",50),
     "great_ball":("Great Ball","great_ball",150),
@@ -39,6 +42,9 @@ MART_ITEMS={
     "moon_stone":("Moon Stone","moon_stone",25000),
     "sun_stone":("Sun Stone","sun_stone",5000),
     **{key:(label,key,100 if key.endswith("_berry") else 5000) for key,label in HELD_ITEMS.items()},
+    **{("hm_" if key in HM_MOVES else "tm_")+key:(("HM " if key in HM_MOVES else "TM ")+MOVES[key].name,("hm_" if key in HM_MOVES else "tm_")+key,5000 if key in HM_MOVES else 1000) for key in MACHINE_MOVES},
+    **{"tutor_"+key:("Tutor "+MOVES[key].name,"tutor_"+key,1000) for key in TUTOR_MOVES},
+    "heart_scale":("Heart Scale","heart_scale",1000),
 }
 MART_ALIASES={"pokeball":"poke_ball","poke":"poke_ball","greatball":"great_ball","great":"great_ball","ultraball":"ultra_ball","ultra":"ultra_ball","firestone":"fire_stone","waterstone":"water_stone","thunderstone":"thunder_stone","leafstone":"leaf_stone","moonstone":"moon_stone","fire":"fire_stone","water":"water_stone","thunder":"thunder_stone","leaf":"leaf_stone","moon":"moon_stone","sun":"sun_stone","sunstone":"sun_stone","metalcoat":"metal_coat","kingsrock":"kings_rock","king's_rock":"kings_rock","dragonscale":"dragon_scale","up_grade":"upgrade"}
 GLOBAL={"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
@@ -338,14 +344,16 @@ def authentic_moves_raw(raw):
 def repair_underleveled_evolution_moves(raw):
     pokemon=OwnedPokemon.from_raw(raw)
     if move_source_species(pokemon.species_id,pokemon.level)==pokemon.species_id:return raw
-    if tuple(pokemon.moves)!=direct_moves_for_level(pokemon.species_id,pokemon.level):return raw
-    old_pp=dict(pokemon.move_pp);pokemon.moves=moves_for_level(pokemon.species_id,pokemon.level)
+    legacy="-gba-modern-" not in pokemon.catalog_version and pokemon.species_id<=251
+    direct=legacy_moves_for_level if legacy else direct_moves_for_level
+    if tuple(pokemon.moves)!=direct(pokemon.species_id,pokemon.level):return raw
+    old_pp=dict(pokemon.move_pp);pokemon.moves=direct(move_source_species(pokemon.species_id,pokemon.level),pokemon.level)
     pokemon.move_pp={key:min(MOVES[key].pp,max(0,int(old_pp.get(key,MOVES[key].pp)))) for key in pokemon.moves}
     return pokemon.raw()
 
 class Pokemon(commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.38";__author__="SickProdigy"
+    __version__="1.4.39";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -1063,14 +1071,24 @@ class Pokemon(commands.Cog):
             conf=await self.config.user(interaction.user).all();raw=next((item for item in conf.get("collection",[]) if item.get("instance_id")==identity),None)
             if not raw:
                 await interaction.response.send_message("That Pokemon is no longer in your collection.",ephemeral=True);return
+            if self.trainer_in_active_battle(interaction.user.id):
+                await interaction.response.send_message("Finish your active battle before changing moves.",ephemeral=True);return
+            if self.trade_reserved(await self.config.trades(),identity):
+                await interaction.response.send_message("That Pokemon is reserved in a trade or gift.",ephemeral=True);return
             pokemon=OwnedPokemon.from_raw(raw)
             if new_move not in pokemon.pending_moves:
                 await interaction.response.send_message("That move choice is no longer pending.",ephemeral=True);return
             learned=forgotten in pokemon.moves if forgotten else False
+            tuition=pokemon.pending_sources.get(new_move)
+            if learned and tuition:
+                items=conf.setdefault("items",{})
+                if int(items.get(tuition,0))<1:
+                    await interaction.response.send_message("The required teaching item is no longer in your Bag. Restore it or give up learning this move.",ephemeral=True);return
+                if not tuition.startswith("hm_"):items[tuition]=int(items[tuition])-1
             if learned:
                 known=list(pokemon.moves);index=known.index(forgotten);known[index]=new_move;pokemon.moves=tuple(known)
                 pokemon.move_pp.pop(forgotten,None);pokemon.move_pp[new_move]=MOVES[new_move].pp
-            pokemon.pending_moves.remove(new_move)
+            pokemon.pending_moves.remove(new_move);pokemon.pending_sources.pop(new_move,None)
             conf["collection"]=[pokemon.raw() if item.get("instance_id")==identity else item for item in conf["collection"]]
             await self.config.user(interaction.user).set(conf)
         if pokemon.pending_moves:
@@ -1846,6 +1864,57 @@ class Pokemon(commands.Cog):
             if 1<=slot<=len(conf["party"]):return owned.get(conf["party"][slot-1])
         wanted=str(identifier).casefold();matches=[raw for key,raw in owned.items() if key.startswith(str(identifier)) or (raw.get("nickname") or SPECIES[raw["species_id"]].name).casefold()==wanted]
         return matches[0] if len(matches)==1 else None
+
+    @pokemon.command(name="learnset")
+    async def pokemon_learnset(self,ctx,identifier:str="1",method:str="level"):
+        """Show GBA-compatible level, TM/HM, tutor, egg or relearning moves."""
+        conf=await self.config.user(ctx.author).all();raw=self.find_owned(conf,identifier)
+        if not raw:await ctx.send("Choose a party slot or unique Pokemon name.");return
+        owned=OwnedPokemon.from_raw(raw);entry=MOVE_ACQUISITION.get(str(owned.species_id))
+        if not entry:await ctx.send("This teaching catalog covers Kanto and Johto species.");return
+        if method=="level":lines=[f"Lv. {level}: {MOVES[key].name} (`{key}`)" for level,key in entry["level"]]
+        elif method in {"tm","hm"}:lines=[f"{MOVES[key].name} (`{key}`)" for key in entry["machine"] if (key in HM_MOVES)==(method=="hm")]
+        elif method in {"tutor","egg"}:lines=[f"{MOVES[key].name} (`{key}`)" for key in entry[method]]
+        elif method=="relearn":lines=[f"{MOVES[key].name} (`{key}`)" for level,key in entry["level"] if level<=owned.level]
+        else:await ctx.send("Choose level, tm, hm, tutor, egg, or relearn.");return
+        embed=discord.Embed(title=f"{SPECIES[owned.species_id].name} · {method.upper()} moves",color=discord.Color.gold())
+        for start in range(0,len(lines),15):embed.add_field(name="Compatible moves" if start==0 else "More",value="\n".join(lines[start:start+15]),inline=False)
+        if not lines:embed.description="No compatible moves for this method."
+        embed.set_footer(text="Teach with poke teach <tm|hm|tutor|relearn> <move_key> <slot-or-name>. Egg moves require breeding.")
+        await ctx.send(embed=embed)
+
+    async def teach_owned_move(self,user,method,move,identifier):
+        key=move.casefold().replace("-","_").replace(" ","_")
+        if method not in {"tm","hm","tutor","relearn"} or key not in MOVES:return False,"Choose tm, hm, tutor or relearn and a move key from poke learnset.",None
+        async with self.lock(("user",user.id)):
+            if self.trainer_in_active_battle(user.id):return False,"Finish your active battle before teaching a move.",None
+            conf=copy.deepcopy(await self.config.user(user).all());raw=self.find_owned(conf,identifier)
+            if not raw:return False,"Choose a party slot or unique Pokemon name.",None
+            if self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved in a trade or gift.",None
+            owned=OwnedPokemon.from_raw(raw);entry=MOVE_ACQUISITION.get(str(owned.species_id))
+            if not entry:return False,"This teaching catalog covers Kanto and Johto species.",None
+            if key in owned.moves:return False,"That Pokemon already knows this move.",None
+            if owned.pending_moves:return False,"Resolve the pending choice with poke moves first.",None
+            compatible=(key in entry["machine"] and (key in HM_MOVES)==(method=="hm")) if method in {"tm","hm"} else key in entry["tutor"] if method=="tutor" else any(level<=owned.level and learned==key for level,learned in entry["level"])
+            if not compatible:return False,"That Pokemon cannot learn this move by that method.",None
+            item="heart_scale" if method=="relearn" else method+"_"+key;items=conf.setdefault("items",{})
+            if int(items.get(item,0))<1:return False,f"You need {MART_ITEMS[item][0]} from the Poke Mart.",None
+            if len(owned.moves)<4:
+                owned.moves=(*owned.moves,key);owned.move_pp[key]=MOVES[key].pp
+                if method!="hm":items[item]=int(items[item])-1
+                message=f"{SPECIES[owned.species_id].name} learned {MOVES[key].name}!"
+            else:owned.pending_moves.append(key);owned.pending_sources[key]=item;message="Choose a move to forget. Teaching items are consumed only after confirmation."
+            conf["collection"]=[owned.raw() if value.get("instance_id")==owned.instance_id else value for value in conf["collection"]];await self.config.user(user).set(conf)
+            return True,message,owned
+
+    @pokemon.command(name="teach")
+    async def pokemon_teach(self,ctx,method:str,move:str,*,identifier:str="1"):
+        """Teach a compatible move using a TM, HM, tutor voucher or Heart Scale."""
+        success,message,owned=await self.teach_owned_move(ctx.author,method.casefold(),move,identifier)
+        if not success:await ctx.send(message);return
+        key=move.casefold().replace("-","_").replace(" ","_");pending=key in owned.pending_moves
+        embed,files=await self.rendered_progression(owned,move_key=key,pending=pending)
+        await ctx.send(content=message,embed=embed,files=files,view=MoveLearnView(self,ctx.author.id,owned,key) if pending else None)
 
     @pokemon.command(name="moves")
     async def moves(self,ctx):

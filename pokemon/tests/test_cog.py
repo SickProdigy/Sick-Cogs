@@ -667,7 +667,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         pokemon=OwnedPokemon.create("full",19,23,seed=4)
         pokemon.moves=("tackle","tail_whip","quick_attack","hyper_fang");pokemon.pending_moves=["focus_energy"]
         section=StoredSection({"collection":[pokemon.raw()]})
-        cog=Pokemon.__new__(Pokemon);cog.config=SimpleNamespace(user=lambda user:section);cog.locks={}
+        cog=Pokemon.__new__(Pokemon);cog.config=SimpleNamespace(user=lambda user:section,trades=StoredValue({}));cog.locks={};cog.battles={}
         cog.rendered_progression=AsyncMock(return_value=(discord.Embed(title="Rattata learned Focus Energy!"),[]))
         response=SimpleNamespace(edit_message=AsyncMock(),send_message=AsyncMock())
         interaction=SimpleNamespace(user=SimpleNamespace(id=42),response=response)
@@ -920,7 +920,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(success);self.assertIn("active battle",message);self.assertEqual(section.value["items"]["potion"],1)
 
     def test_legacy_underleveled_evolution_move_repair_is_targeted(self):
-        rapidash=OwnedPokemon.create("rapidash",78,40,seed=4);rapidash.level=3;rapidash.moves=("stomp","tail_whip","growl","ember");rapidash.move_pp={key:1 for key in rapidash.moves}
+        rapidash=OwnedPokemon.create("rapidash",78,40,seed=4);rapidash.catalog_version="bundled-gen1-rby-v1";rapidash.level=3;rapidash.moves=("stomp","tail_whip","growl","ember");rapidash.move_pp={key:1 for key in rapidash.moves}
         repaired=OwnedPokemon.from_raw(repair_underleveled_evolution_moves(rapidash.raw()))
         self.assertEqual(repaired.moves,("ember",));self.assertEqual(repaired.move_pp,{"ember":1})
         rapidash.moves=("ember","agility");self.assertEqual(repair_underleveled_evolution_moves(rapidash.raw())["moves"],["ember","agility"])
@@ -1178,7 +1178,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual([(item["species_id"],item["level"]) for item in raw["battle"]["opponent_party"]],list(gym.team))
                 self.assertIn(gym.team[0][0],user_section.value["pokedex_seen"]);self.assertEqual(next_encounter_value.value,23)
                 self.assertEqual(battle.content_generation,2 if gym.region=="johto" else 1)
-                self.assertEqual(battle.catalog_version,"bundled-gen2-gs-v2" if gym.region=="johto" else "bundled-gen1-rby-v1")
+                self.assertEqual(battle.catalog_version,"bundled-gen2-gba-modern-v3" if gym.region=="johto" else "bundled-gen1-gba-modern-v2")
 
     async def test_gym_badge_settlement_is_idempotent(self):
         PokemonCatalog(Path(__file__).parents[1] / "gen1.json").load()

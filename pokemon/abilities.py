@@ -76,7 +76,7 @@ class AbilityEffects:
 
     def ability_status_immune(self,player,status):
         key=self.ability(player,attacking=not player)
-        return (key=='leaf_guard' and self.active_weather()=='sun') or (status=='poison' and key=='immunity') or (status=='burn' and key=='water_veil') or (status=='freeze' and key=='magma_armor') or (status=='paralysis' and key=='limber') or (status=='sleep' and key in {'insomnia','vital_spirit'}) or (status=='confusion' and key=='own_tempo') or (status=='flinch' and key=='inner_focus')
+        return (key=='leaf_guard' and self.active_weather()=='sun') or (status in {'poison','toxic'} and key=='immunity') or (status=='burn' and key=='water_veil') or (status=='freeze' and key=='magma_armor') or (status=='paralysis' and key=='limber') or (status=='sleep' and key in {'insomnia','vital_spirit'}) or (status=='confusion' and key=='own_tempo') or (status=='flinch' and key=='inner_focus')
 
     def ability_stat(self,player,stat,value):
         key=self.ability(player);status=self.player_status if player else self.wild_status;weather=self.active_weather()
@@ -147,7 +147,7 @@ class AbilityEffects:
             if left in {'male','female'} and right in {'male','female'} and left!=right:self.effect_side(player)['attracted_by']=self.effect_identity(not player)
 
     def ability_indirect_immune(self,player,reason):
-        return self.ability(player)=='magic_guard' and reason in {'burn','poison','weather','binding','seed','curse','recoil','crash','liquid_ooze'}
+        return self.ability(player)=='magic_guard' and reason in {'burn','poison','weather','binding','seed','curse','recoil','crash','liquid_ooze','nightmare'}
 
     def ability_end_turn(self):
         lines=[]

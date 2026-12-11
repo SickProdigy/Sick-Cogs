@@ -1,5 +1,5 @@
 {
-  "default": "bundled-gen1-rby-v1",
+  "default": "bundled-gen1-gba-modern-v2",
   "dimensions": [
     "typing",
     "stats",
@@ -466,6 +466,82 @@
       },
       "generation": 2,
       "parent": "bundled-gen2-gs-v1"
+    },
+    "bundled-gen1-gba-modern-v2": {
+      "dimensions": {
+        "abilities": {
+          "status": "active",
+          "version": "modern-kanto-johto-v1"
+        },
+        "evolution_methods": {
+          "status": "active",
+          "version": "modern-kanto-johto-v1"
+        },
+        "items": {
+          "status": "active",
+          "version": "modern-kanto-johto-v1"
+        },
+        "learnsets": {
+          "status": "active",
+          "version": "gba-kanto-johto-v1"
+        },
+        "stats": {
+          "status": "active",
+          "version": "modern-kanto-johto-v1"
+        },
+        "terrain": {
+          "status": "reserved",
+          "version": "reserved-v1"
+        },
+        "typing": {
+          "status": "active",
+          "version": "modern-kanto-johto-v1"
+        },
+        "weather": {
+          "status": "active",
+          "version": "modern-kanto-johto-v1"
+        }
+      },
+      "generation": 1,
+      "parent": "bundled-gen1-rby-v1"
+    },
+    "bundled-gen2-gba-modern-v3": {
+      "dimensions": {
+        "abilities": {
+          "status": "active",
+          "version": "modern-kanto-johto-v1"
+        },
+        "evolution_methods": {
+          "status": "active",
+          "version": "modern-kanto-johto-v1"
+        },
+        "items": {
+          "status": "active",
+          "version": "modern-kanto-johto-v1"
+        },
+        "learnsets": {
+          "status": "active",
+          "version": "gba-kanto-johto-v1"
+        },
+        "stats": {
+          "status": "active",
+          "version": "modern-kanto-johto-v1"
+        },
+        "terrain": {
+          "status": "reserved",
+          "version": "reserved-v1"
+        },
+        "typing": {
+          "status": "active",
+          "version": "modern-kanto-johto-v1"
+        },
+        "weather": {
+          "status": "active",
+          "version": "modern-kanto-johto-v1"
+        }
+      },
+      "generation": 2,
+      "parent": "bundled-gen2-gs-v2"
     }
   },
   "schema": 1

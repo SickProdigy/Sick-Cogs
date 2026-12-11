@@ -119,6 +119,7 @@ class BattleRenderer:
         return data
 
     async def get_item_sprite(self,key):
+        if key.startswith(("tm_","hm_","tutor_")):raise RenderError("Teaching items use local icons.")
         name=ITEM_SPRITES.get(str(key))
         if name is None:raise RenderError("Unknown Mart item sprite.")
         path=self.cache_dir/f"item-{name}.png"
@@ -466,6 +467,8 @@ class BattleRenderer:
             draw.ellipse((x-25,y-25,x+25,y+25),fill=color,outline=(42,70,58),width=3);draw.rectangle((x-24,y-2,x+24,y+6),fill=(245,239,207));draw.ellipse((x-7,y-7,x+7,y+7),fill=(245,239,207),outline=(42,70,58),width=2)
         elif key in {"potion","revive"}:
             color=(205,90,119) if key=="potion" else (238,190,64);draw.rounded_rectangle((x-17,y-19,x+17,y+25),7,fill=color,outline=(42,70,58),width=3);draw.rectangle((x-9,y-28,x+9,y-18),fill=(225,231,216),outline=(42,70,58),width=2);draw.line((x-9,y+2,x+9,y+2),fill=(245,239,207),width=4)
+        elif key.startswith(("tm_","hm_","tutor_")) or key=="heart_scale":
+            draw.ellipse((x-22,y-22,x+22,y+22),fill=(145,186,187),outline=(42,70,58),width=3);draw.text((x,y),key.split("_")[0].upper() if key!="heart_scale" else "HS",fill=(42,70,58),font=ImageFont.load_default(size=17),anchor="mm")
         elif key in HELD_ITEMS:
             draw.ellipse((x-22,y-22,x+22,y+22),fill=(201,177,97),outline=(42,70,58),width=3)
             draw.text((x,y),{"metal_coat":"M","kings_rock":"K","dragon_scale":"D","upgrade":"U"}.get(key,"".join(word[0] for word in key.split("_")[:2]).upper()),fill=(42,70,58),font=ImageFont.load_default(size=24),anchor="mm")
@@ -509,7 +512,7 @@ class BattleRenderer:
             if data:
                 icon=self._open(data,(58,58),trim=True,upscale=True);canvas.paste(icon,(left+(35 if columns==3 else 48)-icon.width//2,top+41-icon.height//2),icon)
             else:self._mart_icon(draw,key,(left+(35 if columns==3 else 48),top+41))
-            draw.text((left+(70 if columns==3 else 88),top+10),label,fill=(42,70,58),font=ImageFont.load_default(size=22),stroke_width=1,stroke_fill=(42,70,58));draw.text((left+(70 if columns==3 else 88),top+43),f"{price:,} {currency}",fill=(55,80,68),font=ImageFont.load_default(size=18 if columns==3 else 25))
+            draw.text((left+(70 if columns==3 else 88),top+10),label,fill=(42,70,58),font=ImageFont.load_default(size=min(22,max(11,260//max(1,len(label)))) if columns==3 else 22),stroke_width=1,stroke_fill=(42,70,58));draw.text((left+(70 if columns==3 else 88),top+43),f"{price:,} {currency}",fill=(55,80,68),font=ImageFont.load_default(size=18 if columns==3 else 25))
         draw.text((45,598),f"{scope.upper()} BANK · USE THE BUTTONS BELOW TO BUY ONE",fill=(65,91,78),font=ImageFont.load_default(size=14))
         return self._save(canvas)
 
