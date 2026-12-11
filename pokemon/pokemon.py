@@ -16,6 +16,7 @@ from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
 from .data import EVOLUTIONS,MOVES,MOVE_ACQUISITION,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
+from .daycare import MAX_EGGS,daycare_state,breeding_pair,advance_daycare
 from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,evolution_hint
 from .gyms import COMPLETED_GYMS,GYMS,earned_badges,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
 from .pokedex import POKEDEX_STYLES,PokedexSession,PokedexView,render_pokedex,resolve_style
@@ -25,7 +26,7 @@ from .views import STARTERS,HeldItemView,BagView,BattleView,CollectionBrowserVie
 log=logging.getLogger("red.sick-cogs.Pokemon")
 CONFIG_IDENTIFIER=813604927242
 GUILD={"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
-USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
+USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
 HM_MOVES={"cut","fly","surf","strength","flash","rock_smash","waterfall","dive"}
 MACHINE_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["machine"]})
 TUTOR_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["tutor"]})
@@ -353,7 +354,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.39";__author__="SickProdigy"
+    __version__="1.4.40";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -706,13 +707,13 @@ class Pokemon(commands.Cog):
                     if self.trainer_in_active_battle(int(record["offerer_id"])) or self.trainer_in_active_battle(int(record.get("recipient_id") or 0)):raise ValueError("Finish both trainers’ active battles before accepting the trade.")
                     if gift:
                         offered_ids=list(record.get("offered_ids",[]));owned={raw.get("instance_id"):dict(raw) for raw in offerer.get("collection",[])};offered=[owned.get(identity) for identity in offered_ids]
-                        if not offered_ids or any(raw is None for raw in offered) or len(offerer.get("collection",[]))-len(offered_ids)<1:record["state"]="invalid";trades[str(trade_id)]=record;await self.config.trades.set(trades);return record
+                        if not offered_ids or any(raw is None or raw.get("in_daycare") for raw in offered) or len(offerer.get("collection",[]))-len(offered_ids)<1:record["state"]="invalid";trades[str(trade_id)]=record;await self.config.trades.set(trades);return record
                         capacity=await self.vip_capacity(int(record.get("recipient_id") or 0));needed=sum(1 for raw in offered if not any(item.get("instance_id")==raw["instance_id"] for item in recipient.get("collection",[])))
                         if len(recipient.get("collection",[]))+needed>capacity:raise ValueError(f"The receiving trainer does not have {needed} free collection slot(s).")
                         record["offered_pokemon"]=offered
                     else:
                         offered=next((dict(raw) for raw in offerer.get("collection",[]) if raw.get("instance_id")==record["offered_id"]),None);requested=next((dict(raw) for raw in recipient.get("collection",[]) if raw.get("instance_id")==record["requested_id"]),None)
-                        if not offered or not requested:record["state"]="invalid";trades[str(trade_id)]=record;await self.config.trades.set(trades);return record
+                        if not offered or not requested or offered.get("in_daycare") or requested.get("in_daycare"):record["state"]="invalid";trades[str(trade_id)]=record;await self.config.trades.set(trades);return record
                         record["offered_pokemon"]=offered;record["requested_pokemon"]=requested
                     record["state"]="settling";trades[str(trade_id)]=record;await self.config.trades.set(trades)
                 evolutions=[]
@@ -860,6 +861,8 @@ class Pokemon(commands.Cog):
             if not owned_raw:
                 await i.response.send_message("Your active party needs repair.",ephemeral=True);return
             owned=OwnedPokemon.from_raw(owned_raw)
+            if owned.in_daycare:
+                await i.response.send_message("Withdraw your lead Pokemon from Day Care first.",ephemeral=True);return
             if owned.pending_moves:
                 await i.response.send_message("Your active Pokemon has an unfinished move choice. Use `pokemon moves` first.",ephemeral=True);return
             if encounter_needs_level_migration(raw):
@@ -1073,8 +1076,8 @@ class Pokemon(commands.Cog):
                 await interaction.response.send_message("That Pokemon is no longer in your collection.",ephemeral=True);return
             if self.trainer_in_active_battle(interaction.user.id):
                 await interaction.response.send_message("Finish your active battle before changing moves.",ephemeral=True);return
-            if self.trade_reserved(await self.config.trades(),identity):
-                await interaction.response.send_message("That Pokemon is reserved in a trade or gift.",ephemeral=True);return
+            if raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),identity):
+                await interaction.response.send_message("That Pokemon is reserved at Day Care or in a trade or gift.",ephemeral=True);return
             pokemon=OwnedPokemon.from_raw(raw)
             if new_move not in pokemon.pending_moves:
                 await interaction.response.send_message("That move choice is no longer pending.",ephemeral=True);return
@@ -1234,7 +1237,7 @@ class Pokemon(commands.Cog):
             elif battle.state=="caught":entry["caught"]+=1
             elif battle.state in {"lost","ran","expired"}:entry["escaped"]+=1
         recorded.append(key);conf["recorded_battles"]=recorded[-500:]
-        rewards=self.grant_achievement_rewards(conf)+self.grant_daily_research(conf)
+        rewards=self.grant_achievement_rewards(conf)+self.grant_daily_research(conf)+advance_daycare(conf,battle)
         if battle.state in {"won","caught"} and battle.effects.get("pay_day"):
             credit=max(0,int(battle.effects["pay_day"]));conf["pay_day_credit"]=max(0,int(conf.get("pay_day_credit",0)))+credit
             rewards.append(f"Pay Day: {credit:,} credit for the Poke Mart")
@@ -1520,7 +1523,7 @@ class Pokemon(commands.Cog):
         if len(conf.get("collection",[]))<=1:await ctx.send("You must keep at least one Pokemon.");return
         if identity in conf.get("party",[]):await ctx.send(f"Remove **{name}** from your party before releasing it.");return
         trades=await self.config.trades()
-        if self.trade_reserved(trades,identity):await ctx.send(f"**{name}** is reserved in a pending trade or gift.");return
+        if raw.get("in_daycare") or self.trade_reserved(trades,identity):await ctx.send(f"**{name}** is reserved at Day Care or in a pending trade or gift.");return
         if self.trainer_in_active_battle(ctx.author.id):await ctx.send("Finish your active battle before releasing a Pokemon.");return
         await ctx.send(f"Release **{name} · Lv.{raw['level']}** permanently? This cannot be undone.",view=ReleasePokemonView(self,ctx.author.id,identity,name))
 
@@ -1530,7 +1533,7 @@ class Pokemon(commands.Cog):
         name=raw.get("nickname") or SPECIES[raw["species_id"]].name
         if len(conf.get("collection",[]))<=1:await interaction.response.edit_message(content="You must keep at least one Pokemon.",view=None);return
         if identity in conf.get("party",[]):await interaction.response.edit_message(content=f"Remove **{name}** from your party before releasing it.",view=None);return
-        if self.trade_reserved(await self.config.trades(),identity):await interaction.response.edit_message(content=f"**{name}** is reserved in a pending trade or gift.",view=None);return
+        if raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),identity):await interaction.response.edit_message(content=f"**{name}** is reserved at Day Care or in a pending trade or gift.",view=None);return
         if self.trainer_in_active_battle(interaction.user.id):await interaction.response.edit_message(content="Finish your active battle before releasing a Pokemon.",view=None);return
         await interaction.response.edit_message(content=f"Release **{name} · Lv.{raw['level']}** permanently? This cannot be undone.",view=ReleasePokemonView(self,interaction.user.id,identity,name,source_message))
 
@@ -1540,7 +1543,7 @@ class Pokemon(commands.Cog):
             if identity not in owned:await interaction.response.edit_message(content="That Pokemon is no longer available.",view=None);return
             if len(conf.get("collection",[]))<=1 or identity in conf.get("party",[]):await interaction.response.edit_message(content="That Pokemon can no longer be released safely.",view=None);return
             if self.trainer_in_active_battle(interaction.user.id):await interaction.response.send_message("Finish your active battle first.",ephemeral=True);return
-            if self.trade_reserved(await self.config.trades(),identity):await interaction.response.send_message("That Pokemon is reserved in a pending trade or gift.",ephemeral=True);return
+            if owned[identity].get("in_daycare") or self.trade_reserved(await self.config.trades(),identity):await interaction.response.send_message("That Pokemon is reserved at Day Care or in a pending trade or gift.",ephemeral=True);return
             conf["collection"]=[raw for raw in conf["collection"] if raw.get("instance_id")!=identity];await self.config.user(interaction.user).set(conf)
         await interaction.response.edit_message(content=f"**{name}** was released. The collection slot is now free.",view=None)
         if source_message is not None:
@@ -1557,6 +1560,8 @@ class Pokemon(commands.Cog):
         async with self.lock(("user",interaction.user.id)):
             conf=await self.config.user(interaction.user).all();owned={raw["instance_id"]:raw for raw in conf.get("collection",[])}
             if identity not in owned:await interaction.response.edit_message(content="That Pokemon is no longer in your collection.",view=None);return
+            if owned[identity].get("in_daycare"):
+                await interaction.response.send_message("Withdraw that Pokemon from Day Care first.",ephemeral=True);return
             party=[value for value in conf.get("party",[]) if value in owned];name=owned[identity].get("nickname") or SPECIES[owned[identity]["species_id"]].name
             if target==identity:await interaction.response.edit_message(content=f"**{name}** already occupies that slot.",view=None);return
             source=party.index(identity) if identity in party else None
@@ -1642,7 +1647,7 @@ class Pokemon(commands.Cog):
         side="offerer" if interaction.user.id==int(record["offerer_id"]) else "recipient"
         if record.get(f"{side}_locked"):await interaction.response.send_message("Unlock your offer before choosing a different Pokemon.",ephemeral=True);return
         conf=await self.config.user(interaction.user).all();ordered=self.sorted_collection(conf);trades=await self.config.trades();current=record.get("offered_id" if side=="offerer" else "requested_id")
-        available=[(index+1,item) for index,item in enumerate(ordered) if item["instance_id"]==current or not self.trade_reserved(trades,item["instance_id"],trade_id)]
+        available=[(index+1,item) for index,item in enumerate(ordered) if not item.get("in_daycare") and (item["instance_id"]==current or not self.trade_reserved(trades,item["instance_id"],trade_id))]
         per_page=25;pages=max(1,(len(available)+per_page-1)//per_page);page=max(1,min(page,pages));shown=available[(page-1)*per_page:page*per_page]
         embed=discord.Embed(title=f"Choose your trade Pokemon · Page {page}/{pages}",description="Your selection stays private until you choose it.",color=discord.Color.blurple());view=TradeSelectionView(self,trade_id,interaction.user.id,page,pages,shown)
         if edit:await interaction.response.edit_message(embed=embed,view=view)
@@ -1657,7 +1662,7 @@ class Pokemon(commands.Cog):
             else:await interaction.response.send_message("This trade belongs to other trainers.",ephemeral=True);return
             if record.get(f"{side}_locked"):await interaction.response.send_message("Unlock your offer before changing it.",ephemeral=True);return
             conf=await self.config.user(interaction.user).all();raw=next((item for item in conf.get("collection",[]) if item.get("instance_id")==instance_id),None)
-            if not raw or self.trade_reserved(trades,instance_id,trade_id):await interaction.response.edit_message(content="That Pokemon is unavailable for this trade.",embed=None,view=None);return
+            if not raw or raw.get("in_daycare") or self.trade_reserved(trades,instance_id,trade_id):await interaction.response.edit_message(content="That Pokemon is unavailable for this trade.",embed=None,view=None);return
             record[f"{field}_id"]=instance_id;record[f"{field}_name"]=raw.get("nickname") or SPECIES[raw["species_id"]].name;record[f"{field}_level"]=int(raw["level"]);record[f"{field}_gender"]=raw.get("gender","unknown");record[f"{field}_shiny"]=bool(raw.get("shiny",False))
             record["state"]="lobby";record["offerer_confirmed"]=False;record["recipient_confirmed"]=False;trades[str(trade_id)]=record;await self.config.trades.set(trades)
         await interaction.response.edit_message(content=f"Selected **{record[f'{field}_name']}**. Return to the trade card and lock your offer when ready.",embed=None,view=None);await self.refresh_trade_lobby(record)
@@ -1722,8 +1727,8 @@ class Pokemon(commands.Cog):
             if not 1<=your_slot<=len(offered_list):await ctx.send("Your collection number is unavailable. Check `pokemon collection`.");return
             if not 1<=their_slot<=len(requested_list):await ctx.send(f"{member.display_name}’s collection number is unavailable.");return
             offered=offered_list[your_slot-1];requested=requested_list[their_slot-1];trades=await self.config.trades()
-            if self.trade_reserved(trades,offered["instance_id"]):await ctx.send("Your selected Pokemon is already reserved in another trade.");return
-            if self.trade_reserved(trades,requested["instance_id"]):await ctx.send("Their selected Pokemon is already reserved in another trade.");return
+            if offered.get("in_daycare") or self.trade_reserved(trades,offered["instance_id"]):await ctx.send("Your selected Pokemon is reserved at Day Care or in another trade.");return
+            if requested.get("in_daycare") or self.trade_reserved(trades,requested["instance_id"]):await ctx.send("Their selected Pokemon is reserved at Day Care or in another trade.");return
             trade_id=int(await self.config.next_trade());await self.config.next_trade.set(trade_id+1);now=datetime.now(timezone.utc)
             record={"trade_id":trade_id,"state":"offered","offerer_id":ctx.author.id,"recipient_id":member.id,"offerer_name":ctx.author.display_name,"recipient_name":member.display_name,"offered_id":offered["instance_id"],"requested_id":requested["instance_id"],"offered_name":offered.get("nickname") or SPECIES[offered["species_id"]].name,"requested_name":requested.get("nickname") or SPECIES[requested["species_id"]].name,"offered_level":int(offered["level"]),"requested_level":int(requested["level"]),"offered_gender":offered.get("gender","unknown"),"requested_gender":requested.get("gender","unknown"),"offered_shiny":bool(offered.get("shiny",False)),"requested_shiny":bool(requested.get("shiny",False)),"created_at":now.isoformat(),"expires_at":(now+timedelta(seconds=TRADE_TIMEOUT_SECONDS)).isoformat(),"guild_id":ctx.guild.id,"channel_id":ctx.channel.id,"message_id":None}
             trades[str(trade_id)]=record;await self.config.trades.set(trades)
@@ -1751,7 +1756,7 @@ class Pokemon(commands.Cog):
             if any(slot<1 or slot>len(ordered) for slot in slots):await ctx.send("One of those collection numbers is unavailable. Check `pokemon collection`.");return
             if len(ordered)-len(slots)<1:await ctx.send("You must keep at least one Pokemon.");return
             offered=[ordered[slot-1] for slot in slots];trades=await self.config.trades()
-            if any(self.trade_reserved(trades,raw["instance_id"]) for raw in offered):await ctx.send("One of those Pokemon is already reserved in another trade or gift.");return
+            if any(raw.get("in_daycare") or self.trade_reserved(trades,raw["instance_id"]) for raw in offered):await ctx.send("One of those Pokemon is reserved at Day Care or in another trade or gift.");return
             trade_id=int(await self.config.next_trade());await self.config.next_trade.set(trade_id+1);now=datetime.now(timezone.utc);details=[{"name":raw.get("nickname") or SPECIES[raw["species_id"]].name,"level":int(raw["level"]),"gender":raw.get("gender","unknown"),"shiny":bool(raw.get("shiny",False))} for raw in offered]
             record={"trade_id":trade_id,"kind":"gift","state":"offered","offerer_id":ctx.author.id,"recipient_id":member.id,"offerer_name":ctx.author.display_name,"recipient_name":member.display_name,"offered_ids":[raw["instance_id"] for raw in offered],"offered_details":details,"created_at":now.isoformat(),"expires_at":(now+timedelta(seconds=TRADE_TIMEOUT_SECONDS)).isoformat(),"guild_id":ctx.guild.id,"channel_id":ctx.channel.id,"message_id":None};trades[str(trade_id)]=record;await self.config.trades.set(trades)
         view=TradeView(self,trade_id,ctx.author.id,member.id)
@@ -1841,7 +1846,9 @@ class Pokemon(commands.Cog):
             else:
                 wanted=identifier.casefold();matches=[raw["instance_id"] for raw in ordered if (raw.get("nickname") or SPECIES[raw["species_id"]].name).casefold()==wanted]
             if len(matches)!=1:await ctx.send("Use a collection number or unique Pokemon name.");return
-            identity=matches[0];party=[value for value in conf["party"] if value!=identity]
+            identity=matches[0]
+            if next(raw for raw in ordered if raw["instance_id"]==identity).get("in_daycare"):await ctx.send("Withdraw that Pokemon from Day Care first.");return
+            party=[value for value in conf["party"] if value!=identity]
             if slot is None:party.append(identity)
             elif 1<=slot<=6:
                 party.insert(min(slot-1,len(party)),identity)
@@ -1864,6 +1871,90 @@ class Pokemon(commands.Cog):
             if 1<=slot<=len(conf["party"]):return owned.get(conf["party"][slot-1])
         wanted=str(identifier).casefold();matches=[raw for key,raw in owned.items() if key.startswith(str(identifier)) or (raw.get("nickname") or SPECIES[raw["species_id"]].name).casefold()==wanted]
         return matches[0] if len(matches)==1 else None
+
+    @pokemon.group(name="daycare",invoke_without_command=True)
+    async def pokemon_daycare(self,ctx):
+        """View deposited parents, breeding compatibility and Egg progress."""
+        conf=await self.config.user(ctx.author).all();state=daycare_state(conf);owned={raw["instance_id"]:OwnedPokemon.from_raw(raw) for raw in conf.get("collection",[])}
+        parents=[owned[key] for key in state["parents"] if key in owned];pair,reason=breeding_pair(parents)
+        embed=discord.Embed(title="Pokemon Day Care",description=reason,color=discord.Color.gold())
+        for index,parent in enumerate(parents,1):embed.add_field(name=f"Parent {index}",value=f"{parent.nickname or SPECIES[parent.species_id].name} · Lv. {parent.level}")
+        eggs=[f"{index}. {'Ready to hatch' if not egg['cycles_remaining'] else str(egg['cycles_remaining'])+' cycles remaining'}" for index,egg in enumerate(state["eggs"],1)]
+        embed.add_field(name=f"Eggs {len(eggs)}/{MAX_EGGS}",value="\n".join(eggs) or "No Eggs yet.",inline=False)
+        embed.set_footer(text="Deposit/withdraw parents · One Egg per 5 won/caught battles · Hatch with poke daycare hatch <number>.")
+        await ctx.send(embed=embed)
+
+    async def daycare_deposit_owned(self,user,identifier):
+        async with self.lock(("user",user.id)):
+            if self.trainer_in_active_battle(user.id):return False,"Finish your active battle first."
+            conf=copy.deepcopy(await self.config.user(user).all());raw=self.find_owned(conf,identifier)
+            if not raw:return False,"Choose a party slot or unique Pokemon name."
+            state=daycare_state(conf)
+            if raw.get("in_daycare"):return False,"That Pokemon is already at Day Care."
+            if len(state["parents"])>=2:return False,"Withdraw a parent before depositing another."
+            if raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved at Day Care or in a trade or gift."
+            if raw.get("pending_moves"):return False,"Resolve its move choice before depositing it."
+            if not any(identity!=raw["instance_id"] for identity in conf.get("party",[])):return False,"Keep another Pokemon in your active party first."
+            if int(raw["species_id"])>251:return False,"This Day Care supports Kanto and Johto species."
+            state.setdefault("seed",str(random.SystemRandom().getrandbits(128)));state["parents"].append(raw["instance_id"]);state["progress"]=0;raw["in_daycare"]=True;conf["party"]=[key for key in conf.get("party",[]) if key!=raw["instance_id"]]
+            await self.config.user(user).set(conf)
+        return True,f"{SPECIES[raw['species_id']].name} was deposited at Day Care. Its health and held item are preserved."
+
+    @pokemon_daycare.command(name="deposit")
+    async def daycare_deposit(self,ctx,*,identifier:str):
+        """Deposit one owned Pokemon as a breeding parent."""
+        success,message=await self.daycare_deposit_owned(ctx.author,identifier);await ctx.send(message)
+
+    async def daycare_withdraw_owned(self,user,slot):
+        async with self.lock(("user",user.id)):
+            if self.trainer_in_active_battle(user.id):return False,"Finish your active battle first."
+            conf=copy.deepcopy(await self.config.user(user).all());state=daycare_state(conf)
+            if not 1<=slot<=len(state["parents"]):return False,"Choose deposited parent 1 or 2."
+            identity=state["parents"][slot-1];raw=next((raw for raw in conf.get("collection",[]) if raw["instance_id"]==identity),None)
+            if not raw:return False,"That parent is no longer in your collection."
+            raw["in_daycare"]=False;state["parents"].pop(slot-1);state["progress"]=0
+            if len(conf.get("party",[]))<6:conf.setdefault("party",[]).append(identity)
+            await self.config.user(user).set(conf)
+        return True,f"{SPECIES[raw['species_id']].name} returned from Day Care."
+
+    @pokemon_daycare.command(name="withdraw")
+    async def daycare_withdraw(self,ctx,slot:int):
+        """Withdraw deposited parent 1 or 2 without changing its traits."""
+        success,message=await self.daycare_withdraw_owned(ctx.author,slot);await ctx.send(message)
+
+    async def hatch_daycare_egg(self,user,slot,request_id=None):
+        async with self.lock(("user",user.id)):
+            if self.trainer_in_active_battle(user.id):return False,"Finish your active battle first.",None
+            conf=copy.deepcopy(await self.config.user(user).all());state=daycare_state(conf)
+            if request_id is not None and str(request_id) in state.get("hatch_requests",[]):return False,"That hatch request was already processed.",None
+            if not 1<=slot<=len(state["eggs"]):return False,"Choose an Egg number shown in poke daycare.",None
+            egg=state["eggs"][slot-1]
+            if int(egg["cycles_remaining"])>0:return False,"That Egg is not ready to hatch yet.",None
+            if len(conf.get("collection",[]))>=await self.vip_capacity(user.id):return False,"Your collection is full. The ready Egg will stay safe at Day Care.",None
+            owned=OwnedPokemon.from_raw(egg["pokemon"])
+            if any(raw["instance_id"]==owned.instance_id for raw in conf.get("collection",[])):return False,"That Egg has already hatched.",None
+            owned.caught_at=datetime.now(timezone.utc).isoformat();conf.setdefault("collection",[]).append(owned.raw());state["eggs"].pop(slot-1)
+            if len(conf.get("party",[]))<6:conf.setdefault("party",[]).append(owned.instance_id)
+            if request_id is not None:state["hatch_requests"]=[*state.get("hatch_requests",[]),str(request_id)][-100:]
+            register_owned_species(conf,owned.raw());self.grant_achievement_rewards(conf);await self.config.user(user).set(conf)
+        return True,f"The Egg hatched into {SPECIES[owned.species_id].name}!",owned
+
+    @pokemon_daycare.command(name="hatch")
+    async def daycare_hatch(self,ctx,slot:int):
+        """Hatch a ready Egg while respecting your collection capacity."""
+        success,message,owned=await self.hatch_daycare_egg(ctx.author,slot,request_id=ctx.message.id)
+        if not success:await ctx.send(message);return
+        embed=discord.Embed(title=message,description=f"Lv. {owned.level} · {'Shiny!' if owned.shiny else 'Your new partner is ready.'}",color=discord.Color.gold());embed.set_thumbnail(url=sprite(owned.species_id,shiny=owned.shiny));await ctx.send(embed=embed)
+
+    @pokemon_daycare.command(name="discard")
+    async def daycare_discard(self,ctx,slot:int,confirmation:str):
+        """Discard one Egg using an explicit confirm argument."""
+        if confirmation.casefold()!="confirm":await ctx.send("Use poke daycare discard <number> confirm.");return
+        async with self.lock(("user",ctx.author.id)):
+            conf=copy.deepcopy(await self.config.user(ctx.author).all());state=daycare_state(conf)
+            if not 1<=slot<=len(state["eggs"]):await ctx.send("Choose an Egg number shown in poke daycare.");return
+            state["eggs"].pop(slot-1);await self.config.user(ctx.author).set(conf)
+        await ctx.send("The selected Egg was discarded.")
 
     @pokemon.command(name="learnset")
     async def pokemon_learnset(self,ctx,identifier:str="1",method:str="level"):
@@ -1890,7 +1981,7 @@ class Pokemon(commands.Cog):
             if self.trainer_in_active_battle(user.id):return False,"Finish your active battle before teaching a move.",None
             conf=copy.deepcopy(await self.config.user(user).all());raw=self.find_owned(conf,identifier)
             if not raw:return False,"Choose a party slot or unique Pokemon name.",None
-            if self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved in a trade or gift.",None
+            if raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved at Day Care or in a trade or gift.",None
             owned=OwnedPokemon.from_raw(raw);entry=MOVE_ACQUISITION.get(str(owned.species_id))
             if not entry:return False,"This teaching catalog covers Kanto and Johto species.",None
             if key in owned.moves:return False,"That Pokemon already knows this move.",None
@@ -1951,7 +2042,7 @@ class Pokemon(commands.Cog):
             if self.trainer_in_active_battle(user.id):return False,"Finish your active battle before changing held items."
             section=self.config.user(user);conf=await section.all();raw=self.find_owned(conf,identifier)
             if not raw:return False,"Choose a party slot or unique Pokemon name."
-            if self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved in a pending trade or gift."
+            if raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved at Day Care or in a pending trade or gift."
             old=raw.get("held_item","");items=conf.setdefault("items",{})
             if old==item_key:return False,"That Pokemon already holds this item."
             if item_key is None and not old:return False,"That Pokemon is not holding an item."
@@ -2097,7 +2188,7 @@ class Pokemon(commands.Cog):
             if not raw:return False,"Choose a party slot or unique Pokemon name.",None,None
             target=STONE_EVOLUTIONS[item_key].get(int(raw.get("species_id",0)));name=raw.get("nickname") or SPECIES[raw["species_id"]].name
             if not target:return False,f"{name} cannot evolve with a {MART_ITEMS[item_key][0]}.",None,None
-            if self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved in a pending trade or gift.",None,None
+            if raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved at Day Care or in a pending trade or gift.",None,None
             items=conf.setdefault("items",{})
             if int(items.get(item_key,0))<1:return False,f"You have no {MART_ITEMS[item_key][0]}s.",None,None
             items[item_key]=int(items.get(item_key,0))-1;evolved,event=evolve_owned_raw(raw,target);raw.update(evolved);register_owned_species(conf,evolved);conf["items"]=items;await self.config.user(user).set(conf)

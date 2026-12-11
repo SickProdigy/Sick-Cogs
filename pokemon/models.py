@@ -43,6 +43,7 @@ class OwnedPokemon:
     friendship: int = 70
     held_item: str = ""
     pending_sources: dict = field(default_factory=dict)
+    in_daycare: bool = False
 
     def __post_init__(self):
         self.friendship=max(0,min(255,int(self.friendship)))
@@ -223,7 +224,8 @@ class Battle(BattleEffects):
         return resolve_ruleset(self.ruleset)
 
     def initialize_party(self, party):
-        self.party = list(party)
+        self.party = [pokemon for pokemon in party if not pokemon.in_daycare]
+        if not self.party:raise BattleError("Withdraw a Pokemon from Day Care before battling.")
         self.party_hp = {
             pokemon.instance_id:max(0,min(self.max_hp(pokemon),int(pokemon.current_hp)))
             if pokemon.current_hp is not None else self.max_hp(pokemon)

@@ -115,7 +115,7 @@ Abilities now participate in entry triggers, stat and accuracy changes, immuniti
 
 Pay Day awards trainer-wide Mart credit only on a won/caught encounter, through the existing replay-safe result settlement. Purchases spend that credit before Red bank currency and save the remaining credit together with the received inventory. `[p]poke stats` shows the credit balance. This credit does not deposit into a server bank, so it cannot be duplicated across global/server-local banking modes.
 
-The wider Kanto/Johto catch-up remains in progress: Day Care/breeding and later trainer progression remain outstanding. Current content remains 251 species and 16 Gyms. Production bot reloads and Discord acceptance are separate from automated validation.
+The wider Kanto/Johto catch-up remains in progress: trainer progression beyond Gyms and protected player battles remain outstanding. Current content remains 251 species and 16 Gyms. Production bot reloads and Discord acceptance are separate from automated validation.
 
 ### Expanded held items and berries
 
@@ -123,7 +123,7 @@ The Bag and Mart use 15-item image pages with trainer-only Previous/Next control
 
 Supported items include type boosters, Choice Band (saved move lock and Struggle fallback), Leftovers, Shell Bell, Focus Band, Quick Claw, Scope Lens, Bright Powder/Lax Incense, Light Ball, Thick Club, Metal Powder, Lucky Punch/Stick, Macho Brace, Exp Share, Lucky Egg, Amulet Coin, Soothe Bell, Everstone, White Herb and Mental Herb. Everstone blocks level/trade evolution. Exp Share includes conscious holders in the existing equal-share experience pool; Lucky Egg multiplies its holder’s share. Amulet Coin doubles Pay Day credit when its holder participated; it does not invent trainer prize money. Soothe Bell boosts the cog’s battle/level friendship gains.
 
-Held Oran/Sitrus berries restore HP, status berries and Lum/Persim cure their conditions, Leppa restores depleted PP, flavor berries heal with nature-dependent confusion, and pinch/Lansat/Starf berries activate at the proper HP threshold (including Gluttony). Consumption changes the owned held-item record and survives battle reload and party settlement, including losses. Berries are currently held consumables, rather than additional field-medicine controls. Wild held-item drop tables and breeding-related item effects remain with their acquisition/breeding milestones. Trick and theft persist real item exchanges; Knock Off suppresses an item for the encounter without deleting it from ownership.
+Held Oran/Sitrus berries restore HP, status berries and Lum/Persim cure their conditions, Leppa restores depleted PP, flavor berries heal with nature-dependent confusion, and pinch/Lansat/Starf berries activate at the proper HP threshold (including Gluttony). Consumption changes the owned held-item record and survives battle reload and party settlement, including losses. Berries are currently held consumables, rather than additional field-medicine controls. Wild held-item drop tables remain an acquisition follow-up. Everstone and Flame Body/Magma Armor also participate in the Day Care workflow. Trick and theft persist real item exchanges; Knock Off suppresses an item for the encounter without deleting it from ownership.
 
 ### GBA move acquisition
 
@@ -135,6 +135,16 @@ Teaching validates ownership, compatibility, battle/trade locks and inventory. A
 
 The additional move handlers cover Fly/Dive/Bounce/Razor Wind, Toxic escalation, Nightmare, Belly Drum, Attract, Sleep Talk/Assist, Taunt/Torment/Imprison, Wish/Yawn, Stockpile/Swallow/Spit Up, item exchanges/removal/recovery, role/skill copying, Magic Coat/Snatch, Hail, sports, Focus Punch/Fake Out, variable power and negative self-stat changes. Rendering never advances these effects. New captures use `bundled-gen1-gba-modern-v2` or `bundled-gen2-gba-modern-v3`; older manifest entries remain valid.
 
+### Day Care and Eggs
+
+Use `[p]poke daycare` for parent compatibility and the numbered Egg queue. `[p]poke daycare deposit <slot-or-name>` deposits up to two owned parents; keep another Pokemon in the active party. `[p]poke daycare withdraw <1|2>` returns a parent to the party when there is room. Deposited parents remain in your collection/capacity, retain health/status/PP/held items, and cannot be battled, traded, gifted, released, equipped, taught or placed into the party until withdrawn. Depositing/withdrawing grants no healing or passive experience.
+
+Compatibility uses Egg Groups, sex and Ditto rules; Undiscovered-group species and two Ditto cannot breed. Eggs use the lowest family species within the 251-species boundary, including Pichu/Elekid/Tyrogue and the other Johto babies; later-generation babies are excluded. A compatible pair produces one Egg after five won/caught encounters, with at most ten Eggs waiting. Existing Eggs advance one hatch cycle per won/caught encounter, or two when a conscious active-party Pokemon has Flame Body/Magma Armor. Running, losses, idle chat and restarted/replayed battle settlement grant no cycles. This deliberately replaces cartridge walking/step rolls with battle progress.
+
+Egg species, shiny state, IVs, nature, ability and inherited moves are rolled once from a saved seed/sequence before the Egg is shown. Three distinct IVs come from the parents; Everstone preserves a parent's nature, regular ability slots favor the species parent, and inherited moves include compatible Egg moves, shared level-up moves and compatible paternal TM/HM moves. Both parents can supply Egg moves; when breeding with Ditto, the other parent supplies paternal machine moves. These are documented modern inheritance choices within the GBA move/species catalog; there are no hidden-ability, language/Masuda or Destiny Knot systems in this batch.
+
+Ready Eggs stay safe until `[p]poke daycare hatch <number>`. Hatching creates the pre-rolled level-1 Pokemon, records it in the Pokedex and consumes the Egg in one profile write. Full normal/VIP storage retains the ready Egg. Repeated delivery of the same hatch command cannot hatch another Egg, and a failed save retains the original queue/collection. `[p]poke daycare discard <number> confirm` frees an Egg slot. Day Care data belongs to the trainer profile and is removed by the existing user-data deletion/reset flow.
+
 ## Pokedex styles
 
 The Retro style is the initial bot default. The bot owner can change that with `[p]pokemonownerset pokedexstyle retro|compact`. Members can select their own style with `[p]pokemon pokedexstyle retro|compact` or return to the owner-selected default with `[p]pokemon pokedexstyle default`.
@@ -143,7 +153,7 @@ Presentation is intentionally modular: a style implements list and detail embed 
 
 ## Boundaries
 
-The playable content boundary is Kanto/Johto singles with modern battle rules, 251 species, 16 Gyms, active abilities/training/held items, and era-compatible move acquisition. Breeding/hatching, trainer progression beyond Gyms, PvP, weather-based encounter tables, doubles, terrain variants and cross-bot ownership remain unfinished. `move_audit.json`, `gen2_move_audit.json` and `gba_move_audit.json` record the exact per-move scope, including Future Sight’s offensive snapshot, arena-based Nature Power/Camouflage, and singles-only failure of allied-target moves. These limits are not claims of full cartridge emulation.
+The playable content boundary is Kanto/Johto singles with modern battle rules, 251 species, 16 Gyms, active abilities/training/held items, and era-compatible move acquisition. Trainer progression beyond Gyms, PvP, weather-based encounter tables, doubles, terrain variants and cross-bot ownership remain unfinished. `move_audit.json`, `gen2_move_audit.json` and `gba_move_audit.json` record the exact per-move scope, including Future Sight’s offensive snapshot, arena-based Nature Power/Camouflage, and singles-only failure of allied-target moves. These limits are not claims of full cartridge emulation.
 
 This is an unofficial, noncommercial fan project. It uses replaceable PokeAPI data/sprite providers, including cached Pokemon and Poke Mart item sprites; operators are responsible for reviewing provider terms and Pokemon-related intellectual-property requirements before public distribution.
 
