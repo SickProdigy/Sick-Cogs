@@ -107,7 +107,7 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(message.edit.await_args.kwargs["view"])
         self.assertEqual(store.value["1"]["state"], "won")
 
-    async def test_gym_retry_restores_gym_controls_without_bag(self):
+    async def test_gym_retry_restores_gym_controls_with_medicine_bag(self):
         cog, current, store, message = self.fixture("active")
         current.battle_kind = "gym"
         store.value["1"]["kind"] = "gym"
@@ -115,7 +115,7 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         await cog.retry_pending_encounter_messages()
         labels = [item.label for item in message.edit.await_args.kwargs["view"].children]
         self.assertIn("Fight", labels)
-        self.assertNotIn("Bag", labels)
+        self.assertIn("Bag", labels)
 
     async def test_fetch_failure_does_not_prevent_other_encounter_repair(self):
         cog, current, store, message = self.fixture()

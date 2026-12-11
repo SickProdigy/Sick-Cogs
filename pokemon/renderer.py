@@ -14,6 +14,7 @@ from .data import MOVES, SPECIES, sprite
 from .models import OwnedPokemon,pokemon_max_hp
 from .evolution import HELD_ITEMS
 from .gyms import GYM_LEADER_ASSETS,GYMS,REGION_GYMS,earned_badges,gym_leader_image
+from .league import TRAINERS
 
 SPRITE_HOST = "raw.githubusercontent.com"
 ITEM_SPRITES={key:key.replace("_","-") for key in ("poke_ball","great_ball","ultra_ball","potion","revive","fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone","sun_stone","metal_coat","kings_rock","dragon_scale","upgrade")}
@@ -585,7 +586,7 @@ class BattleRenderer:
         return tile.resize((size,size),Image.Resampling.NEAREST)
 
     def _gym_victory_sync(self,battle,participant_data,avatar_data=None):
-        labels={key:gym.badge for key,gym in GYMS.items()}
+        labels={key:gym.badge for key,gym in TRAINERS.items()}
         badge=labels.get(battle.gym_key,"Gym Badge");canvas=Image.new("RGB",(800,450),(229,214,145));draw=ImageDraw.Draw(canvas)
         for y in range(450):
             ratio=y/449;draw.line((0,y,800,y),fill=(int(244-49*ratio),int(232-58*ratio),int(174-69*ratio)))
@@ -605,9 +606,13 @@ class BattleRenderer:
         try:
             icon=self._badge_icon(battle.gym_key,176)
             canvas.paste(icon,(400-icon.width//2,102),icon)
-        except (OSError,ValueError):
+        except (OSError,ValueError,KeyError):
             draw.ellipse((320,102,480,262),fill=(151,154,148),outline=RETRO[0],width=6)
-        earned_font=ImageFont.load_default(size=18);earned="BADGE EARNED";draw.text((400-int(draw.textlength(earned,font=earned_font))//2,286),earned,fill=RETRO[1],font=earned_font)
+            if battle.gym_key not in GYMS:
+                draw.polygon(((355,130),(445,130),(435,199),(400,220),(365,199)),fill=(236,192,54),outline=RETRO[0],width=3)
+                draw.arc((337,133,377,192),80,280,fill=RETRO[0],width=5);draw.arc((423,133,463,192),-100,100,fill=RETRO[0],width=5)
+                draw.rectangle((391,218,409,241),fill=(236,192,54),outline=RETRO[0],width=3);draw.rectangle((369,241,431,252),fill=(236,192,54),outline=RETRO[0],width=3)
+        earned_font=ImageFont.load_default(size=18);earned="BADGE EARNED" if battle.gym_key in GYMS else "LEAGUE VICTORY";draw.text((400-int(draw.textlength(earned,font=earned_font))//2,286),earned,fill=RETRO[1],font=earned_font)
 
         leader=self._gym_leader_sprite(battle.gym_key,(125,165))
         if leader:canvas.paste(leader,(665-leader.width//2,322-leader.height),leader)
