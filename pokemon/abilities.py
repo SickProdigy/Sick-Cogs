@@ -87,7 +87,7 @@ class AbilityEffects:
         elif stat=='speed':
             if (key=='chlorophyll' and weather=='sun') or (key=='swift_swim' and weather=='rain'):value*=2
             elif key=='quick_feet' and status:value=value*3//2
-        return value
+        return self.item_stats(player,stat,value)
 
     def ability_accuracy(self,player,move,accuracy):
         own=self.ability(player);target=self.ability(not player,attacking=player)

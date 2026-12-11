@@ -724,8 +724,8 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         ctx=SimpleNamespace(author=SimpleNamespace(id=42,display_name="SickProdigy"),send=AsyncMock())
         await Pokemon.pokemon_bag.callback(cog,ctx)
         sent=ctx.send.await_args.kwargs;self.assertEqual(sent["embed"].title,"SickProdigy’s Poke Bag");self.assertIsNone(sent["embed"].description);self.assertEqual(len(sent["files"]),1)
-        self.assertIsInstance(sent["view"],FieldBagView);self.assertEqual([item.label for item in sent["view"].children],["Potion x10","Revive x2","Fire Stone x0","Water Stone x0","Thunder Stone x0","Leaf Stone x0","Moon Stone x0","Sun Stone x0","Metal Coat x0","King's Rock x0","Dragon Scale x0","Upgrade x0","Take held item"])
-        self.assertTrue(all(item.disabled for item in sent["view"].children[2:]))
+        self.assertIsInstance(sent["view"],FieldBagView);self.assertEqual([item.label for item in sent["view"].children],["Potion x10","Revive x2","Fire Stone x0","Water Stone x0","Thunder Stone x0","Leaf Stone x0","Moon Stone x0","Sun Stone x0","Metal Coat x0","King's Rock x0","Dragon Scale x0","Upgrade x0","Previous","Next","Take held item"])
+        self.assertTrue(all(item.disabled for item in sent["view"].children[2:] if hasattr(item,"item_key")))
         items,trainer=cog.renderer.bag_card.await_args.args;self.assertEqual(trainer,"SickProdigy");self.assertIn(("great_ball","Great Ball",6),items);self.assertIn(("moon_stone","Moon Stone",0),items)
 
     def test_field_medicine_targets_only_eligible_party_pokemon(self):
@@ -1375,7 +1375,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         cog=Pokemon.__new__(Pokemon);cog.config=SimpleNamespace(all=AsyncMock(return_value=policy));ctx=SimpleNamespace(send=AsyncMock())
         await Pokemon.global_status.callback(cog,ctx);text=ctx.send.await_args.args[0]
         for expected in ("Pokemon bot-wide policy","Fresh-install defaults: admin timer floor **15m** · wild lifetime **15m** · Center cooldown **30m** · admin concurrency ceiling **5**","server administrators **30–10,080m**","bot-owner override **1–10,080m**","Encounter lifetime: bot-wide default **2m** · server range **1–15m**","Inherited free-Center cooldown: current **30m**","server-admin overrides **1–1,440m**","VIP benefits: guild **not set** · role **not set** · storage **240/480** + **6** party","Activity-mode floors: **8 points**","Concurrency limits: server-admin ceiling **3**","Allowed generations: **1**","Default Pokedex style: **Retro**","Poke Ball: **50**","Revive: **400**"):self.assertIn(expected,text)
-        self.assertNotIn("current server",text.casefold());self.assertNotIn("spawn channels",text.casefold())
+        self.assertNotIn("current server",text.casefold());self.assertNotIn("spawn channels",text.casefold());self.assertLessEqual(len(text),2000)
 
     async def test_sub_hour_timer_uses_owner_command_group(self):
         minimum=StoredValue(60);cog=Pokemon.__new__(Pokemon);cog.config=SimpleNamespace(minimum_timer=minimum);ctx=SimpleNamespace(send=AsyncMock())

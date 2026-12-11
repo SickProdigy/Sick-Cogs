@@ -95,7 +95,7 @@ The illustrated Bag has trainer-only give/take controls for held items; text com
 | Dragon Scale | Seadra → Kingdra |
 | Upgrade | Porygon → Porygon2 |
 
-Only the matching evolution consumes its held item, and only through the restart-safe trade/gift settlement journal. Completed trades reset friendship to 70. Metal Coat also boosts Steel damage by 20%; King's Rock gives qualifying damaging attacks a 10% flinch chance. Other held items are not introduced by this milestone.
+Only the matching evolution consumes its held item, and only through the restart-safe trade/gift settlement journal. Completed trades reset friendship to 70. Metal Coat also boosts Steel damage by 20%; King's Rock gives qualifying damaging attacks a 10% flinch chance. The expanded held-item catalog is available on later Bag/Mart pages.
 
 ### Special moves and recovery
 
@@ -111,11 +111,19 @@ All 31 previously deferred Kanto move entries now have explicit battle behavior.
 
 Battle stats now use IVs, bounded EVs (252 per stat, 510 total), and nature modifiers. Conscious experience recipients earn the defeated species’ EV yield. Existing stored EV values are preserved; calculations clamp invalid legacy values without deleting records. `[p]poke stats [slot-or-name]` shows calculated stats, nature, ability, IVs and EVs. Tyrogue uses those same Attack/Defense calculations.
 
-Abilities now participate in entry triggers, stat and accuracy changes, immunities, damage, contact, trapping, PP pressure, weather, status recovery and post-battle Pickup. Examples include Intimidate/Trace, Levitate, absorptions, Huge Power, starter boosts, Sturdy, Skill Link, Synchronize, Natural Cure, Shadow Tag and Neutralizing Gas. Wild encounters retain one deterministic genome, so their nature, ability, IVs, calculated stats and Hidden Power agree with the Pokemon received on capture. Item-dependent hooks such as Gluttony and Sticky Hold require the forthcoming expanded item/move workflows; their presence is not a claim that those workflows are complete.
+Abilities now participate in entry triggers, stat and accuracy changes, immunities, damage, contact, trapping, PP pressure, weather, status recovery and post-battle Pickup. Examples include Intimidate/Trace, Levitate, absorptions, Huge Power, starter boosts, Sturdy, Skill Link, Synchronize, Natural Cure, Shadow Tag and Neutralizing Gas. Wild encounters retain one deterministic genome, so their nature, ability, IVs, calculated stats and Hidden Power agree with the Pokemon received on capture. Gluttony raises pinch-berry thresholds; Sticky Hold’s hook awaits the expanded item-removal move workflows.
 
 Pay Day awards trainer-wide Mart credit only on a won/caught encounter, through the existing replay-safe result settlement. Purchases spend that credit before Red bank currency and save the remaining credit together with the received inventory. `[p]poke stats` shows the credit balance. This credit does not deposit into a server bank, so it cannot be duplicated across global/server-local banking modes.
 
-The wider Kanto/Johto catch-up remains in progress: GBA-compatible level/TM/HM/tutor/egg move acquisition, the expanded held-item/berry Bag, Day Care and later trainer progression are not implemented by this battle-engine update. Current content remains 251 species and 16 Gyms. Production bot reloads and Discord acceptance are separate from automated validation.
+The wider Kanto/Johto catch-up remains in progress: GBA-compatible level/TM/HM/tutor/egg move acquisition, Day Care and later trainer progression are not implemented by this battle-engine update. Current content remains 251 species and 16 Gyms. Production bot reloads and Discord acceptance are separate from automated validation.
+
+### Expanded held items and berries
+
+The Bag and Mart use 15-item image pages with trainer-only Previous/Next controls. Purchases refresh the current page. Field medicine and stones remain available while browsing; held items on crowded pages use a selector. Text purchases and `[p]poke hold <item_key> <slot-or-name>` / `[p]poke takeitem <slot-or-name>` remain available. Equipment changes reject active battles and trade reservations. Berries default to 100 credits; other added held items default to 5,000, with existing owner overrides preserved.
+
+Supported items include type boosters, Choice Band (saved move lock and Struggle fallback), Leftovers, Shell Bell, Focus Band, Quick Claw, Scope Lens, Bright Powder/Lax Incense, Light Ball, Thick Club, Metal Powder, Lucky Punch/Stick, Macho Brace, Exp Share, Lucky Egg, Amulet Coin, Soothe Bell, Everstone, White Herb and Mental Herb. Everstone blocks level/trade evolution. Exp Share includes conscious holders in the existing equal-share experience pool; Lucky Egg multiplies its holder’s share. Amulet Coin doubles Pay Day credit when its holder participated; it does not invent trainer prize money. Soothe Bell boosts the cog’s battle/level friendship gains.
+
+Held Oran/Sitrus berries restore HP, status berries and Lum/Persim cure their conditions, Leppa restores depleted PP, flavor berries heal with nature-dependent confusion, and pinch/Lansat/Starf berries activate at the proper HP threshold (including Gluttony). Consumption changes the owned held-item record and survives battle reload and party settlement, including losses. Berries are currently held consumables, rather than additional field-medicine controls. Wild held-item drop tables, breeding-related item effects and item-removal moves belong to their respective remaining acquisition/breeding/move milestones.
 
 ## Pokedex styles
 

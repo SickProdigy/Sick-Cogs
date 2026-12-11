@@ -120,7 +120,7 @@ class OwnedPokemon:
         return cls(**data)
 
     def gain_experience(self, amount: int, *, now=None):
-        if int(amount)>0:self.friendship=min(255,self.friendship+1)
+        if int(amount)>0:self.friendship=min(255,self.friendship+(2 if self.held_item=="soothe_bell" else 1))
         self.experience += max(0, int(amount))
         levels = 0
         evolved_from = None
@@ -129,7 +129,7 @@ class OwnedPokemon:
             self.experience -= experience_to_next(self.species_id,self.level)
             self.level += 1
             levels += 1
-            self.friendship=min(255,self.friendship+friendship_gain(self.friendship))
+            self.friendship=min(255,self.friendship+friendship_gain(self.friendship)*(3 if self.held_item=="soothe_bell" else 2)//2)
             target=level_evolution(self,now)
             if target in SPECIES:
                 evolved_from=self.species_id;self.species_id=target
@@ -402,8 +402,8 @@ class Battle(BattleEffects):
         if player_key=="pursuit" and wild_key=="baton_pass":player_move=replace(player_move,power=player_move.power*2)
         player_speed = self.combat_speed(True)
         wild_speed = self.combat_speed(False)
-        player_order=(player_move.priority,player_speed)
-        wild_order=(wild_move.priority,wild_speed)
+        player_order=(player_move.priority,int(self.held(True)=="quick_claw" and self.rng().randrange(5)==0),player_speed)
+        wild_order=(wild_move.priority,int(self.held(False)=="quick_claw" and self.rng().randrange(5)==0),wild_speed)
         player_first=(self.rng().randrange(2)==0) if player_order==wild_order else player_order>wild_order
         self.player_acted=self.wild_acted=False
         self.player_flinched=self.wild_flinched=False
@@ -447,6 +447,7 @@ class Battle(BattleEffects):
             if stat=="evasion" and change>0 and self.effect_side(player).get("foresight"):continue
             if not self.ability_stage(player if change>0 else not player,stat,change,opposing=change<0):continue
             changed.append(f"{stat.replace('_',' ')} {'rose' if change>0 else 'fell'}")
+        for target in (True,False):self.effects.setdefault("item_messages",[]).extend(self.item_check(target))
         return changed
 
     def _set_status(self,status,target_player,rng):
@@ -463,7 +464,7 @@ class Battle(BattleEffects):
         if status=="confusion":
             attr="player_confusion_turns" if target_player else "wild_confusion_turns"
             if getattr(self,attr)>0:return ""
-            setattr(self,attr,self.rules().status_duration(status,rng));return status
+            setattr(self,attr,self.rules().status_duration(status,rng));self.effects.setdefault("item_messages",[]).extend(self.item_check(target_player));return status
         current=self.player_status if target_player else self.wild_status
         if current or self.rules().status_immune(status,self.effect_types(target_player)):return ""
         if target_player:self.player_status=status
@@ -477,6 +478,7 @@ class Battle(BattleEffects):
             self.effects["synchronizing"]=True
             try:self._set_status(status,not target_player,rng)
             finally:self.effects.pop("synchronizing",None)
+        self.effects.setdefault("item_messages",[]).extend(self.item_check(target_player))
         return status
 
     def _status_action(self, move, player, rng):
@@ -517,6 +519,7 @@ class Battle(BattleEffects):
         return max(1,base*(85+rng.randrange(16))//100)
 
     def _can_act(self, player, rng, move=None):
+        self.effects.setdefault("item_messages",[]).extend(self.item_check(player))
         flinch="player_flinched" if player else "wild_flinched"
         if getattr(self,flinch,False):
             setattr(self,flinch,False)
@@ -607,15 +610,17 @@ class Battle(BattleEffects):
         else:self.experience_award=amount;self.experience_awards={};self.progression_events=[]
         eligible=[item for item in self.party if item.instance_id in self.participants and self.party_hp.get(item.instance_id,0)>0]
         if not eligible or not amount:return ""
+        eligible=list({item.instance_id:item for item in [*eligible,*[owned for owned in self.party if owned.held_item=="exp_share" and self.party_hp.get(owned.instance_id,0)>0]]}.values())
         share=max(1,amount//len(eligible));details=[]
         for pokemon in eligible:
             previous_name=SPECIES[pokemon.species_id].name;previous_pending=set(pokemon.pending_moves)
             grant_effort(pokemon,self.wild_species_id)
-            levels,evolved,learned=pokemon.gain_experience(share);current_name=SPECIES[pokemon.species_id].name
-            self.experience_awards[pokemon.instance_id]=self.experience_awards.get(pokemon.instance_id,0)+share
+            earned=share*3//2 if pokemon.held_item=="lucky_egg" else share
+            levels,evolved,learned=pokemon.gain_experience(earned);current_name=SPECIES[pokemon.species_id].name
+            self.experience_awards[pokemon.instance_id]=self.experience_awards.get(pokemon.instance_id,0)+earned
             event={"instance_id":pokemon.instance_id,"levels":levels,"evolved_from":evolved,"learned_moves":list(learned),"pending_moves":[move for move in pokemon.pending_moves if move not in previous_pending]}
             self.progression_events.append(event)
-            detail=f" {current_name} gained {share} XP."
+            detail=f" {current_name} gained {earned} XP."
             if levels:detail+=f" {previous_name} grew to Lv. {pokemon.level}!"
             if evolved:detail+=f" What? {previous_name} evolved into {current_name}!"
             if learned:detail+=f" {current_name} learned "+", ".join(MOVES[key].name for key in learned)+"!"

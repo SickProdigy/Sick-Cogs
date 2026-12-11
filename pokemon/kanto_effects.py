@@ -148,7 +148,7 @@ class KantoEffects:
             if chain["turns"]<=0:
                 side.pop("rampage",None)
                 if self.ability(player)!="own_tempo":setattr(self,"player_confusion_turns" if player else "wild_confusion_turns",self.rules().status_duration("confusion",rng))
-        if total and move.name=="Pay Day":self.effects["pay_day"]=int(self.effects.get("pay_day",0))+5*(self.player.level if player else self.wild_level)
+        if total and move.name=="Pay Day":self.effects["pay_day"]=int(self.effects.get("pay_day",0))+5*(self.player.level if player else self.wild_level)*(2 if any(owned.held_item=="amulet_coin" and owned.instance_id in self.participants for owned in self.party) else 1)
         if total and move.name=="Tri Attack" and not target.get("last_hit_substitute") and self.ability(not player,attacking=player)!="shield_dust" and rng.randrange(100)<self.ability_secondary(player,20):self._set_status(("burn","freeze","paralysis")[rng.randrange(3)],not player,rng)
 
     def kanto_end_turn(self):

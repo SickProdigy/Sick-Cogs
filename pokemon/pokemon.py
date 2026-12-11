@@ -38,7 +38,7 @@ MART_ITEMS={
     "leaf_stone":("Leaf Stone","leaf_stone",5000),
     "moon_stone":("Moon Stone","moon_stone",25000),
     "sun_stone":("Sun Stone","sun_stone",5000),
-    **{key:(label,key,5000) for key,label in HELD_ITEMS.items()},
+    **{key:(label,key,100 if key.endswith("_berry") else 5000) for key,label in HELD_ITEMS.items()},
 }
 MART_ALIASES={"pokeball":"poke_ball","poke":"poke_ball","greatball":"great_ball","great":"great_ball","ultraball":"ultra_ball","ultra":"ultra_ball","firestone":"fire_stone","waterstone":"water_stone","thunderstone":"thunder_stone","leafstone":"leaf_stone","moonstone":"moon_stone","fire":"fire_stone","water":"water_stone","thunder":"thunder_stone","leaf":"leaf_stone","moon":"moon_stone","sun":"sun_stone","sunstone":"sun_stone","metalcoat":"metal_coat","kingsrock":"kings_rock","king's_rock":"kings_rock","dragonscale":"dragon_scale","up_grade":"upgrade"}
 GLOBAL={"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
@@ -232,7 +232,7 @@ def evolve_owned_raw(raw,target_species):
 
 def trade_evolve_raw(raw):
     source=int(raw.get("species_id",0));item=raw.get("held_item","")
-    item_target=HELD_TRADE_EVOLUTIONS.get((source,item));target=item_target or TRADE_EVOLUTIONS.get(source)
+    item_target=HELD_TRADE_EVOLUTIONS.get((source,item));target=None if item=="everstone" else item_target or TRADE_EVOLUTIONS.get(source)
     result,event=evolve_owned_raw(raw,target) if target else (dict(raw),None)
     result["friendship"]=70
     if item_target:result["held_item"]=""
@@ -345,7 +345,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.37";__author__="SickProdigy"
+    __version__="1.4.38";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -1856,15 +1856,17 @@ class Pokemon(commands.Cog):
         move=pokemon.pending_moves[0];embed,files=await self.rendered_progression(pokemon,move_key=move,pending=True)
         await ctx.send(embed=embed,files=files,view=MoveLearnView(self,ctx.author.id,pokemon,move))
 
-    async def rendered_bag(self,user,conf=None):
+    async def rendered_bag(self,user,conf=None,page=0):
         conf=conf or await self.config.user(user).all()
         stored=conf.get("items",{})
         counts={"poke_ball":int(conf.get("balls",0))}
         counts.update({key:int(stored.get(key,0)) for key in MART_ITEMS if key!="poke_ball"})
         items=[(key,label,counts[key]) for key,(label,_,_) in MART_ITEMS.items()]
+        pages=(len(items)+14)//15;page=max(0,min(pages-1,page));items=items[page*15:(page+1)*15]
         trainer=getattr(user,"display_name",getattr(user,"name","Trainer"))
         lines=[f"**{label}:** {count:,}" for _,label,count in items]
         embed=discord.Embed(title=f"{trainer}’s Poke Bag",description="\n".join(lines),color=discord.Color.gold())
+        embed.set_footer(text=f"Bag page {page+1}/{pages} · Browse for more held items and berries.")
         try:
             image=await self.renderer.bag_card(items,trainer)
             embed.description=None
@@ -1875,7 +1877,7 @@ class Pokemon(commands.Cog):
         return embed,files
 
     async def apply_held_item(self,user,item_key,identifier):
-        if item_key is not None and item_key not in HELD_ITEMS:return False,"Choose metal_coat, kings_rock, dragon_scale, or upgrade."
+        if item_key is not None and item_key not in HELD_ITEMS:return False,"Choose a held item shown in your Bag or the Poke Mart."
         async with self.lock(("user",user.id)):
             if self.trainer_in_active_battle(user.id):return False,"Finish your active battle before changing held items."
             section=self.config.user(user);conf=await section.all();raw=self.find_owned(conf,identifier)
@@ -1911,7 +1913,7 @@ class Pokemon(commands.Cog):
     async def hold_item(self,ctx,item:str,*,identifier:str):
         """Give a Pokemon a held item, returning its previous item to your Bag."""
         key=mart_item_key(item)
-        if key not in HELD_ITEMS:await ctx.send("Choose metal_coat, kings_rock, dragon_scale, or upgrade.");return
+        if key not in HELD_ITEMS:await ctx.send("Choose a held item shown in your Bag or the Poke Mart.");return
         success,message=await self.apply_held_item(ctx.author,key,identifier);await ctx.send(message)
 
     @pokemon.command(name="takeitem")
@@ -1978,9 +1980,9 @@ class Pokemon(commands.Cog):
                 pokemon=OwnedPokemon.from_raw(raw);targets.append((slot,identity,pokemon.nickname or SPECIES[pokemon.species_id].name,pokemon.level,SPECIES[target].name))
         return targets
 
-    async def show_field_bag(self,interaction,message=None):
-        conf=await self.config.user(interaction.user).all();embed,files=await self.rendered_bag(interaction.user,conf)
-        await interaction.response.edit_message(content=message,embed=embed,attachments=files,view=FieldBagView(self,interaction.user.id,conf))
+    async def show_field_bag(self,interaction,message=None,page=0):
+        conf=await self.config.user(interaction.user).all();embed,files=await self.rendered_bag(interaction.user,conf,page=page)
+        await interaction.response.edit_message(content=message,embed=embed,attachments=files,view=FieldBagView(self,interaction.user.id,conf,page=page))
 
     async def open_field_medicine(self,interaction,item_key):
         if self.trainer_in_active_battle(interaction.user.id):
@@ -2050,13 +2052,13 @@ class Pokemon(commands.Cog):
             conf=await self.config.user(ctx.author).all();self.ensure_daily_research(conf);await self.config.user(ctx.author).set(conf)
         await ctx.send(embed=self.research_embed(conf))
 
-    async def rendered_mart(self,user,guild):
+    async def rendered_mart(self,user,guild,page=0):
         prices=mart_prices(await self.config.mart_prices());currency=await bank.get_currency_name(guild);balance=await bank.get_balance(user);scope="global" if await bank.is_global() else "server-local"
-        items=[(key,label,prices[key]) for key,(label,_,_) in MART_ITEMS.items()];lines=[f"**{label}** — {price:,} {currency}" for _,label,price in items]
-        embed=discord.Embed(title="Poke Mart",description="\n".join(lines)+f"\n\nBalance: **{balance:,} {currency}**",color=discord.Color.gold());embed.set_footer(text="Buy one with a button below, or use poke buy <item> [quantity].")
+        items=[(key,label,prices[key]) for key,(label,_,_) in MART_ITEMS.items()];pages=(len(items)+14)//15;page=max(0,min(pages-1,page));items=items[page*15:(page+1)*15];lines=[f"**{label}** — {price:,} {currency}" for _,label,price in items]
+        embed=discord.Embed(title="Poke Mart",description="\n".join(lines)+f"\n\nBalance: **{balance:,} {currency}**",color=discord.Color.gold());embed.set_footer(text=f"Mart page {page+1}/{pages} · Buy with a button or poke buy <item> [quantity].")
         try:image=await self.renderer.mart_card(items,balance,currency,scope);embed.description=None;embed.set_image(url="attachment://mart.png");files=[discord.File(image,filename="mart.png")]
         except RenderError:files=[]
-        return embed,files,MartView(self,user.id,[(key,label) for key,label,_ in items])
+        return embed,files,MartView(self,user.id,[(key,label) for key,label,_ in items],page=page,pages=pages)
 
     async def purchase_mart_item(self,user,guild,key,quantity):
         if key not in MART_ITEMS:return False,"Choose an item shown in the Poke Mart."
@@ -2078,10 +2080,10 @@ class Pokemon(commands.Cog):
         balance=await bank.get_balance(user);plural="" if quantity==1 else "s";credit_line=f" Used {credit:,} Pay Day credit." if credit else ""
         return True,f"Purchased **{quantity} {label}{plural}** for **{total:,} {currency}**.{credit_line} Balance: **{balance:,} {currency}**."
 
-    async def mart_button_purchase(self,interaction,key):
+    async def mart_button_purchase(self,interaction,key,page=0):
         success,message=await self.purchase_mart_item(interaction.user,interaction.guild,key,1)
         if not success:await interaction.response.send_message(message,ephemeral=True);return
-        embed,files,view=await self.rendered_mart(interaction.user,interaction.guild);await interaction.response.edit_message(content=message,embed=embed,attachments=files,view=view)
+        embed,files,view=await self.rendered_mart(interaction.user,interaction.guild,page=page);await interaction.response.edit_message(content=message,embed=embed,attachments=files,view=view)
 
     @pokemon.command(name="mart",aliases=["market"])
     @commands.guild_only()
@@ -2816,7 +2818,7 @@ class Pokemon(commands.Cog):
     async def global_status(self,ctx):
         """Show all bot-wide Pokemon policies and owner limits."""
         policy=await self.config.all();minimum_timer=max(SERVER_TIMER_MINUTES[0],min(SERVER_TIMER_MINUTES[1],int(policy.get("minimum_timer",GLOBAL["minimum_timer"]))));prices=mart_prices(policy.get("mart_prices",{}));generations=", ".join(map(str,policy.get("allowed_generations",[1])))
-        price_text=" · ".join(f"{MART_ITEMS[key][0]}: **{prices[key]:,}**" for key in MART_ITEMS)
+        price_text=" · ".join(f"{MART_ITEMS[key][0]}: **{prices[key]:,}**" for key in list(MART_ITEMS)[:5])+" · All item prices: poke mart (paginated)."
         await ctx.send(
             f"**Pokemon bot-wide policy**\n"
             f"Fresh-install defaults: admin timer floor **{GLOBAL['minimum_timer']}m** · wild lifetime **{GLOBAL['encounter_timeout']//60}m** · Center cooldown **{GLOBAL['center_cooldown']//60}m** · admin concurrency ceiling **{GLOBAL['maximum_concurrency']}**\n"
