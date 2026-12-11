@@ -180,7 +180,7 @@ class CogPolicyTests(unittest.TestCase):
         self.assertEqual(bounded_pace(5,9,60,policy),(12,12,240))
         self.assertEqual(bounded_pace(18,30,300,policy),(18,30,300))
         self.assertEqual(effective_generations([1,2],[1]),[1])
-        self.assertEqual(effective_generations([2],[1]),[1])
+        self.assertEqual(effective_generations([2],[1]),[])
         self.assertEqual(effective_concurrency({"max_active_encounters":4},{"maximum_concurrency":2}),2)
         self.assertEqual(effective_concurrency({"max_active_encounters":4,"concurrency_owner_override":True},{"maximum_concurrency":2}),4)
 
@@ -343,16 +343,16 @@ class GymProgressionTests(unittest.TestCase):
         self.assertEqual(next_gym([]).team,((74,12),(95,14)))
         self.assertEqual((next_gym(["boulder"]).leader,next_gym(["boulder"]).team),("Misty",((120,18),(121,21))))
         self.assertIsNone(next_gym([gym.key for gym in KANTO_GYMS]))
-        self.assertEqual(COMPLETED_GYMS,{gym.key for gym in (*KANTO_GYMS,*JOHTO_GYMS)})
+        self.assertTrue({gym.key for gym in (*KANTO_GYMS,*JOHTO_GYMS)}<=COMPLETED_GYMS)
 
     def test_badge_case_and_profile_show_journey(self):
         user=SimpleNamespace(display_name="SickProdigy",display_avatar=SimpleNamespace(url="https://example.com/avatar.png"))
         conf={"badges":["boulder"],"collection":[],"party":[],"balls":10,"pokedex_seen":[],"pokedex_caught":[]}
         profile=trainer_profile_embed(user,conf,300)
         self.assertIn("SickProdigy",profile.title)
-        self.assertIn("1/16",profile.fields[0].name)
+        self.assertIn("1/40",profile.fields[0].name)
         self.assertIn("Misty",profile.footer.text);self.assertNotIn("Locked",profile.footer.text)
-        self.assertEqual([field.name for field in profile.fields],["Badge Case · 1/16","Pokedex","Collection","Partner"])
+        self.assertEqual([field.name for field in profile.fields],["Badge Case · 1/40","Pokedex","Collection","Partner"])
         self.assertFalse(profile.fields[1].inline);self.assertFalse(profile.fields[2].inline)
         self.assertEqual(badge_case(["boulder"]).count("◻️"),7)
         status=gym_status_embed(user,conf,"!poke gym challenge","attachment://gym-leader-misty.png")
@@ -465,7 +465,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         cog=Pokemon.__new__(Pokemon);cog.renderer=SimpleNamespace(pokedex_registration=AsyncMock(return_value=io.BytesIO(b"png")))
         embed,files=await cog.rendered_pokedex_registration(pokemon,"  SickProdigy  ",42)
         self.assertEqual(embed.description,"New Pokemon data was added to SickProdigy's Pokedex.")
-        cog.renderer.pokedex_registration.assert_awaited_once_with(pokemon,"SickProdigy",42,251)
+        cog.renderer.pokedex_registration.assert_awaited_once_with(pokemon,"SickProdigy",42,649)
         self.assertEqual(len(files),1)
 
     async def test_owner_can_preview_registration_without_mutating_progress(self):
@@ -593,7 +593,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(sent["ephemeral"])
         self.assertIsInstance(sent["view"],StarterView)
         self.assertEqual([item.label for item in sent["view"].children],["◀","Choose Bulbasaur","▶"])
-        self.assertEqual(sent["view"].cycle(-1),158)
+        self.assertEqual(sent["view"].cycle(-1),501)
         await cog.choose_starter(interaction,4,9)
         self.assertTrue(section.value["starter_chosen"])
         self.assertEqual((section.value["collection"][0]["species_id"],section.value["collection"][0]["level"]),(4,1))

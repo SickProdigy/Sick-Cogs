@@ -13,7 +13,7 @@ from pokemon.tests.test_cog import StoredSection,StoredValue
 
 class GbaMoveTests(unittest.TestCase):
     def test_all_acquisition_moves_exist_and_species_are_bounded(self):
-        self.assertEqual(set(map(int,MOVE_ACQUISITION)),set(range(1,252)))
+        self.assertEqual(set(map(int,MOVE_ACQUISITION)),set(range(1,650)))
         for sid,entry in MOVE_ACQUISITION.items():
             for key in [*[key for level,key in entry['level']],*entry['machine'],*entry['tutor'],*entry['egg']]:self.assertIn(key,MOVES,(sid,key))
             self.assertTrue(SPECIES[int(sid)].moves)

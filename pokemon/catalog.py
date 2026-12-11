@@ -26,7 +26,7 @@ class PokemonCatalog:
 
     def load(self) -> int:
         loaded = 0
-        bundled=(self.bundled_path,Path(__file__).with_name("gen2.json")) if self.bundled_path else ()
+        bundled=(self.bundled_path,*(Path(__file__).with_name(f"gen{generation}.json") for generation in range(2,6))) if self.bundled_path else ()
         for path in (*bundled,self.path):
             if path is None or not path.exists():
                 continue
@@ -39,7 +39,7 @@ class PokemonCatalog:
                 raise CatalogError("The Pokemon catalog cache is invalid.") from exc
             for item in parsed:
                 previous=SPECIES.get(item.id)
-                if previous and previous.learnset and (item.id<=251 or not item.learnset):
+                if previous and previous.learnset and (item.id<=649 or not item.learnset):
                     learned=previous.learnset
                     moves=tuple(move for level,move in learned if level<=5)[-4:] or item.moves
                     item=Species(

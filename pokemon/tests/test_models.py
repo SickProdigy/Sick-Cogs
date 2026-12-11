@@ -29,9 +29,9 @@ class DataTests(unittest.TestCase):
         self.assertEqual(effectiveness("rock",("flying",)),2)
         self.assertEqual(effectiveness("psychic",("poison",)),2)
         self.assertTrue(EVOLUTIONS)
-        self.assertTrue(all(1<=source<=251 and 1<=target<=251 and 2<=level<=100 for source,(target,level) in EVOLUTIONS.items()))
+        self.assertTrue(all(1<=source<=649 and 1<=target<=649 and 2<=level<=100 for source,(target,level) in EVOLUTIONS.items()))
         from pokemon.data import MOVES
-        self.assertEqual(len(MOVES),337)
+        self.assertEqual(len(MOVES),436)
         self.assertTrue(all(SPECIES[key].learnset for key in range(1,152)))
         self.assertEqual(SPECIES[63].moves,("teleport",))
         self.assertEqual(SPECIES[129].moves,("splash",))
@@ -43,7 +43,7 @@ class DataTests(unittest.TestCase):
         audit=json.loads((Path(__file__).parents[1]/"move_audit.json").read_text(encoding="utf-8"))
         extra=json.loads((Path(__file__).parents[1]/"gen2_move_audit.json").read_text(encoding="utf-8"))
         gba=json.loads((Path(__file__).parents[1]/"gba_move_audit.json").read_text())
-        self.assertEqual(set(audit["moves"])|set(extra["moves"])|set(gba["moves"]),set(MOVES))
+        self.assertEqual(set(audit["moves"])|set(extra["moves"])|set(gba["moves"])|set(json.loads((Path(__file__).parents[1]/"regional_moves.json").read_text())["moves"]),set(MOVES))
         self.assertEqual(sum(extra["summary"].values()),71)
         self.assertEqual(sum(audit["summary"].values()),147)
         self.assertEqual({item["classification"] for item in audit["moves"].values()},{"accurate"})
@@ -487,8 +487,8 @@ class BattleTests(unittest.TestCase):
         with Image.open(center_treating) as treating,Image.open(center_complete) as complete:
             self.assertEqual(treating.size,(900,540));self.assertEqual(complete.size,(900,540));self.assertNotEqual(treating.getpixel((240,211)),complete.getpixel((240,211)));self.assertEqual(complete.getpixel((300,240)),(188,91,96));self.assertNotEqual(treating.getpixel((160,150)),complete.getpixel((160,150)))
         with Image.open(trainer_card) as image:
-            self.assertEqual(image.size,(800,610))
-            self.assertEqual(image.getpixel((100,430)),(40,120,220))
+            self.assertEqual(image.size,(800,718))
+            self.assertEqual(image.getpixel((100,538)),(40,120,220))
             earned=image.crop((54,181,102,229));locked=image.crop((120,181,168,229))
             self.assertGreater(len(earned.getcolors(maxcolors=2305)),4);self.assertNotEqual(earned.tobytes(),locked.tobytes())
         with Image.open(scene) as ordinary,Image.open(gym_scene) as gym_battle,Image.open(gym_scene_switched) as switched:

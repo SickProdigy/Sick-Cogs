@@ -4,7 +4,7 @@ from .data import MOVES, SPECIES
 from .evolution import HELD_ITEMS
 
 
-STARTERS = (1,4,7,152,155,158)
+STARTERS = (1,4,7,152,155,158,252,255,258,387,390,393,495,498,501)
 
 
 class StarterView(discord.ui.View):

@@ -55,7 +55,7 @@ def league_unlocked(conf,route):
     required=REGION_GYMS['johto' if route in {'johto','red'} else 'kanto']
     if not all(gym.key in badges for gym in required):return False
     if route=='kanto_rematch':return int(conf.get('league',{}).get('kanto',{}).get('wins',0))>0
-    if route=='red':return len(badges&{gym.key for gyms in REGION_GYMS.values() for gym in gyms})==16 and int(conf.get('league',{}).get('johto',{}).get('wins',0))>0
+    if route=='red':return all(gym.key in badges for region in ('kanto','johto') for gym in REGION_GYMS[region]) and int(conf.get('league',{}).get('johto',{}).get('wins',0))>0
     return True
 
 

@@ -69,7 +69,7 @@ class OwnedPokemon:
         catalog_version: str = None,
     ):
         from .data import generation_for
-        if catalog_version is None:catalog_version=CATALOG_VERSIONS.for_generation(generation_for(species_id),bundled=species_id<=251).key
+        if catalog_version is None:catalog_version=CATALOG_VERSIONS.for_generation(generation_for(species_id),bundled=species_id<=649).key
         rng = random.Random(seed)
         species=SPECIES[species_id]
         if species.gender_rate<0:
@@ -136,7 +136,7 @@ class OwnedPokemon:
             target=level_evolution(self,now)
             if target in SPECIES:
                 evolved_from=self.species_id;self.species_id=target
-                if generation_for(target)>generation_for(evolved_from):self.catalog_version=CATALOG_VERSIONS.for_generation(generation_for(target),bundled=target<=251).key
+                if generation_for(target)>generation_for(evolved_from):self.catalog_version=CATALOG_VERSIONS.for_generation(generation_for(target),bundled=target<=649).key
             for learned_level,move in SPECIES[self.species_id].learnset:
                 if learned_level!=self.level or move in self.moves or move in self.pending_moves:continue
                 if len(self.moves)<4:
@@ -534,6 +534,9 @@ class Battle(BattleEffects):
 
     def _can_act(self, player, rng, move=None):
         self.effects.setdefault("item_messages",[]).extend(self.item_check(player))
+        if self.ability(player)=="truant":
+            side=self.effect_side(player);loaf=side.get("truant_loaf",False);side["truant_loaf"]=not loaf
+            if loaf:return False,f"{self.effect_name(player)} is loafing around."
         flinch="player_flinched" if player else "wild_flinched"
         if getattr(self,flinch,False):
             setattr(self,flinch,False)

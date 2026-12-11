@@ -98,7 +98,7 @@ class JohtoProgressionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(section.value["gym_region"],"johto")
         self.assertIn("active battle",ctx.send.await_args.args[0])
         cog.battles={};await Pokemon.gym_region_command.callback(cog,ctx,"hoenn")
-        self.assertEqual(section.value["gym_region"],"johto")
+        self.assertEqual(section.value["gym_region"],"hoenn")
 
     async def test_johto_journey_keeps_all_kanto_badges_and_settles_once(self):
         player=OwnedPokemon.create("johto-player",160,70,seed=4)
@@ -155,9 +155,9 @@ class JohtoProgressionTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_starters_sun_stone_and_regional_art(self):
         view=StarterView(SimpleNamespace(),42)
-        self.assertEqual(view.cycle(-1),158)
+        self.assertEqual(view.cycle(-1),501)
         self.assertEqual(view.cycle(1),1)
-        self.assertEqual(set(STARTERS),{1,4,7,152,155,158})
+        self.assertEqual(set(STARTERS),{1,4,7,152,155,158,252,255,258,387,390,393,495,498,501})
         owned=OwnedPokemon.create("sun",191,10,seed=1)
         conf={"collection":[owned.raw()],"party":[owned.instance_id],"items":{"sun_stone":1}}
         self.assertEqual(Pokemon.field_stone_targets(conf,"sun_stone")[0][-1],"Sunflora")
@@ -174,5 +174,5 @@ class JohtoProgressionTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIsNotNone(icon.getchannel("A").getbbox())
                 current.gym_key=gym.key
                 with Image.open(renderer._gym_victory_sync(current,[sprite])) as image:self.assertEqual(image.size,(800,450))
-        with Image.open(renderer._trainer_card_sync("Trainer",{"badges":list(GYMS)},[],[],"gold")) as image:self.assertEqual(image.size,(800,610))
+        with Image.open(renderer._trainer_card_sync("Trainer",{"badges":list(GYMS)},[],[],"gold")) as image:self.assertEqual(image.size,(800,718))
         with Image.open(renderer._bag_card_sync([("sun_stone","Sun Stone",1)]*11,"Trainer")) as image:self.assertEqual(image.size,(900,650))

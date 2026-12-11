@@ -14,11 +14,12 @@ from redbot.core import Config,bank,commands
 from redbot.core.data_manager import cog_data_path
 from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
-from .data import EVOLUTIONS,MOVES,MOVE_ACQUISITION,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
+from .regions import REGIONS,region_generations,generation_selection_label
+from .data import EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CONTENT,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
 from .daycare import MAX_EGGS,daycare_state,breeding_pair,advance_daycare
 from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,evolution_hint
-from .gyms import COMPLETED_GYMS,GYMS,earned_badges,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
+from .gyms import COMPLETED_GYMS,GYMS,REGION_GYMS,earned_badges,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
 from .pokedex import POKEDEX_STYLES,PokedexSession,PokedexView,render_pokedex,resolve_style
 from .league import TRAINERS,TRAINER_LOADOUTS,LEAGUE_ROUTES,LEAGUE_TRAINERS,league_state,league_unlocked,clear_league_run,settle_league
 from .renderer import BattleRenderer,ENCOUNTER_BACKDROPS,RenderError
@@ -27,7 +28,7 @@ from .views import STARTERS,LeagueChallengeView,HeldItemView,BagView,BattleView,
 log=logging.getLogger("red.sick-cogs.Pokemon")
 CONFIG_IDENTIFIER=813604927242
 GUILD={"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
-USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","league":{},"badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
+USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"starter_species":None,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","league":{},"badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
 HM_MOVES={"cut","fly","surf","strength","flash","rock_smash","waterfall","dive"}
 MACHINE_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["machine"]})
 TUTOR_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["tutor"]})
@@ -49,7 +50,7 @@ MART_ITEMS={
     "heart_scale":("Heart Scale","heart_scale",1000),
 }
 MART_ALIASES={"pokeball":"poke_ball","poke":"poke_ball","greatball":"great_ball","great":"great_ball","ultraball":"ultra_ball","ultra":"ultra_ball","firestone":"fire_stone","waterstone":"water_stone","thunderstone":"thunder_stone","leafstone":"leaf_stone","moonstone":"moon_stone","fire":"fire_stone","water":"water_stone","thunder":"thunder_stone","leaf":"leaf_stone","moon":"moon_stone","sun":"sun_stone","sunstone":"sun_stone","metalcoat":"metal_coat","kingsrock":"kings_rock","king's_rock":"kings_rock","dragonscale":"dragon_scale","up_grade":"upgrade"}
-GLOBAL={"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
+GLOBAL={"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2,3,4,5],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
 BOX_SIZE=30
 MAX_BOXES=8
 PARTY_SIZE=6
@@ -233,7 +234,7 @@ def pokemon_needs_center(pokemon):
 def evolve_owned_raw(raw,target_species):
     pokemon=OwnedPokemon.from_raw(raw);source=pokemon.species_id;pokemon.species_id=int(target_species)
     if generation_for(pokemon.species_id)>generation_for(source):
-        pokemon.catalog_version=CATALOG_VERSIONS.for_generation(generation_for(pokemon.species_id),bundled=pokemon.species_id<=251).key
+        pokemon.catalog_version=CATALOG_VERSIONS.for_generation(generation_for(pokemon.species_id),bundled=pokemon.species_id<=649).key
     abilities=SPECIES[pokemon.species_id].abilities
     if abilities:pokemon.ability=abilities[0]
     return pokemon.raw(),{"instance_id":pokemon.instance_id,"from":source,"to":pokemon.species_id}
@@ -294,9 +295,12 @@ def spawn_weight(species,profile="friendly",biome="mixed"):
     return weights[rarity_tier(species)]*biome_weight(species,biome)
 
 EVOLUTION_LEVELS={evolved:level for evolved,level in EVOLUTIONS.values()}
+EVOLUTION_LEVELS.update({int(sid):int(level) for sid,level in REGIONAL_CONTENT["spawn_min_levels"].items()})
 
 def minimum_spawn_level(species_id):
     return EVOLUTION_LEVELS.get(int(species_id),1)
+
+SPECIAL_SPECIES=set(SPECIAL_SPECIES)|set(REGIONAL_CONTENT["special_species"])
 
 def available_species(generations,allow_special=False,level=None):
     maximum=max(1,int(level)) if level is not None else 100
@@ -304,7 +308,7 @@ def available_species(generations,allow_special=False,level=None):
 
 def effective_generations(selected,allowed):
     effective=sorted(set(selected)&set(allowed))
-    return effective or sorted(set(allowed))
+    return effective
 
 def bounded_pace(minimum,maximum,cooldown,policy):
     floor=max(5,int(policy.get("minimum_threshold",8)))
@@ -355,7 +359,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.41";__author__="SickProdigy"
+    __version__="1.4.42";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -514,6 +518,7 @@ class Pokemon(commands.Cog):
         now=now or datetime.now(timezone.utc);policy=await self.config.all()
         for guild_id,conf in (await self.config.all_guilds()).items():
             if not conf.get("enabled") or conf.get("spawn_mode","timed")!="timed" or not conf.get("channels"):continue
+            if not effective_generations(conf.get("generations",[1]),policy.get("allowed_generations",[1])):continue
             section=self.config.guild_from_id(int(guild_id));minutes=effective_timer_minutes(conf,policy)
             try:due=datetime.fromisoformat(conf.get("next_spawn_at") or "")
             except (TypeError,ValueError):due=None
@@ -800,7 +805,9 @@ class Pokemon(commands.Cog):
         for user_id,last_seen in list(guild_trainers.items()):
             if now-last_seen>RECENT_TRAINER_SECONDS:guild_trainers.pop(user_id,None)
         if conf.get("spawn_mode","timed")!="activity":return
-        policy=await self.config.all();minimum,maximum,cooldown=bounded_pace(conf["threshold_min"],conf["threshold_max"],conf["spawn_cooldown"],policy)
+        policy=await self.config.all()
+        if not effective_generations(conf.get("generations",[1]),policy.get("allowed_generations",[1])):return
+        minimum,maximum,cooldown=bounded_pace(conf["threshold_min"],conf["threshold_max"],conf["spawn_cooldown"],policy)
         content=" ".join((message.content or "").casefold().split())
         recent_key=(message.guild.id,message.author.id)
         previous=self.recent_content.get(recent_key)
@@ -1066,11 +1073,14 @@ class Pokemon(commands.Cog):
             embed,files=await self.rendered_trainer_card(user,conf);await interaction.response.send_message(embed=embed,files=files,ephemeral=True);return
         if section=="achievements":await interaction.response.send_message(embed=self.accomplishments_embed(user,conf),ephemeral=True);return
         if section=="league":
-            route=next((key for key,value in conf.get("league",{}).items() if value.get("active")),gym_region(conf));embed,files,view=self.rendered_league_status(user,conf,route)
+            route=next((key for key,value in conf.get("league",{}).items() if value.get("active")),gym_region(conf))
+            if route not in LEAGUE_ROUTES:
+                await interaction.response.send_message("This region’s Gyms are available; its League is a later stage. Use poke league kanto or johto for completed League routes.",ephemeral=True);return
+            embed,files,view=self.rendered_league_status(user,conf,route)
             await interaction.response.send_message(embed=embed,files=files,view=view,ephemeral=True);return
         if section=="daycare":await interaction.response.send_message(embed=await self.daycare_status_embed(user),ephemeral=True);return
         if section=="gym":
-            upcoming=next_gym(conf.get("badges",[]),gym_region(conf));view=GymChallengeView(self,user.id,upcoming.leader) if upcoming and upcoming.key in COMPLETED_GYMS else None
+            upcoming=next_gym(conf.get("badges",[]),gym_region(conf),context=conf);view=GymChallengeView(self,user.id,upcoming.leader) if upcoming and upcoming.key in COMPLETED_GYMS else None
             leader_url,leader_files=self.gym_leader_attachment(upcoming)
             await interaction.response.send_message(embed=gym_status_embed(user,conf,leader_image_url=leader_url),files=leader_files,view=view,ephemeral=True);return
         if section=="trade":
@@ -1464,7 +1474,7 @@ class Pokemon(commands.Cog):
             if conf["starter_chosen"] or conf["collection"]:
                 return None
             pokemon=OwnedPokemon.create(__import__("uuid").uuid4().hex,sid,1,seed=random.SystemRandom().randrange(1,2**31))
-            conf["collection"]=[pokemon.raw()];conf["party"]=[pokemon.instance_id];conf["starter_chosen"]=True;conf["gym_region"]="johto" if sid>151 else "kanto";conf["pokedex_seen"]=[sid];conf["pokedex_caught"]=[sid];conf["pokedex_stats"]={str(sid):{"seen":1,"battled":0,"defeated":0,"caught":1,"escaped":0}}
+            conf["collection"]=[pokemon.raw()];conf["party"]=[pokemon.instance_id];conf["starter_chosen"]=True;conf["starter_species"]=sid;conf["gym_region"]=list(REGIONS)[generation_for(sid)-1];conf["pokedex_seen"]=[sid];conf["pokedex_caught"]=[sid];conf["pokedex_stats"]={str(sid):{"seen":1,"battled":0,"defeated":0,"caught":1,"escaped":0}}
             await section.set(conf)
             return pokemon
 
@@ -2126,7 +2136,7 @@ class Pokemon(commands.Cog):
         conf=await self.config.user(ctx.author).all();raw=self.find_owned(conf,identifier)
         if not raw:await ctx.send("Choose a party slot or unique Pokemon name.");return
         pokemon=OwnedPokemon.from_raw(raw);embed=discord.Embed(title=f"{pokemon.nickname or SPECIES[pokemon.species_id].name} · Lv. {pokemon.level}",color=discord.Color.gold())
-        embed.description=f"Nature: **{pokemon.nature}** · Ability: **{pokemon.ability or 'None'}**"
+        embed.description=f"Nature: **{pokemon.nature}** · Ability: **{pokemon.ability or 'None'}**{' (effect pending)' if REGIONAL_CONTENT['ability_audit'].get(pokemon.ability)=='deferred' else ''}"
         for stat in ("hp","attack","defense","special_attack","special_defense","speed"):
             embed.add_field(name=stat.replace("_"," ").title(),value=f"**{Battle.stat(pokemon,stat)}** · IV {pokemon.ivs.get(stat,0)}/31 · EV {pokemon.evs.get(stat,0)}/252")
         embed.set_footer(text=f"EVs: {sum(pokemon.evs.values())}/510 · Pay Day credit: {conf.get('pay_day_credit',0):,}")
@@ -2462,24 +2472,24 @@ class Pokemon(commands.Cog):
     @pokemon.group(name="gym",invoke_without_command=True)
     async def gym(self,ctx):
         """View your selected region’s Gym progress."""
-        conf=await self.config.user(ctx.author).all();upcoming=next_gym(conf.get("badges",[]),gym_region(conf))
+        conf=await self.config.user(ctx.author).all();upcoming=next_gym(conf.get("badges",[]),gym_region(conf),context=conf)
         command=f"{getattr(ctx,'clean_prefix','[p]')}poke gym challenge";leader_url,leader_files=self.gym_leader_attachment(upcoming)
         await ctx.send(embed=gym_status_embed(ctx.author,conf,command,leader_url),files=leader_files,view=GymChallengeView(self,ctx.author.id,upcoming.leader) if upcoming and upcoming.key in COMPLETED_GYMS else None)
 
     @gym.command(name="region")
     async def gym_region_command(self,ctx,region:str=None):
-        """Choose your Kanto or Johto Gym campaign."""
+        """Choose your regional Gym campaign."""
         if region is None:
             conf=await self.config.user(ctx.author).all()
-            await ctx.send(f"Your Gym region is **{gym_region(conf).title()}**. Choose with `{ctx.clean_prefix}poke gym region kanto|johto`.");return
+            await ctx.send(f"Your Gym region is **{gym_region(conf).title()}**. Choose with `{ctx.clean_prefix}poke gym region kanto|johto|hoenn|sinnoh|unova`.");return
         region=region.casefold()
-        if region not in {"kanto","johto"}:
-            await ctx.send("Choose kanto or johto.");return
+        if region not in REGION_GYMS:
+            await ctx.send("Choose kanto, johto, hoenn, sinnoh, or unova.");return
         async with self.lock(("user",ctx.author.id)):
             if any(b.user_id==ctx.author.id and b.state=="active" for b in self.battles.values()):
                 await ctx.send("Finish your active battle first.");return
             section=self.config.user(ctx.author);conf=await section.all();conf["gym_region"]=region;await section.set(conf)
-        await ctx.send(f"Your Gym campaign is now **{region.title()}**. Both regions’ badges and your party are preserved.")
+        await ctx.send(f"Your Gym campaign is now **{region.title()}**. All regional badges and your party are preserved.")
 
     @gym.command(name="challenge")
     @commands.guild_only()
@@ -2519,7 +2529,7 @@ class Pokemon(commands.Cog):
                 gym=LEAGUE_ROUTES[league_route][int(run["next"])]
             else:
                 if any(raw.get("in_league") for raw in conf.get("collection",[])):await send("Finish or abandon your League run first.");return
-                gym=next_gym(conf.get("badges",[]),gym_region(conf))
+                gym=next_gym(conf.get("badges",[]),gym_region(conf),context=conf)
                 if not gym:await send(f"You already earned all eight {gym_region(conf).title()} badges. Use poke league for the next challenge.");return
                 if gym.key not in COMPLETED_GYMS:await send(f"{gym.leader}’s Gym is still under development. Only completed Gym Leader battles can be challenged.");return
             if not conf["party"] and not (league_route and run.get("active")):
@@ -2538,7 +2548,7 @@ class Pokemon(commands.Cog):
                 run.update(active=True,roster=[owned.instance_id for owned in party],battle_id=eid)
                 for owned in party:collection[owned.instance_id]["in_league"]=True;owned.in_league=True
             lead=party[0];first_species,first_level=gym.team[0]
-            battle=Battle(eid,user.id,guild.id,channel.id,0,lead,first_species,first_level,Battle.stat(lead,"hp"),1,seed=random.SystemRandom().randrange(1,2**31),battle_kind="gym",gym_key=gym.key,content_generation=2 if gym.region=="johto" else 1,catalog_version=CATALOG_VERSIONS.for_generation(2 if gym.region=="johto" else 1,bundled=True).key,trainer_name=str(getattr(user,"display_name",getattr(user,"name","Trainer")))[:24])
+            battle=Battle(eid,user.id,guild.id,channel.id,0,lead,first_species,first_level,Battle.stat(lead,"hp"),1,seed=random.SystemRandom().randrange(1,2**31),battle_kind="gym",gym_key=gym.key,content_generation=REGIONS[gym.region],catalog_version=CATALOG_VERSIONS.for_generation(REGIONS[gym.region],bundled=True).key,trainer_name=str(getattr(user,"display_name",getattr(user,"name","Trainer")))[:24])
             battle.initialize_party(party);battle.initialize_opponents(gym.team,TRAINER_LOADOUTS.get(gym.key))
             if league_route:battle.effects["league_route"]=league_route
             seen={int(value) for value in conf.get("pokedex_seen",[])};seen.add(first_species);conf["pokedex_seen"]=sorted(seen);self.pokedex_stat(conf,first_species)["seen"]+=1;await self.config.user(user).set(conf)
@@ -2743,7 +2753,7 @@ class Pokemon(commands.Cog):
             target=max(minimum,int(conf.get("threshold",minimum)));activity=max(0,int(self.activity.get(ctx.guild.id,conf.get("activity",0))))
             progress=f"Activity: **{activity}/{target}** points (new target range {minimum}–{maximum}) · Cooldown: **{cooldown}s**"
             next_spawn=f"Waiting for a free slot ({len(active)}/{slot_limit} active)" if len(active)>=slot_limit else (f"Needs {target-activity} more activity points" if activity<target else "Ready on the next qualifying message")
-        generations=effective_generations(conf.get("generations",[1]),policy.get("allowed_generations",[1]));generation_text=", ".join(map(str,generations))
+        generations=effective_generations(conf.get("generations",[1]),policy.get("allowed_generations",[1]));generation_text=", ".join(map(str,generations)) or "none"
         enabled=conf.get("enabled",False);encounter_minutes=effective_encounter_timeout(conf,policy)//60;encounter_source="server override" if conf.get("encounter_timeout") is not None else "bot-wide default";battle_minutes=int(conf.get("battle_timeout",GUILD["battle_timeout"]))//60
         rarity=policy.get("rarity_profile","friendly");specials="enabled" if policy.get("allow_special_species") else "event-only";expired_cards=conf.get("expired_card_mode","delete")
         biome_map=conf.get("channel_biomes",{});biomes=", ".join(f"<#{channel_id}>: {str(name).title()}" for channel_id,name in biome_map.items()) or "all Mixed"
@@ -2755,7 +2765,7 @@ class Pokemon(commands.Cog):
             f"**Pokemon server settings**\nEnabled: **{enabled}** · Spawn mode: **{mode}** · Pace: **{selected_pace(conf)}**\nSpawn channels: {channels}\nPokemon Center: {center} · Free-heal cooldown: **{center_minutes}m** ({center_source})\n"
             f"{progress}\nConcurrency limit: **{slot_limit}** ({concurrency_source}) · Active encounters: **{len(active)}/{slot_limit}** · Next spawn: {next_spawn}\nEncounter lifetime: **{encounter_minutes}m** ({encounter_source}) · Battle lifetime: **{battle_minutes}m**\n"
             f"Notifications: **{notification_mode}** · Alert role: {notification_role} · Quiet hours: **{quiet_text}**\n"
-            f"Generations: **{generation_text}** · Rarity: **{rarity}** · Special species: **{specials}**\nChannel biomes: {biomes}\nExpired unattended cards: **{expired_cards}**\nCatalog species: **{len(SPECIES)}**"
+            f"Requested region: **{generation_selection_label(conf.get('generations',[1]))}** · Active: **{generation_selection_label(generations)}**\nGenerations: **{generation_text}** · Rarity: **{rarity}** · Special species: **{specials}**\nChannel biomes: {biomes}\nExpired unattended cards: **{expired_cards}**\nCatalog species: **{len(SPECIES)}**"
         )
 
     @pokemon_set.command(name="notifications",aliases=["notify"])
@@ -2996,6 +3006,19 @@ class Pokemon(commands.Cog):
         except ValueError:await ctx.send(f"Use {minimum}–{maximum} minutes, or `default`.");return
         if not minimum<=minutes<=maximum:await ctx.send(f"Use {minimum}–{maximum} minutes, or `default`.");return
         await section.encounter_timeout.set(minutes*60);await section.encounter_owner_override.set(False);await section.spawn_profile.set("custom");await ctx.send(f"This server: wild encounter lifetime changed from **{previous}m** to a **{minutes}m server override**. Bot-wide defaults and limits are unchanged.")
+    @pokemon_set.command(name="region",aliases=["through"])
+    async def spawn_region(self,ctx,region:str=None):
+        """Allow wild encounters through a region, including all earlier generations."""
+        section=self.config.guild(ctx.guild);allowed=await self.config.allowed_generations()
+        if region is None:
+            selected=await section.generations();effective=effective_generations(selected,allowed)
+            await ctx.send(f"This server requested: **{generation_selection_label(selected)}**. Active: **{generation_selection_label(effective)}**. Use pokeset region kanto|johto|hoenn|sinnoh|unova. Exact subsets: pokeset generations <numbers>.");return
+        try:selected=region_generations(region)
+        except ValueError as exc:await ctx.send(str(exc));return
+        if not set(selected)<=set(allowed):await ctx.send(f"The bot owner must enable generations {', '.join(map(str,selected))} first with pokemonownerset region {list(REGIONS)[max(selected)-1]} (or globalgenerations). Nothing changed.");return
+        previous=await section.generations();await section.generations.set(selected)
+        await ctx.send(f"This server: wild encounters changed from **{generation_selection_label(previous)}** to **{generation_selection_label(selected)}** (generations {', '.join(map(str,selected))}). Global collections, trainer progress, and other servers are preserved.")
+
     @pokemon_set.command(name="generations")
     async def generations(self,ctx,*values:int):
         """Choose one or more bot-enabled generation numbers, separated by spaces.
@@ -3123,6 +3146,14 @@ class Pokemon(commands.Cog):
         """Set global spawn-rate floors."""
         if not 5<=minimum_threshold<=500 or not 60<=minimum_cooldown<=86400:await ctx.send("Threshold: 5–500; cooldown: 60–86400 seconds.");return
         old_threshold=int(await self.config.minimum_threshold());old_cooldown=int(await self.config.minimum_cooldown());await self.config.minimum_threshold.set(minimum_threshold);await self.config.minimum_cooldown.set(minimum_cooldown);await ctx.send(f"Bot-wide activity floors changed from **{old_threshold} points / {old_cooldown}s** to **{minimum_threshold} points / {minimum_cooldown}s**. Servers may only use slower settings.")
+
+    @pokemon_owner_set.command(name="region")
+    async def global_region(self,ctx,region:str):
+        """Set the bot-wide cumulative region ceiling for server spawn selections."""
+        try:selected=region_generations(region)
+        except ValueError as exc:await ctx.send(str(exc));return
+        previous=await self.config.allowed_generations();await self.config.allowed_generations.set(selected)
+        await ctx.send(f"Bot-wide wild-encounter availability changed from **{generation_selection_label(previous)}** to **{generation_selection_label(selected)}**. Existing server selections stay configured within this ceiling; use pokeset region in each server to opt in.")
 
     @pokemon_owner_set.command(name="globalgenerations")
     async def global_generations(self,ctx,*values:int):

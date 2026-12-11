@@ -83,6 +83,7 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects,GbaEffects):
         if direct and state.get("endure") and before>0:amount=min(amount,max(0,before-1))
         self.effect_set_hp(target,before-amount);actual=before-self.effect_hp(target)
         if direct and actual:
+            if self.effect_hp(target)==0 and self.ability(not target)=="moxie":self.ability_stage(not target,"attack",1,opposing=False)
             if self.effect_hp(target)==0 and state.get("grudge"):
                 key=self.effect_side(not target).get("last_move")
                 if key in MOVES:self.effect_pp(not target)[key]=0
@@ -349,8 +350,8 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects,GbaEffects):
         critical_move=replace(move,crit_rate=move.crit_rate+self.item_critical(player)+(2 if self.effect_side(player).get("focus_energy") else 0)+(1 if self.ability(player)=="super_luck" else 0))
         critical=rng.randrange(self.rules().critical_denominator(critical_move,self.combat_speed(player)))==0
         if self.ability(not player,attacking=player) in {"battle_armor","shell_armor"}:critical=False
-        attack_stage=self.rules().effective_stage(own_stages.get(attack_name,0),critical=critical,offensive=True)
-        defense_stage=self.rules().effective_stage(target_stages.get(defense_name,0),critical=critical,offensive=False)
+        attack_stage=self.rules().effective_stage(0 if self.ability(not player,attacking=player)=="unaware" else own_stages.get(attack_name,0),critical=critical,offensive=True)
+        defense_stage=self.rules().effective_stage(0 if self.ability(player)=="unaware" else target_stages.get(defense_name,0),critical=critical,offensive=False)
         attack=self.stage_stat(self.ability_stat(player,attack_name,self.effect_stat(player,attack_name)),attack_stage)
         if move.category=="physical" and (self.player_status if player else self.wild_status)=="burn" and self.ability(player)!="guts" and move.name!="Facade":attack=self.rules().burned_attack(attack)
         defense=self.stage_stat(self.ability_stat(not player,defense_name,self.effect_stat(not player,defense_name)),defense_stage)
@@ -382,8 +383,8 @@ class BattleEffects(KantoEffects,AbilityEffects,HeldItemEffects,GbaEffects):
                 if rng.randrange(100)>=self.item_accuracy(player,self.ability_accuracy(player,move,hit_accuracy)):break
             if index:
                 critical=rng.randrange(self.rules().critical_denominator(critical_move,self.combat_speed(player)))==0 and self.ability(not player,attacking=player) not in {"battle_armor","shell_armor"}
-                attack_stage=self.rules().effective_stage(own_stages.get(attack_name,0),critical=critical,offensive=True)
-                defense_stage=self.rules().effective_stage(target_stages.get(defense_name,0),critical=critical,offensive=False)
+                attack_stage=self.rules().effective_stage(0 if self.ability(not player,attacking=player)=="unaware" else own_stages.get(attack_name,0),critical=critical,offensive=True)
+                defense_stage=self.rules().effective_stage(0 if self.ability(player)=="unaware" else target_stages.get(defense_name,0),critical=critical,offensive=False)
                 attack=self.stage_stat(self.ability_stat(player,attack_name,self.effect_stat(player,attack_name)),attack_stage)
                 if move.category=="physical" and (self.player_status if player else self.wild_status)=="burn" and self.ability(player)!="guts" and move.name!="Facade":attack=self.rules().burned_attack(attack)
                 defense=self.stage_stat(self.ability_stat(not player,defense_name,self.effect_stat(not player,defense_name)),defense_stage)

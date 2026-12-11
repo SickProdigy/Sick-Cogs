@@ -9,6 +9,7 @@ import discord
 from PIL import Image
 from pokemon.data import SPECIES
 from pokemon.gyms import GYMS,gym_leader_image
+LEGACY_GYMS={key:gym for key,gym in GYMS.items() if gym.region in {"kanto","johto"}}
 from pokemon.league import TRAINER_LOADOUTS,LEAGUE_ROUTES,LEAGUE_TRAINERS,league_state,league_unlocked,clear_league_run
 from pokemon.models import Battle,OwnedPokemon,pokemon_max_hp
 from pokemon.pokemon import Pokemon,GLOBAL,GUILD
@@ -19,7 +20,7 @@ from pokemon.tests.test_cog import StoredSection,StoredValue
 
 class LeagueDataTests(unittest.TestCase):
     def test_routes_rosters_portraits_and_badge_boundary(self):
-        self.assertEqual(set(TRAINER_LOADOUTS),set(GYMS)|set(LEAGUE_TRAINERS));self.assertEqual(len(GYMS),16);self.assertEqual([trainer.leader for trainer in LEAGUE_ROUTES['kanto']],['Lorelei','Bruno','Agatha','Lance','Blue'])
+        self.assertEqual(set(TRAINER_LOADOUTS),set(LEGACY_GYMS)|set(LEAGUE_TRAINERS));self.assertEqual(len(GYMS),40);self.assertEqual([trainer.leader for trainer in LEAGUE_ROUTES['kanto']],['Lorelei','Bruno','Agatha','Lance','Blue'])
         self.assertEqual([trainer.leader for trainer in LEAGUE_ROUTES['johto']],['Will','Koga','Bruno','Karen','Lance'])
         self.assertEqual(LEAGUE_ROUTES['kanto'][-1].team[-1],(6,63));self.assertEqual(LEAGUE_ROUTES['kanto_rematch'][-1].team[-1],(6,75));self.assertEqual(LEAGUE_ROUTES['red'][0].team[0],(25,81))
         for trainer in LEAGUE_TRAINERS.values():
@@ -28,7 +29,7 @@ class LeagueDataTests(unittest.TestCase):
 
     def test_all_trainer_loadouts_match_rosters_and_supported_moves(self):
         from pokemon.data import MOVES
-        for key,trainer in {**GYMS,**LEAGUE_TRAINERS}.items():
+        for key,trainer in {**LEGACY_GYMS,**LEAGUE_TRAINERS}.items():
             self.assertEqual(len(TRAINER_LOADOUTS[key]),len(trainer.team))
             for given,(sid,level) in zip(TRAINER_LOADOUTS[key],trainer.team):
                 self.assertEqual((given['species_id'],given['level']),(sid,level));self.assertTrue(1<=len(given['moves'])<=4);self.assertTrue(all(move in MOVES for move in given['moves']))
@@ -42,7 +43,7 @@ class LeagueDataTests(unittest.TestCase):
 class LeagueFlowTests(unittest.IsolatedAsyncioTestCase):
     def fixture(self):
         lead=OwnedPokemon.create('lead',6,80,seed=3);second=OwnedPokemon.create('second',9,80,seed=4);lead.current_hp=50
-        section=StoredSection({'collection':[lead.raw(),second.raw()],'party':['lead','second'],'badges':list(GYMS),'league':{},'items':{'potion':4,'revive':2}})
+        section=StoredSection({'collection':[lead.raw(),second.raw()],'party':['lead','second'],'badges':list(LEGACY_GYMS),'league':{},'items':{'potion':4,'revive':2}})
         encounters=StoredValue({});guild_section=SimpleNamespace(all=AsyncMock(return_value=copy.deepcopy(GUILD)),battle_timeout=StoredValue(900),center_channel=StoredValue(30))
         cog=Pokemon.__new__(Pokemon);cog.battles={};cog.locks={};cog.config=SimpleNamespace(user=lambda user:section,user_from_id=lambda uid:section,guild=lambda guild:guild_section,guild_from_id=lambda gid:guild_section,all=AsyncMock(return_value=copy.deepcopy(GLOBAL)),encounters=encounters,next_encounter=StoredValue(100),trades=StoredValue({}))
         cog.rendered_battle=AsyncMock(return_value=(discord.Embed(title='Trainer battle'),[]));user=SimpleNamespace(id=7,display_name='Trainer');guild=SimpleNamespace(id=42);channel=SimpleNamespace(id=20);send=AsyncMock(return_value=SimpleNamespace(id=30,edit=AsyncMock()))

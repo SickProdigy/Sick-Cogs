@@ -25,6 +25,7 @@ class GbaEffects:
     def gba_gate(self,move,player):
         side=self.effect_side(player);key=next((key for key,value in MOVES.items() if value.name==move.name),'')
         if move.name!='Fury Cutter':side.pop('fury_cutter',None)
+        if move.name=='Synchronoise' and not set(self.effect_types(player))&set(self.effect_types(not player)):return 'Synchronoise failed because no type is shared.'
         if self.gba_move_blocked(player,key):return f'{self.effect_name(player)} cannot use {move.name} right now.'
         if move.name=='Focus Punch' and side.get('damage_received',{}).get('turn')==self.turn:return f'{self.effect_name(player)} lost its focus!'
         if move.name=='Fake Out' and side.get('active_turns',0)>0:return 'Fake Out failed after the first active turn.'
@@ -139,9 +140,12 @@ class GbaEffects:
     def gba_resolve(self,move,player):
         name=move.name;side=self.effect_side(player);other=self.effect_side(not player)
         friendship=self.player.friendship if player else int(self.wild_native().get('friendship',70))
+        if name=='Feint':other.pop('protect',None)
+        if name=='Minimize':side['minimized']=True
+        if 'minimize' in move.flags and other.get('minimized'):move=replace(move,power=move.power*2,always_hit=True)
         if name=='Poison Fang':move=replace(move,status='toxic')
         if name=='Growth' and self.active_weather()=='sun':move=replace(move,stat_changes=tuple((stat,delta*2) for stat,delta in move.stat_changes))
-        if name=='Thunder':
+        if name in {'Thunder','Hurricane'}:
             if self.active_weather()=='rain':move=replace(move,always_hit=True)
             elif self.active_weather()=='sun':move=replace(move,accuracy=50)
         if name=='Blizzard' and self.active_weather()=='hail':move=replace(move,always_hit=True)
