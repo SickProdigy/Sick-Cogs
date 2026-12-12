@@ -1,0 +1,293 @@
+{
+  "catalog_generation": 2,
+  "moves": {
+    "mimic": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "bide": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "egg_bomb": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "fire_blast": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "soft_boiled": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "psywave": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "rock_slide": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "sketch": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "triple_kick": {
+      "classification": "accurate",
+      "reason": "Modern per-hit critical checks and eligible teammate powers; Baton Pass transfers supported volatile state including Substitute and resumes the queued opposing action exactly once."
+    },
+    "spider_web": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "flame_wheel": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "snore": {
+      "classification": "accurate",
+      "reason": "Move-specific conditions, power, switching, weather, healing, or secondary effects are implemented in the standard singles engine."
+    },
+    "curse": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "flail": {
+      "classification": "accurate",
+      "reason": "Preserves the target at one HP (False Swipe) or resolves power from the attacker HP ratio (Flail/Reversal)."
+    },
+    "conversion_2": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "aeroblast": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "cotton_spore": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "reversal": {
+      "classification": "accurate",
+      "reason": "Preserves the target at one HP (False Swipe) or resolves power from the attacker HP ratio (Flail/Reversal)."
+    },
+    "spite": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "powder_snow": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "protect": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "scary_face": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "feint_attack": {
+      "classification": "accurate",
+      "reason": "Move-specific conditions, power, switching, weather, healing, or secondary effects are implemented in the standard singles engine."
+    },
+    "sweet_kiss": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "octazooka": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "spikes": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "zap_cannon": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "foresight": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "destiny_bond": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "perish_song": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "detect": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "lock_on": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "sandstorm": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "giga_drain": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "endure": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "charm": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "rollout": {
+      "classification": "accurate",
+      "reason": "Move-specific conditions, power, switching, weather, healing, or secondary effects are implemented in the standard singles engine."
+    },
+    "false_swipe": {
+      "classification": "accurate",
+      "reason": "Preserves the target at one HP (False Swipe) or resolves power from the attacker HP ratio (Flail/Reversal)."
+    },
+    "swagger": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "milk_drink": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "spark": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "steel_wing": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "mean_look": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "heal_bell": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "present": {
+      "classification": "accurate",
+      "reason": "Move-specific conditions, power, switching, weather, healing, or secondary effects are implemented in the standard singles engine."
+    },
+    "safeguard": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "pain_split": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "sacred_fire": {
+      "classification": "accurate",
+      "reason": "Move-specific conditions, power, switching, weather, healing, or secondary effects are implemented in the standard singles engine."
+    },
+    "megahorn": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "baton_pass": {
+      "classification": "accurate",
+      "reason": "Modern per-hit critical checks and eligible teammate powers; Baton Pass transfers supported volatile state including Substitute and resumes the queued opposing action exactly once."
+    },
+    "encore": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "pursuit": {
+      "classification": "accurate",
+      "reason": "Move-specific conditions, power, switching, weather, healing, or secondary effects are implemented in the standard singles engine."
+    },
+    "rapid_spin": {
+      "classification": "accurate",
+      "reason": "Move-specific conditions, power, switching, weather, healing, or secondary effects are implemented in the standard singles engine."
+    },
+    "sweet_scent": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "metal_claw": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "morning_sun": {
+      "classification": "accurate",
+      "reason": "Move-specific conditions, power, switching, weather, healing, or secondary effects are implemented in the standard singles engine."
+    },
+    "synthesis": {
+      "classification": "accurate",
+      "reason": "Move-specific conditions, power, switching, weather, healing, or secondary effects are implemented in the standard singles engine."
+    },
+    "moonlight": {
+      "classification": "accurate",
+      "reason": "Move-specific conditions, power, switching, weather, healing, or secondary effects are implemented in the standard singles engine."
+    },
+    "hidden_power": {
+      "classification": "standardized",
+      "reason": "Modern fixed 60 power and IV-based typing; wild IVs are deterministic encounter-seeded values."
+    },
+    "twister": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "rain_dance": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "sunny_day": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "crunch": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "mirror_coat": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "psych_up": {
+      "classification": "accurate",
+      "reason": "Implemented with explicit serialized battle effects and restart/recovery coverage in test_effects.py."
+    },
+    "ancient_power": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "future_sight": {
+      "classification": "standardized",
+      "reason": "A serialized position-targeted attack resolves after two intervening turns; it uses a cast-time offensive snapshot and current target defense."
+    },
+    "beat_up": {
+      "classification": "accurate",
+      "reason": "Modern per-hit critical checks and eligible teammate powers; Baton Pass transfers supported volatile state including Substitute and resumes the queued opposing action exactly once."
+    },
+    "bubble_beam": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "mega_drain": {
+      "classification": "accurate",
+      "reason": "Direct damage, status, stat, healing, drain, or flinch behavior uses the standard ruleset."
+    },
+    "struggle": {
+      "classification": "accurate",
+      "reason": "Exhausted-PP fallback is typeless, always hits, and costs one-quarter of the user maximum HP in recoil; it never becomes an owned learned move."
+    }
+  },
+  "summary": {
+    "accurate": 69,
+    "standardized": 2
+  }
+}

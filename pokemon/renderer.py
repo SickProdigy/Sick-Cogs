@@ -12,14 +12,19 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from .data import MOVES, SPECIES, sprite
 from .models import OwnedPokemon,pokemon_max_hp
+from .evolution import HELD_ITEMS
+from .gyms import GYM_LEADER_ASSETS,GYMS,REGION_GYMS,earned_badges,gym_leader_image
+from .league import TRAINERS
 
 SPRITE_HOST = "raw.githubusercontent.com"
-ITEM_SPRITES={key:key.replace("_","-") for key in ("poke_ball","great_ball","ultra_ball","potion","revive","fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone")}
+ITEM_SPRITES={key:key.replace("_","-") for key in ("poke_ball","great_ball","ultra_ball","potion","revive","fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone","sun_stone","metal_coat","kings_rock","dragon_scale","upgrade")}
+ITEM_SPRITES["upgrade"]="up-grade"
 MAX_SPRITE_BYTES = 2 * 1024 * 1024
 MAX_RENDER_BYTES = 8 * 1024 * 1024
 MAX_COVER_BYTES = 6 * 1024 * 1024
-GYM_LEADER_SPRITES={"boulder":Path(__file__).with_name("assets")/"gym_leaders"/"brock-frlg.png","cascade":Path(__file__).with_name("assets")/"gym_leaders"/"misty-frlg.png"}
+GYM_LEADER_SPRITES={key:Path(__file__).with_name("assets")/"gym_leaders"/filename for key,filename in GYM_LEADER_ASSETS.items()}
 KANTO_BADGE_SPRITES=Path(__file__).with_name("assets")/"badges-frlg.png"
+JOHTO_BADGE_SPRITES=Path(__file__).with_name("assets")/"badges-crystal.png"
 KANTO_COVERS = (
     ("Red Version","Nintendo_-_Game_Boy","Pokemon - Red Version (USA, Europe) (SGB Enhanced).png"),
     ("Blue Version","Nintendo_-_Game_Boy","Pokemon - Blue Version (USA, Europe) (SGB Enhanced).png"),
@@ -115,6 +120,7 @@ class BattleRenderer:
         return data
 
     async def get_item_sprite(self,key):
+        if key.startswith(("tm_","hm_","tutor_")):raise RenderError("Teaching items use local icons.")
         name=ITEM_SPRITES.get(str(key))
         if name is None:raise RenderError("Unknown Mart item sprite.")
         path=self.cache_dir/f"item-{name}.png"
@@ -281,14 +287,14 @@ class BattleRenderer:
                 if battle.state=="won" and battle.gym_key:return await self._render(self._gym_victory_sync,battle,result_sprite,avatar_data)
                 return await self._render(self._battle_result_sync,battle,result_sprite,avatar_data,ball_sprite,participant_sprites)
             except (OSError,ValueError) as exc:raise RenderError("Battle result rendering failed.") from exc
-        front = await self.get_sprite(battle.wild_species_id,shiny=battle.wild_shiny)
+        front = await self.get_sprite(battle.effect_species_id(False),shiny=battle.wild_shiny)
         try:
             back = await self.get_sprite(
-                battle.player.species_id, back=True, shiny=battle.player.shiny
+                battle.effect_species_id(True), back=True, shiny=battle.player.shiny
             )
         except RenderError:
             back = await self.get_sprite(
-                battle.player.species_id, shiny=battle.player.shiny
+                battle.effect_species_id(True), shiny=battle.player.shiny
             )
         try:
             return await self._render(self._battle_sync, battle, front, back, avatar_data)
@@ -457,18 +463,23 @@ class BattleRenderer:
     @staticmethod
     def _mart_icon(draw,key,center):
         x,y=center
-        if key.endswith("ball"):
+        if key in {"poke_ball","great_ball","ultra_ball"}:
             colors={"poke_ball":(205,63,58),"great_ball":(55,103,170),"ultra_ball":(55,55,48)};color=colors[key]
             draw.ellipse((x-25,y-25,x+25,y+25),fill=color,outline=(42,70,58),width=3);draw.rectangle((x-24,y-2,x+24,y+6),fill=(245,239,207));draw.ellipse((x-7,y-7,x+7,y+7),fill=(245,239,207),outline=(42,70,58),width=2)
         elif key in {"potion","revive"}:
             color=(205,90,119) if key=="potion" else (238,190,64);draw.rounded_rectangle((x-17,y-19,x+17,y+25),7,fill=color,outline=(42,70,58),width=3);draw.rectangle((x-9,y-28,x+9,y-18),fill=(225,231,216),outline=(42,70,58),width=2);draw.line((x-9,y+2,x+9,y+2),fill=(245,239,207),width=4)
+        elif key.startswith(("tm_","hm_","tutor_")) or key=="heart_scale":
+            draw.ellipse((x-22,y-22,x+22,y+22),fill=(145,186,187),outline=(42,70,58),width=3);draw.text((x,y),key.split("_")[0].upper() if key!="heart_scale" else "HS",fill=(42,70,58),font=ImageFont.load_default(size=17),anchor="mm")
+        elif key in HELD_ITEMS:
+            draw.ellipse((x-22,y-22,x+22,y+22),fill=(201,177,97),outline=(42,70,58),width=3)
+            draw.text((x,y),{"metal_coat":"M","kings_rock":"K","dragon_scale":"D","upgrade":"U"}.get(key,"".join(word[0] for word in key.split("_")[:2]).upper()),fill=(42,70,58),font=ImageFont.load_default(size=24),anchor="mm")
         else:
-            palettes={"fire_stone":((126,48,31),(226,78,39),(255,177,72)),"water_stone":((34,78,142),(52,132,211),(151,219,255)),"thunder_stone":((156,111,18),(239,190,32),(255,242,116)),"leaf_stone":((42,104,53),(72,154,70),(166,218,111)),"moon_stone":((69,58,111),(125,104,170),(206,190,232))};dark,base,glow=palettes[key]
+            palettes={"fire_stone":((126,48,31),(226,78,39),(255,177,72)),"water_stone":((34,78,142),(52,132,211),(151,219,255)),"thunder_stone":((156,111,18),(239,190,32),(255,242,116)),"leaf_stone":((42,104,53),(72,154,70),(166,218,111)),"moon_stone":((69,58,111),(125,104,170),(206,190,232)),"sun_stone":((167,72,15),(241,142,34),(255,225,110))};dark,base,glow=palettes[key]
             layers=(((0,-29),(22,-8),(17,23),(-17,23),(-22,-8)),((0,-23),(17,-6),(13,18),(-13,18),(-17,-6)),((-2,-17),(11,-5),(8,10),(-8,10),(-11,-5)))
             for points,color in zip(layers,(dark,base,glow)):
                 polygon=[(x+dx,y+dy) for dx,dy in points];draw.polygon(polygon,fill=color)
             outer=[(x+dx,y+dy) for dx,dy in layers[0]];draw.line(outer+[outer[0]],fill=(42,70,58),width=3)
-            spots={"fire_stone":[(-8,-5,4),(8,7,3)],"water_stone":[(-7,5,4),(8,-8,3),(10,10,2)],"thunder_stone":[(-9,9,3),(9,-8,3)],"leaf_stone":[(-9,-4,3),(9,8,3)],"moon_stone":[(-8,-5,5),(8,8,4),(7,-12,2)]}[key]
+            spots={"fire_stone":[(-8,-5,4),(8,7,3)],"water_stone":[(-7,5,4),(8,-8,3),(10,10,2)],"thunder_stone":[(-9,9,3),(9,-8,3)],"leaf_stone":[(-9,-4,3),(9,8,3)],"moon_stone":[(-8,-5,5),(8,8,4),(7,-12,2)],"sun_stone":[(-10,-8,3),(10,-8,3),(0,10,5)]}[key]
             for dx,dy,radius in spots:draw.ellipse((x+dx-radius,y+dy-radius,x+dx+radius,y+dy+radius),fill=dark,outline=base,width=1)
             if key=="fire_stone":draw.line((x-5,y+14,x+3,y+2,x-2,y-7,x+8,y-17),fill=(255,232,139),width=3)
             elif key=="water_stone":
@@ -478,29 +489,38 @@ class BattleRenderer:
             else:draw.ellipse((x-5,y-14,x+1,y-8),fill=(238,226,250));draw.ellipse((x+7,y-2,x+10,y+1),fill=(238,226,250))
 
     def _bag_card_sync(self,items,trainer_name,item_data=None):
-        canvas=Image.new("RGB",(900,650),(225,217,177));draw=ImageDraw.Draw(canvas);draw.rounded_rectangle((20,18,880,632),18,fill=(245,239,207),outline=(54,83,70),width=5)
-        trainer=" ".join(str(trainer_name).split())[:24] or "Trainer";draw.text((45,35),f"{trainer.upper()}'S POKE BAG",fill=(42,70,58),font=ImageFont.load_default(size=29),stroke_width=1,stroke_fill=(42,70,58))
+        rows=max(1,(len(items)+1)//2);height=112+rows*72
+        canvas=Image.new("RGB",(640,height),(225,217,177));draw=ImageDraw.Draw(canvas)
+        draw.rounded_rectangle((12,12,628,height-12),14,fill=(245,239,207),outline=(54,83,70),width=4)
+        trainer=" ".join(str(trainer_name).split())[:24] or "Trainer"
+        draw.text((28,27),f"{trainer.upper()}'S POKE BAG",fill=(42,70,58),font=ImageFont.load_default(size=23))
+        if not items:draw.text((28,86),"Your Bag is empty.",fill=(65,91,78),font=ImageFont.load_default(size=18))
         for index,(key,label,count) in enumerate(items):
-            col=index%2;row=index//2;left=43+410*col;top=92+99*row
-            draw.rounded_rectangle((left,top,left+384,top+82),12,fill=(221,229,200),outline=(78,105,88),width=3)
+            left=26+296*(index%2);top=70+72*(index//2)
+            draw.rounded_rectangle((left,top,left+288,top+64),9,fill=(221,229,200),outline=(78,105,88),width=2)
             data=item_data[index] if item_data and index<len(item_data) else None
             if data:
-                icon=self._open(data,(58,58),trim=True,upscale=True);canvas.paste(icon,(left+48-icon.width//2,top+41-icon.height//2),icon)
-            else:self._mart_icon(draw,key,(left+48,top+41))
-            draw.text((left+88,top+16),label,fill=(42,70,58),font=ImageFont.load_default(size=19),stroke_width=1,stroke_fill=(42,70,58));draw.text((left+88,top+47),f"OWNED  {count:,}",fill=(65,91,78),font=ImageFont.load_default(size=20),stroke_width=1,stroke_fill=(65,91,78))
-        draw.text((45,598),"BALLS · MEDICINE · EVOLUTION STONES",fill=(65,91,78),font=ImageFont.load_default(size=14));return self._save(canvas)
+                icon=self._open(data,(42,42),trim=True,upscale=True);canvas.paste(icon,(left+28-icon.width//2,top+32-icon.height//2),icon)
+            else:self._mart_icon(draw,key,(left+29,top+32))
+            font=ImageFont.load_default(size=16)
+            while draw.textlength(label,font=font)>218:font=ImageFont.load_default(size=font.size-1)
+            draw.text((left+59,top+11),label,fill=(42,70,58),font=font)
+            draw.text((left+59,top+36),f"x{count:,}",fill=(65,91,78),font=ImageFont.load_default(size=17))
+        draw.text((28,height-35),"OWNED ITEMS",fill=(65,91,78),font=ImageFont.load_default(size=12))
+        return self._save(canvas)
 
     def _mart_card_sync(self,items,balance,currency,scope,item_data=None):
         canvas=Image.new("RGB",(900,650),(225,217,177));draw=ImageDraw.Draw(canvas);draw.rounded_rectangle((20,18,880,632),18,fill=(245,239,207),outline=(54,83,70),width=5)
         draw.text((45,35),"POKE MART",fill=(42,70,58),font=ImageFont.load_default(size=31),stroke_width=1,stroke_fill=(42,70,58));draw.text((650,39),f"BALANCE  {balance:,} {currency}",fill=(55,80,68),font=ImageFont.load_default(size=24),anchor="mt")
+        columns=3 if len(items)>12 else 2
         for index,(key,label,price) in enumerate(items):
-            col=index%2;row=index//2;left=43+410*col;top=92+99*row
-            draw.rounded_rectangle((left,top,left+384,top+82),12,fill=(221,229,200),outline=(78,105,88),width=3)
+            col=index%columns;row=index//columns;left=43+(272 if columns==3 else 410)*col;top=92+(82 if columns==2 and len(items)>10 else 99)*row
+            draw.rounded_rectangle((left,top,left+(250 if columns==3 else 384),top+(74 if columns==2 and len(items)>10 else 82)),12,fill=(221,229,200),outline=(78,105,88),width=3)
             data=item_data[index] if item_data and index<len(item_data) else None
             if data:
-                icon=self._open(data,(58,58),trim=True,upscale=True);canvas.paste(icon,(left+48-icon.width//2,top+41-icon.height//2),icon)
-            else:self._mart_icon(draw,key,(left+48,top+41))
-            draw.text((left+88,top+10),label,fill=(42,70,58),font=ImageFont.load_default(size=22),stroke_width=1,stroke_fill=(42,70,58));draw.text((left+88,top+43),f"{price:,} {currency}",fill=(55,80,68),font=ImageFont.load_default(size=25))
+                icon=self._open(data,(58,58),trim=True,upscale=True);canvas.paste(icon,(left+(35 if columns==3 else 48)-icon.width//2,top+41-icon.height//2),icon)
+            else:self._mart_icon(draw,key,(left+(35 if columns==3 else 48),top+41))
+            draw.text((left+(70 if columns==3 else 88),top+10),label,fill=(42,70,58),font=ImageFont.load_default(size=min(22,max(11,260//max(1,len(label)))) if columns==3 else 22),stroke_width=1,stroke_fill=(42,70,58));draw.text((left+(70 if columns==3 else 88),top+43),f"{price:,} {currency}",fill=(55,80,68),font=ImageFont.load_default(size=18 if columns==3 else 25))
         draw.text((45,598),f"{scope.upper()} BANK · USE THE BUTTONS BELOW TO BUY ONE",fill=(65,91,78),font=ImageFont.load_default(size=14))
         return self._save(canvas)
 
@@ -535,7 +555,7 @@ class BattleRenderer:
 
     @staticmethod
     def battle_result_text(battle):
-        wild=SPECIES[battle.wild_species_id];player=SPECIES[battle.player.species_id]
+        wild=SPECIES[battle.effect_species_id(False)];player=SPECIES[battle.effect_species_id(True)]
         trainer=" ".join(str(battle.trainer_name or "Trainer").split())[:24] or "Trainer"
         if battle.state=="caught":return f"Gotcha! {wild.name} was caught by {trainer}!"
         if battle.state=="won":return f"{trainer} defeated {wild.name}!"
@@ -560,11 +580,28 @@ class BattleRenderer:
     def _gym_leader_sprite(self,key,size):
         path=GYM_LEADER_SPRITES.get(key)
         if not path or not path.is_file():return None
-        return self._open(path.read_bytes(),size,trim=True,upscale=True)
+        return self._open(gym_leader_image(key),size,trim=True,upscale=True)
+
+    @staticmethod
+    def _badge_icon(key,size):
+        gym=GYMS[key];index=[item.key for item in REGION_GYMS[gym.region]].index(key)
+        if gym.region not in {"kanto","johto"}:
+            with Image.open(Path(__file__).with_name("assets")/"badges"/f"{key}.png") as source:
+                icon=source.convert("RGBA")
+            bounds=icon.getchannel("A").getbbox()
+            if bounds:icon=icon.crop(bounds)
+            scale=size/max(icon.size);icon=icon.resize((max(1,round(icon.width*scale)),max(1,round(icon.height*scale))),Image.Resampling.NEAREST)
+            result=Image.new("RGBA",(size,size),(0,0,0,0));result.paste(icon,((size-icon.width)//2,(size-icon.height)//2),icon)
+            return result
+        with Image.open(JOHTO_BADGE_SPRITES if gym.region=="johto" else KANTO_BADGE_SPRITES) as source:
+            sheet=source.convert("RGBA")
+        tile=sheet.crop((0,index*16,16,index*16+16) if gym.region=="johto" else (index*16,0,index*16+16,16))
+        background=tile.getpixel((0,0))[:3]
+        tile.putdata([(*pixel[:3],0 if pixel[:3]==background else pixel[3]) for pixel in tile.get_flattened_data()])
+        return tile.resize((size,size),Image.Resampling.NEAREST)
 
     def _gym_victory_sync(self,battle,participant_data,avatar_data=None):
-        labels={"boulder":"Boulder Badge","cascade":"Cascade Badge","thunder":"Thunder Badge","rainbow":"Rainbow Badge","soul":"Soul Badge","marsh":"Marsh Badge","volcano":"Volcano Badge","earth":"Earth Badge"}
-        badge_keys=("boulder","cascade","thunder","rainbow","soul","marsh","volcano","earth")
+        labels={key:gym.badge for key,gym in TRAINERS.items()}
         badge=labels.get(battle.gym_key,"Gym Badge");canvas=Image.new("RGB",(800,450),(229,214,145));draw=ImageDraw.Draw(canvas)
         for y in range(450):
             ratio=y/449;draw.line((0,y,800,y),fill=(int(244-49*ratio),int(232-58*ratio),int(174-69*ratio)))
@@ -582,15 +619,17 @@ class BattleRenderer:
             image=self._open(raw,(62,58),trim=True,upscale=True);canvas.paste(image,(x-image.width//2,bottom-image.height),image)
 
         try:
-            with Image.open(KANTO_BADGE_SPRITES) as source:sheet=source.convert("RGBA")
-            index=badge_keys.index(battle.gym_key);icon=sheet.crop((index*16,0,index*16+16,16));background=icon.getpixel((0,0))[:3]
-            icon.putdata([(*pixel[:3],0 if pixel[:3]==background else pixel[3]) for pixel in icon.get_flattened_data()]);icon=icon.resize((176,176),Image.Resampling.NEAREST)
+            icon=self._badge_icon(battle.gym_key,176)
             canvas.paste(icon,(400-icon.width//2,102),icon)
-        except (OSError,ValueError):
+        except (OSError,ValueError,KeyError):
             draw.ellipse((320,102,480,262),fill=(151,154,148),outline=RETRO[0],width=6)
-        earned_font=ImageFont.load_default(size=18);earned="BADGE EARNED";draw.text((400-int(draw.textlength(earned,font=earned_font))//2,286),earned,fill=RETRO[1],font=earned_font)
+            if battle.gym_key not in GYMS:
+                draw.polygon(((355,130),(445,130),(435,199),(400,220),(365,199)),fill=(236,192,54),outline=RETRO[0],width=3)
+                draw.arc((337,133,377,192),80,280,fill=RETRO[0],width=5);draw.arc((423,133,463,192),-100,100,fill=RETRO[0],width=5)
+                draw.rectangle((391,218,409,241),fill=(236,192,54),outline=RETRO[0],width=3);draw.rectangle((369,241,431,252),fill=(236,192,54),outline=RETRO[0],width=3)
+        earned_font=ImageFont.load_default(size=18);earned="BADGE EARNED" if battle.gym_key in GYMS else "LEAGUE VICTORY";draw.text((400-int(draw.textlength(earned,font=earned_font))//2,286),earned,fill=RETRO[1],font=earned_font)
 
-        leader=self._gym_leader_sprite(battle.gym_key,(125,165))
+        leader=self._gym_leader_sprite(battle.effects.get("gym_portrait",battle.gym_key),(125,165))
         if leader:canvas.paste(leader,(665-leader.width//2,322-leader.height),leader)
         draw.rounded_rectangle((48,350,752,410),12,fill=RETRO[5],outline=RETRO[0],width=4)
         self._dialogue(draw,battle.result or f"{badge} earned!",(70,360),width=76,size=16)
@@ -743,11 +782,11 @@ class BattleRenderer:
             cover=ImageOps.pad(cover,(500,500),method=Image.Resampling.LANCZOS,color=(8,12,22),centering=(0.5,0.5));canvas.paste(cover,(0,0))
             shade=Image.new("RGBA",canvas.size,(0,0,0,0));shade_draw=ImageDraw.Draw(shade);shade_draw.rectangle((0,395,500,500),fill=(7,12,24,218));shade_draw.rectangle((455,0,800,500),fill=(12,18,34,244));canvas=Image.alpha_composite(canvas,shade);draw=ImageDraw.Draw(canvas)
             ink=(244,247,255);accent=(255,204,72);muted=(173,187,216)
-            draw.text((485,34),"KANTO ARCHIVE",fill=accent,font=ImageFont.load_default(size=21));draw.text((485,70),str(user_name)[:14],fill=ink,font=ImageFont.load_default(size=29));self._trainer_portrait(canvas,draw,avatar_data,center=(742,70),diameter=58)
+            draw.text((485,34),"POKEMON ARCHIVE",fill=accent,font=ImageFont.load_default(size=21));draw.text((485,70),str(user_name)[:14],fill=ink,font=ImageFont.load_default(size=29));self._trainer_portrait(canvas,draw,avatar_data,center=(742,70),diameter=58)
             menu=("PARTY","COLLECTION","POKEDEX","BAG","RESEARCH","MORE")
             for index,label in enumerate(menu):
                 y=130+index*49;draw.rounded_rectangle((480,y,770,y+38),10,fill=(38,50,78),outline=(91,111,151),width=2);draw.text((500,y+9),label,fill=ink,font=ImageFont.load_default(size=18))
-            draw.text((26,414),str(cover_label or "Kanto Collection")[:38],fill=ink,font=ImageFont.load_default(size=25));draw.text((26,454),"Choose an option below",fill=muted,font=ImageFont.load_default(size=18))
+            draw.text((26,414),str(cover_label or "Pokemon Collection")[:38],fill=ink,font=ImageFont.load_default(size=25));draw.text((26,454),"Choose an option below",fill=muted,font=ImageFont.load_default(size=18))
             if lead:
                 species=SPECIES[lead.species_id];name=lead.nickname or species.name;label=f"Lead: {name} · Lv.{lead.level}";font=ImageFont.load_default(size=17);tw=int(draw.textlength(label,font=font));draw.text((470-tw,470),label,fill=muted,font=font)
             return self._save(canvas.convert("RGB"))
@@ -767,41 +806,39 @@ class BattleRenderer:
         return self._save(canvas)
 
     def _trainer_card_sync(self,user_name,conf,party,data,style):
+        extra=36*max(0,len(REGION_GYMS)-2)
         gold=style=="gold";paper=(247,225,153) if gold else RETRO[4];panel=(255,241,190) if gold else RETRO[5];ink=(91,60,27) if gold else RETRO[0]
-        canvas=Image.new("RGB",(800,610),paper);draw=ImageDraw.Draw(canvas)
-        draw.rounded_rectangle((24,24,776,586),22,fill=panel,outline=ink,width=7)
+        canvas=Image.new("RGB",(800,(610+extra)),paper);draw=ImageDraw.Draw(canvas)
+        draw.rounded_rectangle((24,24,776,(586+extra)),22,fill=panel,outline=ink,width=7)
         draw.text((55,48),"TRAINER CARD",fill=ink,font=ImageFont.load_default(size=32));draw.text((55,96),user_name[:28],fill=ink,font=ImageFont.load_default(size=27))
         if conf.get("vip"):
             vip_font=ImageFont.load_default(size=22);draw.rounded_rectangle((650,48,744,91),12,fill=(214,165,52),outline=ink,width=3);draw.text((675,58),"VIP",fill=ink,font=vip_font)
-        draw.text((55,150),f"BADGES  {len(conf.get('badges',[]))}/8",fill=ink,font=ImageFont.load_default(size=20))
-        badge_keys=("boulder","cascade","thunder","rainbow","soul","marsh","volcano","earth")
-        try:
-            with Image.open(KANTO_BADGE_SPRITES) as source:badge_sheet=source.convert("RGBA")
-        except (OSError,ValueError):badge_sheet=None
-        earned=set(conf.get("badges",[]))
-        for index,key in enumerate(badge_keys):
-            x=54+index*66
-            if badge_sheet is None:
-                color=(214,165,52) if key in earned else (170,174,151);draw.ellipse((x+4,185,x+44,225),fill=color,outline=ink,width=3);continue
-            tile=badge_sheet.crop((index*16,0,index*16+16,16));background=tile.getpixel((0,0))[:3]
-            tile.putdata([(*pixel[:3],0 if pixel[:3]==background else pixel[3]) for pixel in tile.get_flattened_data()])
-            icon=tile.resize((48,48),Image.Resampling.NEAREST)
-            if key not in earned:
-                alpha=icon.getchannel("A");gray=ImageOps.grayscale(icon.convert("RGB"));icon=ImageOps.colorize(gray,(93,105,91),(190,198,178)).convert("RGBA");icon.putalpha(alpha)
-            canvas.paste(icon,(x,181),icon)
-        draw.text((55,252),f"POKEDEX  {len(conf.get('pokedex_caught',[]))} caught / {len(conf.get('pokedex_seen',[]))} seen",fill=ink,font=ImageFont.load_default(size=19))
-        draw.text((55,284),f"COLLECTION  {len(conf.get('collection',[]))}    PARTY  {len(party)}/6",fill=ink,font=ImageFont.load_default(size=19))
-        draw.line((48,322,752,322),fill=ink,width=3);draw.text((55,333),"CURRENT PARTY",fill=ink,font=ImageFont.load_default(size=20))
+        earned=set(earned_badges(conf.get("badges",[])))
+        draw.text((55,150),f"BADGES  {len(earned)}/{len(GYMS)}",fill=ink,font=ImageFont.load_default(size=20))
+        for row,(region,gyms) in enumerate(REGION_GYMS.items()):
+            y=177+row*36
+            draw.text((55,y+8),region.upper(),fill=ink,font=ImageFont.load_default(size=14))
+            for index,gym in enumerate(gyms):
+                x=150+index*66
+                try:icon=self._badge_icon(gym.key,32)
+                except (OSError,ValueError):
+                    color=(214,165,52) if gym.key in earned else (170,174,151);draw.ellipse((x,y,x+30,y+30),fill=color,outline=ink,width=2);continue
+                if gym.key not in earned:
+                    alpha=icon.getchannel("A");gray=ImageOps.grayscale(icon.convert("RGB"));icon=ImageOps.colorize(gray,(93,105,91),(190,198,178)).convert("RGBA");icon.putalpha(alpha)
+                canvas.paste(icon,(x,y),icon)
+        draw.text((55,(252+extra)),f"POKEDEX  {len(conf.get('pokedex_caught',[]))} caught / {len(conf.get('pokedex_seen',[]))} seen",fill=ink,font=ImageFont.load_default(size=19))
+        draw.text((55,(284+extra)),f"COLLECTION  {len(conf.get('collection',[]))}    PARTY  {len(party)}/6",fill=ink,font=ImageFont.load_default(size=19))
+        draw.line((48,(322+extra),752,(322+extra)),fill=ink,width=3);draw.text((55,(333+extra)),"CURRENT PARTY",fill=ink,font=ImageFont.load_default(size=20))
         slot_width=112;gap=8;left=44
         for index in range(6):
-            x=left+index*(slot_width+gap);draw.rounded_rectangle((x,370,x+slot_width,550),12,fill=paper,outline=ink,width=3)
+            x=left+index*(slot_width+gap);draw.rounded_rectangle((x,(370+extra),x+slot_width,(550+extra)),12,fill=paper,outline=ink,width=3)
             if index>=len(party):
-                label="EMPTY";font=ImageFont.load_default(size=14);draw.text((x+(slot_width-int(draw.textlength(label,font=font)))//2,447),label,fill=ink,font=font);continue
-            pokemon=party[index];image=self._open(data[index],(96,100),trim=True,upscale=True);canvas.paste(image,(x+slot_width//2-image.width//2,483-image.height),image)
+                label="EMPTY";font=ImageFont.load_default(size=14);draw.text((x+(slot_width-int(draw.textlength(label,font=font)))//2,(447+extra)),label,fill=ink,font=font);continue
+            pokemon=party[index];image=self._open(data[index],(96,100),trim=True,upscale=True);canvas.paste(image,(x+slot_width//2-image.width//2,(483+extra)-image.height),image)
             name=pokemon.nickname or SPECIES[pokemon.species_id].name;font=ImageFont.load_default(size=14);name=name[:13]
-            draw.text((x+(slot_width-int(draw.textlength(name,font=font)))//2,495),name,fill=ink,font=font)
-            level=f"Lv. {pokemon.level}";small=ImageFont.load_default(size=12);draw.text((x+10,526),level,fill=ink,font=small)
-            self._gender_mark(draw,(x+92,525),pokemon.gender,ink)
+            draw.text((x+(slot_width-int(draw.textlength(name,font=font)))//2,(495+extra)),name,fill=ink,font=font)
+            level=f"Lv. {pokemon.level}";small=ImageFont.load_default(size=12);draw.text((x+10,(526+extra)),level,fill=ink,font=small)
+            self._gender_mark(draw,(x+92,(525+extra)),pokemon.gender,ink)
         return self._save(canvas)
 
     @staticmethod
@@ -893,7 +930,7 @@ class BattleRenderer:
         draw.ellipse((55, 300, 390, 390), fill=RETRO[2], outline=RETRO[0], width=4)
         front = self._retro(self._open(front_data,(210,185),trim=True,upscale=True))
         back = self._retro(self._open(back_data,(250,220),trim=True,upscale=True))
-        leader=self._gym_leader_sprite(battle.gym_key,(62,72)) if battle.battle_kind=="gym" else None
+        leader=self._gym_leader_sprite(battle.effects.get("gym_portrait",battle.gym_key),(62,72)) if battle.battle_kind=="gym" else None
         if leader:
             draw.ellipse((682,18,772,108),fill=RETRO[5],outline=RETRO[0],width=5)
             canvas.paste(leader,(727-leader.width//2,100-leader.height),leader)
@@ -901,8 +938,8 @@ class BattleRenderer:
             self._trainer_portrait(canvas,draw,avatar_data,center=(62,255),diameter=68)
         canvas.paste(front, (595 - front.width // 2, 220 - front.height), front)
         canvas.paste(back, (205 - back.width // 2, 350 - back.height), back)
-        wild = SPECIES[battle.wild_species_id]
-        player = SPECIES[battle.player.species_id]
+        wild = SPECIES[battle.effect_species_id(False)]
+        player = SPECIES[battle.effect_species_id(True)]
         self._status_box(draw,(40,35),wild.name,battle.wild_level,battle.wild_hp,battle.wild_max_hp,battle.wild_status,battle.wild_gender)
         self._status_box(draw,(430,270),player.name,battle.player.level,battle.player_hp,battle.max_hp(battle.player),battle.player_status,battle.player.gender)
         self._battle_party_markers(draw,battle)

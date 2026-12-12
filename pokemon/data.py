@@ -44,6 +44,9 @@ class Move:
     drain: int = 0
     healing: int = 0
     crit_rate: int = 0
+    always_hit: bool = False
+    flags: tuple = ()
+    target: str = "normal"
 
 
 def _load_moves():
@@ -52,6 +55,21 @@ def _load_moves():
     for key,value in raw["moves"].items():
         value=dict(value)
         value["stat_changes"]=tuple(tuple(item) for item in value.get("stat_changes",()))
+        value["flags"]=tuple(value.get("flags",()))
+        result[key]=Move(**value)
+    extra=json.loads(Path(__file__).with_name("gen2_moves.json").read_text(encoding="utf-8"))
+    for key,value in extra["moves"].items():
+        value=dict(value);value["stat_changes"]=tuple(tuple(item) for item in value.get("stat_changes",()))
+        value["flags"]=tuple(value.get("flags",()))
+        result[key]=Move(**value)
+    extra=json.loads(Path(__file__).with_name("gba_moves.json").read_text(encoding="utf-8"))
+    for key,value in extra["moves"].items():
+        value=dict(value);value["stat_changes"]=tuple(tuple(item) for item in value.get("stat_changes",()))
+        value["flags"]=tuple(value.get("flags",()))
+        result[key]=Move(**value)
+    extra=json.loads(Path(__file__).with_name("regional_moves.json").read_text(encoding="utf-8"))
+    for key,value in extra["moves"].items():
+        value=dict(value);value["stat_changes"]=tuple(tuple(item) for item in value.get("stat_changes",()));value["flags"]=tuple(value.get("flags",()))
         result[key]=Move(**value)
     return result
 
@@ -71,8 +89,8 @@ SPECIES={
 41:Species(41,"Zubat",("poison","flying"),40,45,35,55,255,("bite","gust")),
 52:Species(52,"Meowth",("normal",),40,45,35,90,255,("scratch","bite")),
 }
-def _load_bundled_species():
-    raw=json.loads((Path(__file__).with_name("gen1.json")).read_text(encoding="utf-8"))
+def _load_bundled_species(filename):
+    raw=json.loads((Path(__file__).with_name(filename)).read_text(encoding="utf-8"))
     for value in raw["species"]:
         item=Species(
             int(value["id"]),display_species_name(value["id"],value["name"]),tuple(value["types"]),int(value["hp"]),
@@ -85,7 +103,14 @@ def _load_bundled_species():
         SPECIES[item.id]=item
 
 
-_load_bundled_species()
+_load_bundled_species("gen1.json")
+_load_bundled_species("gen2.json")
+LEGACY_LEARNSETS={sid:(species.learnset,species.moves) for sid,species in SPECIES.items()}
+
+def legacy_moves_for_level(species_id,level):
+    learned,starting=LEGACY_LEARNSETS[species_id]
+    return tuple([key for learned_level,key in learned if learned_level<=level][-4:]) or starting
+
 SPAWN_IDS=(10,16,19,23,25,29,32,41,52)
 TYPE={
 ("normal","rock"):.5,("normal","ghost"):0,("normal","steel"):.5,
@@ -113,7 +138,7 @@ def effectiveness(move_type,defender_types):
     return value
 def direct_moves_for_level(species_id,level):
     species=SPECIES[species_id]
-    learned=[move for learned_level,move in species.learnset if learned_level<=level]
+    learned=list(dict.fromkeys(move for learned_level,move in species.learnset if learned_level<=level))
     return tuple((learned or list(species.moves))[-4:])
 
 def move_source_species(species_id,level):
@@ -125,6 +150,11 @@ def move_source_species(species_id,level):
 
 def moves_for_level(species_id,level):
     return direct_moves_for_level(move_source_species(species_id,level),level)
+
+def moves_for_catalog(species_id,level,catalog_version):
+    if int(species_id)<=251 and "-gba-modern-" not in str(catalog_version):
+        return legacy_moves_for_level(move_source_species(species_id,level),level)
+    return moves_for_level(species_id,level)
 
 
 def total_experience(level,growth_rate="medium"):
@@ -161,3 +191,21 @@ def generation_for(species_id):
 
 NATURES=("Hardy","Lonely","Brave","Adamant","Naughty","Bold","Docile","Relaxed","Impish","Lax","Timid","Hasty","Serious","Jolly","Naive","Modest","Mild","Quiet","Bashful","Rash","Calm","Gentle","Sassy","Careful","Quirky")
 EVOLUTIONS={1:(2,16),2:(3,32),4:(5,16),5:(6,36),7:(8,16),8:(9,36),10:(11,7),11:(12,10),13:(14,7),14:(15,10),16:(17,18),17:(18,36),19:(20,20),21:(22,20),23:(24,22),27:(28,22),29:(30,16),32:(33,16),41:(42,22),43:(44,21),46:(47,24),48:(49,31),50:(51,26),52:(53,28),54:(55,33),56:(57,28),60:(61,25),63:(64,16),66:(67,28),69:(70,21),72:(73,30),74:(75,25),77:(78,40),79:(80,37),81:(82,30),84:(85,31),86:(87,34),88:(89,38),92:(93,25),96:(97,26),98:(99,28),100:(101,30),104:(105,28),109:(110,35),111:(112,42),116:(117,32),118:(119,33),129:(130,20),138:(139,40),140:(141,40),147:(148,30),148:(149,55)}
+
+EVOLUTIONS.update({152:(153,16),153:(154,32),155:(156,14),156:(157,36),158:(159,18),159:(160,30),161:(162,15),163:(164,20),165:(166,18),167:(168,22),170:(171,27),177:(178,25),179:(180,15),180:(181,30),183:(184,18),187:(188,18),188:(189,27),194:(195,20),204:(205,31),209:(210,23),216:(217,30),218:(219,38),220:(221,33),223:(224,25),228:(229,24),231:(232,25),238:(124,30),239:(125,30),240:(126,30),246:(247,30),247:(248,55)})
+
+MECHANICS=json.loads(Path(__file__).with_name("species_mechanics.json").read_text(encoding="utf-8"))
+
+MOVE_ACQUISITION=json.loads(Path(__file__).with_name("move_acquisition.json").read_text(encoding="utf-8"))["species"]
+from dataclasses import replace as _replace_species
+for _sid,_entry in MOVE_ACQUISITION.items():
+    _learnset=tuple((int(level),str(key)) for level,key in _entry["level"])
+    _starting=tuple(key for level,key in _learnset if level<=1)[-4:]
+    SPECIES[int(_sid)]=_replace_species(SPECIES[int(_sid)],learnset=_learnset,moves=_starting)
+
+REGIONAL_CONTENT=json.loads(Path(__file__).with_name("regional_content.json").read_text(encoding="utf-8"))
+for _generation in (3,4,5):_load_bundled_species(f"gen{_generation}.json")
+MECHANICS["species"].update(REGIONAL_CONTENT["species"])
+MECHANICS["ability_flags"].update(REGIONAL_CONTENT["ability_flags"])
+MOVE_ACQUISITION.update(REGIONAL_CONTENT["acquisition"])
+EVOLUTIONS.update({int(source):(int(target),int(level)) for source,(target,level) in REGIONAL_CONTENT["fixed_evolutions"].items()})

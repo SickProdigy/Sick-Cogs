@@ -13,7 +13,9 @@ from pokemon.rulesets import STANDARD,TYPE_CHARTS
 
 def battle(seed=1,wild=10):
     p=OwnedPokemon("abc",4,10)
-    return Battle(1,100,1,2,3,p,wild,4,SPECIES[4].hp+10,SPECIES[wild].hp+8,seed=seed)
+    current=Battle(1,100,1,2,3,p,wild,4,SPECIES[4].hp+10,SPECIES[wild].hp+8,seed=seed)
+    current.effect_side(False)["ability_override"]=""
+    return current
 
 class DataTests(unittest.TestCase):
     def test_initial_catalog_and_types(self):
@@ -27,9 +29,9 @@ class DataTests(unittest.TestCase):
         self.assertEqual(effectiveness("rock",("flying",)),2)
         self.assertEqual(effectiveness("psychic",("poison",)),2)
         self.assertTrue(EVOLUTIONS)
-        self.assertTrue(all(1<=source<=151 and 1<=target<=151 and 2<=level<=100 for source,(target,level) in EVOLUTIONS.items()))
+        self.assertTrue(all(1<=source<=649 and 1<=target<=649 and 2<=level<=100 for source,(target,level) in EVOLUTIONS.items()))
         from pokemon.data import MOVES
-        self.assertEqual(len(MOVES),147)
+        self.assertEqual(len(MOVES),436)
         self.assertTrue(all(SPECIES[key].learnset for key in range(1,152)))
         self.assertEqual(SPECIES[63].moves,("teleport",))
         self.assertEqual(SPECIES[129].moves,("splash",))
@@ -39,10 +41,13 @@ class DataTests(unittest.TestCase):
         import json
         from pokemon.data import MOVES
         audit=json.loads((Path(__file__).parents[1]/"move_audit.json").read_text(encoding="utf-8"))
-        self.assertEqual(set(audit["moves"]),set(MOVES))
+        extra=json.loads((Path(__file__).parents[1]/"gen2_move_audit.json").read_text(encoding="utf-8"))
+        gba=json.loads((Path(__file__).parents[1]/"gba_move_audit.json").read_text())
+        self.assertEqual(set(audit["moves"])|set(extra["moves"])|set(gba["moves"])|set(json.loads((Path(__file__).parents[1]/"regional_moves.json").read_text())["moves"]),set(MOVES))
+        self.assertEqual(sum(extra["summary"].values()),71)
         self.assertEqual(sum(audit["summary"].values()),147)
-        self.assertEqual({item["classification"] for item in audit["moves"].values()},{"accurate","standardized","deferred"})
-        self.assertEqual(audit["moves"]["transform"]["classification"],"deferred")
+        self.assertEqual({item["classification"] for item in audit["moves"].values()},{"accurate"})
+        self.assertEqual(audit["moves"]["transform"]["classification"],"accurate")
         self.assertEqual(audit["moves"]["headbutt"]["classification"],"accurate")
 
 class BattleTests(unittest.TestCase):
@@ -71,10 +76,10 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(STANDARD.effective_stage(3,critical=True,offensive=True),3)
 
     def test_classic_level_and_move_learning_narration(self):
-        player=OwnedPokemon.create("learner",4,8,seed=3);player.experience=experience_to_next(4,8)-1
+        player=OwnedPokemon.create("learner",4,6,seed=3);player.experience=experience_to_next(4,6)-1
         current=Battle(1,100,1,2,3,player,10,3,20,20,seed=4)
         detail=current._award_experience(1)
-        self.assertIn("Charmander grew to Lv. 9!",detail)
+        self.assertIn("Charmander grew to Lv. 7!",detail)
         self.assertIn("Charmander learned Ember!",detail)
 
     def test_status_and_fixed_damage_moves_are_not_tackle_substitutes(self):
@@ -232,7 +237,7 @@ class BattleTests(unittest.TestCase):
 
     def test_voluntary_switch_can_knock_out_the_incoming_pokemon(self):
         first=OwnedPokemon.create("one",4,10,seed=1);second=OwnedPokemon.create("two",7,10,seed=2);third=OwnedPokemon.create("three",1,10,seed=3)
-        b=Battle(1,100,1,2,3,first,6,100,30,300,seed=4);b.initialize_party([first,second,third]);b.party_hp["two"]=1;b.wild_pp={"rage":1,"slash":0,"flamethrower":0,"fire_spin":0}
+        b=Battle(1,100,1,2,3,first,6,100,30,300,seed=4);b.initialize_party([first,second,third]);b.party_hp["two"]=1;b.effect_side(False)["moves"]=["rage"];b.wild_pp={"rage":1}
         b.switch_to(1)
         self.assertEqual((b.player.instance_id,b.player_hp,b.turn),("two",0,2))
         self.assertTrue(b.needs_switch)
@@ -270,6 +275,36 @@ class BattleTests(unittest.TestCase):
         self.assertEqual((restored.wild_species_id,restored.opponent_index,restored.opponent_total),(121,1,2))
         restored.wild_hp=0;restored._finish_if_needed()
         self.assertEqual(restored.state,"won");self.assertEqual(restored.opponents_defeated,[120,121]);self.assertGreater(restored.experience_award,0)
+
+    def test_all_kanto_teams_survive_restart_between_every_knockout(self):
+        from pokemon.gyms import KANTO_GYMS,gym_leader_path,gym_leader_image
+        from pokemon.renderer import GYM_LEADER_SPRITES
+        expected=(
+            ((74,12),(95,14)),((120,18),(121,21)),
+            ((100,21),(25,18),(26,24)),((71,29),(114,24),(45,29)),
+            ((109,37),(89,39),(109,37),(110,43)),
+            ((64,38),(122,37),(49,38),(65,43)),
+            ((58,42),(77,40),(78,42),(59,47)),
+            ((111,45),(51,42),(31,44),(34,45),(112,50)),
+        )
+        for gym,team in zip(KANTO_GYMS,expected):
+            with self.subTest(leader=gym.leader):
+                self.assertEqual(gym.team,team)
+                self.assertEqual(gym_leader_path(gym.key),GYM_LEADER_SPRITES[gym.key])
+                with Image.open(gym_leader_path(gym.key)) as portrait:
+                    portrait.verify()
+                with Image.open(io.BytesIO(gym_leader_image(gym.key))) as portrait:
+                    self.assertEqual(portrait.convert("RGBA").getpixel((0,0))[3],0)
+                current=battle();current.battle_kind="gym";current.gym_key=gym.key
+                current.initialize_opponents(team)
+                for index,(species_id,level) in enumerate(team):
+                    current=Battle.from_raw(current.raw())
+                    self.assertEqual((current.wild_species_id,current.wild_level,current.opponent_index),(species_id,level,index))
+                    self.assertEqual(current.state,"active")
+                    current.wild_hp=0;current._finish_if_needed()
+                    self.assertEqual(current.state,"won" if index==len(team)-1 else "active")
+                self.assertEqual(current.opponents_defeated,[species_id for species_id,level in team])
+                self.assertGreater(current.experience_award,0)
 
     def test_action_history_is_monotonic_and_bounded(self):
         b=battle()
@@ -336,15 +371,15 @@ class BattleTests(unittest.TestCase):
         levels,evolved,learned=pokemon.gain_experience(1)
         self.assertEqual((levels,evolved,learned,pokemon.level),(1,None,[],6))
     def test_supported_move_learning(self):
-        pokemon=OwnedPokemon.create("learner",4,8,seed=4)
-        pokemon.experience=experience_to_next(4,8)-1
+        pokemon=OwnedPokemon.create("learner",4,6,seed=4)
+        pokemon.experience=experience_to_next(4,6)-1
         levels,evolved,learned=pokemon.gain_experience(1)
-        self.assertEqual((levels,evolved,pokemon.level),(1,None,9))
+        self.assertEqual((levels,evolved,pokemon.level),(1,None,7))
         self.assertIn("ember",learned)
         self.assertIn("ember",pokemon.moves)
     def test_underleveled_evolved_species_inherits_pre_evolution_moves(self):
-        self.assertEqual(moves_for_level(78,3),("ember",))
-        self.assertEqual(moves_for_level(78,30),("ember","tail_whip"))
+        self.assertEqual(moves_for_level(78,3),("quick_attack",))
+        self.assertEqual(moves_for_level(78,30),("tail_whip","ember","stomp","fire_spin"))
         self.assertIn("fire_spin",moves_for_level(78,40))
 
     def test_level_evolution(self):
@@ -359,8 +394,8 @@ class BattleTests(unittest.TestCase):
         pokemon.experience=experience_to_next(25,25)-1
         levels,evolved,learned=pokemon.gain_experience(1)
         self.assertEqual((levels,evolved,learned,pokemon.level),(1,None,[],26))
-        self.assertEqual(pokemon.pending_moves,["thunderbolt","swift"])
-        self.assertEqual(OwnedPokemon.from_raw(pokemon.raw()).pending_moves,["thunderbolt","swift"])
+        self.assertEqual(pokemon.pending_moves,["thunderbolt"])
+        self.assertEqual(OwnedPokemon.from_raw(pokemon.raw()).pending_moves,["thunderbolt"])
 
     def test_party_can_switch_after_fainting(self):
         first=OwnedPokemon.create("first",4,5,seed=1)
@@ -445,15 +480,15 @@ class BattleTests(unittest.TestCase):
         with Image.open(party_card) as image:self.assertEqual(image.size,(1200,360))
         with Image.open(collection_card) as image:
             self.assertEqual(image.size,(900,720));self.assertEqual(image.getpixel((60,100)),(54,83,70))
-        with Image.open(bag_card) as image:self.assertEqual(image.size,(900,650))
+        with Image.open(bag_card) as image:self.assertEqual(image.size,(640,184))
         with Image.open(registration) as image:self.assertEqual(image.size,(800,450))
         with Image.open(retro_menu) as retro,Image.open(modern_menu) as modern:
             self.assertEqual(retro.size,(800,500));self.assertEqual(modern.size,(800,500));self.assertNotEqual(retro.getpixel((10,10)),modern.getpixel((10,10)))
         with Image.open(center_treating) as treating,Image.open(center_complete) as complete:
             self.assertEqual(treating.size,(900,540));self.assertEqual(complete.size,(900,540));self.assertNotEqual(treating.getpixel((240,211)),complete.getpixel((240,211)));self.assertEqual(complete.getpixel((300,240)),(188,91,96));self.assertNotEqual(treating.getpixel((160,150)),complete.getpixel((160,150)))
         with Image.open(trainer_card) as image:
-            self.assertEqual(image.size,(800,610))
-            self.assertEqual(image.getpixel((100,430)),(40,120,220))
+            self.assertEqual(image.size,(800,718))
+            self.assertEqual(image.getpixel((100,538)),(40,120,220))
             earned=image.crop((54,181,102,229));locked=image.crop((120,181,168,229))
             self.assertGreater(len(earned.getcolors(maxcolors=2305)),4);self.assertNotEqual(earned.tobytes(),locked.tobytes())
         with Image.open(scene) as ordinary,Image.open(gym_scene) as gym_battle,Image.open(gym_scene_switched) as switched:

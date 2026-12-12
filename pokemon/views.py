@@ -1,9 +1,10 @@
 import discord
 
 from .data import MOVES, SPECIES
+from .evolution import HELD_ITEMS
 
 
-STARTERS = (1,4,7)
+STARTERS = (1,4,7,152,155,158,252,255,258,387,390,393,495,498,501)
 
 
 class StarterView(discord.ui.View):
@@ -56,7 +57,7 @@ class MainMenuView(discord.ui.View):
     ITEMS=(
         ("party","Party","👥",0),("collection","Collection","📦",0),("pokedex","Pokedex","📕",0),("bag","Bag","🎒",0),("research","Research","📋",0),
         ("profile","Profile","🪪",1),("achievements","Goals","🏆",1),("gym","Gyms","🎖️",1),("mart","Mart","🛒",1),("style","Switch Style","🎨",1),
-        ("trade","Trade","🔄",2),
+        ("trade","Trade","🔄",2),("league","League","🏆",2),("daycare","Day Care","🥚",2),
     )
     def __init__(self,cog,user_id):
         super().__init__(timeout=180);self.cog=cog;self.user_id=user_id
@@ -189,12 +190,16 @@ class MartItemButton(discord.ui.Button):
         super().__init__(label=label,style=discord.ButtonStyle.primary,row=row)
         self.cog=cog;self.user_id=user_id;self.key=key
     async def callback(self,interaction):
-        await self.cog.mart_button_purchase(interaction,self.key)
+        await self.cog.mart_button_purchase(interaction,self.key,page=getattr(self,"page",0))
 
 class MartView(discord.ui.View):
-    def __init__(self,cog,user_id,items):
+    def __init__(self,cog,user_id,items,page=0,pages=1):
         super().__init__(timeout=180);self.cog=cog;self.user_id=user_id
-        for index,(key,label) in enumerate(items):self.add_item(MartItemButton(cog,user_id,key,label,index//5))
+        for index,(key,label) in enumerate(items):
+            button=MartItemButton(cog,user_id,key,label,index//5);button.page=page;self.add_item(button)
+        if pages>1:
+            previous=InventoryPageButton(cog,page-1,"mart",page==0);previous.label="Previous";self.add_item(previous)
+            following=InventoryPageButton(cog,page+1,"mart",page>=pages-1);following.label="Next";self.add_item(following)
     async def interaction_check(self,interaction):
         if interaction.user.id==self.user_id:return True
         await interaction.response.send_message("This Poke Mart belongs to another trainer.",ephemeral=True);return False
@@ -206,19 +211,70 @@ class FieldMedicineButton(discord.ui.Button):
     async def callback(self,interaction):await self.cog.open_field_medicine(interaction,self.item_key)
 
 class FieldStoneButton(discord.ui.Button):
-    EMOJIS={"fire_stone":"🔥","water_stone":"💧","thunder_stone":"⚡","leaf_stone":"🍃","moon_stone":"🌙"}
+    EMOJIS={"fire_stone":"🔥","water_stone":"💧","thunder_stone":"⚡","leaf_stone":"🍃","moon_stone":"🌙","sun_stone":"☀️"}
     def __init__(self,cog,user_id,item_key,label,count):
-        super().__init__(label=f"{label} x{count}",emoji=self.EMOJIS[item_key],style=discord.ButtonStyle.primary,disabled=count<1,row=1)
+        super().__init__(label=f"{label} x{count}",emoji=self.EMOJIS[item_key],style=discord.ButtonStyle.primary,disabled=count<1,row=2 if item_key=="sun_stone" else 1)
         self.cog=cog;self.user_id=user_id;self.item_key=item_key
     async def callback(self,interaction):await self.cog.open_field_stone(interaction,self.item_key)
 
+class HeldItemButton(discord.ui.Button):
+    def __init__(self,cog,key,label,count):
+        super().__init__(label=label if count is None else f"{label} x{count}",style=discord.ButtonStyle.secondary,row=4 if key is None else 3,disabled=count==0)
+        self.cog=cog;self.item_key=key
+    async def callback(self,interaction):await self.cog.open_held_item(interaction,self.item_key)
+
+class HeldItemSelect(discord.ui.Select):
+    def __init__(self,cog,key,targets):
+        options=[discord.SelectOption(label=f"{slot}. {name}",value=identity,description=f"Currently holds {HELD_ITEMS.get(held,held or 'nothing')}") for slot,identity,name,held in targets]
+        super().__init__(placeholder="Choose a party Pokemon...",options=options or [discord.SelectOption(label="No eligible party Pokemon",value="none")],disabled=not options)
+        self.cog=cog;self.item_key=key
+    async def callback(self,interaction):await self.cog.choose_held_item(interaction,self.item_key,self.values[0])
+
+class HeldItemView(discord.ui.View):
+    def __init__(self,cog,user_id,key,targets):
+        super().__init__(timeout=180);self.cog=cog;self.user_id=user_id;self.add_item(HeldItemSelect(cog,key,targets))
+    async def interaction_check(self,interaction):
+        if interaction.user.id==self.user_id:return True
+        await interaction.response.send_message("This Bag belongs to another trainer.",ephemeral=True);return False
+    @discord.ui.button(label="Back to Bag",style=discord.ButtonStyle.secondary,row=1)
+    async def back(self,interaction,button):await self.cog.show_field_bag(interaction)
+
+class InventoryPageButton(discord.ui.Button):
+    def __init__(self,cog,page,mode,disabled):
+        super().__init__(label="Previous" if page<0 else "Browse",style=discord.ButtonStyle.secondary,row=4,disabled=disabled)
+        self.cog=cog;self.page=page;self.mode=mode
+    async def callback(self,interaction):
+        if self.mode=="bag":await self.cog.show_field_bag(interaction,page=self.page)
+        else:
+            embed,files,view=await self.cog.rendered_mart(interaction.user,interaction.guild,page=self.page)
+            await interaction.response.edit_message(content=None,embed=embed,attachments=files,view=view)
+
+class InventoryHeldSelect(discord.ui.Select):
+    def __init__(self,cog,keys,items):
+        options=[discord.SelectOption(label=f"{HELD_ITEMS[key]} x{int(items.get(key,0))}",value=key) for key in keys]
+        super().__init__(placeholder="Give a held item...",options=options,row=3)
+        self.cog=cog
+    async def callback(self,interaction):await self.cog.open_held_item(interaction,self.values[0])
+
 class FieldBagView(discord.ui.View):
-    def __init__(self,cog,user_id,conf):
+    def __init__(self,cog,user_id,conf,page=0):
         super().__init__(timeout=180);self.cog=cog;self.user_id=user_id;items=conf.get("items",{})
-        self.add_item(FieldMedicineButton(cog,user_id,"potion","Potion","🧪",int(items.get("potion",0))))
-        self.add_item(FieldMedicineButton(cog,user_id,"revive","Revive","✨",int(items.get("revive",0))))
-        for key in ("fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone"):
-            self.add_item(FieldStoneButton(cog,user_id,key,key.replace("_"," ").title(),int(items.get(key,0))))
+        from .pokemon import bag_entries
+        entries,page,pages=bag_entries(conf,page);keys=[key for key,_,_ in entries]
+        for key,label,emoji in (("potion","Potion","🧪"),("revive","Revive","✨")):
+            if key in keys:self.add_item(FieldMedicineButton(cog,user_id,key,label,emoji,int(items.get(key,0))))
+        for key in ("fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone","sun_stone"):
+            if key in keys:self.add_item(FieldStoneButton(cog,user_id,key,key.replace("_"," ").title(),int(items.get(key,0))))
+        held=[key for key in keys if key in HELD_ITEMS]
+        if len(held)>5:self.add_item(InventoryHeldSelect(cog,held,items))
+        else:
+            for key in held:self.add_item(HeldItemButton(cog,key,HELD_ITEMS[key],int(items.get(key,0))))
+        if pages>1:
+            previous=InventoryPageButton(cog,page-1,"bag",page==0);previous.label="Previous";self.add_item(previous)
+            following=InventoryPageButton(cog,page+1,"bag",page>=pages-1);following.label="Next";self.add_item(following)
+        take=HeldItemButton(cog,None,"Take held item",None)
+        take.disabled=not any(raw.get("held_item") and raw.get("instance_id") in conf.get("party",[]) for raw in conf.get("collection",[]))
+        self.add_item(take)
     async def interaction_check(self,interaction):
         if interaction.user.id==self.user_id:return True
         await interaction.response.send_message("This Poke Bag belongs to another trainer.",ephemeral=True);return False
@@ -369,6 +425,16 @@ class EncounterView(discord.ui.View):
         await self.cog.claim(interaction, self.encounter_id)
 
 
+class LeagueChallengeView(discord.ui.View):
+    def __init__(self,cog,user_id,route,leader,enabled=True):
+        super().__init__(timeout=180);self.cog=cog;self.user_id=user_id;self.route=route
+        self.challenge.label=f"Challenge {leader}";self.challenge.disabled=not enabled
+    async def interaction_check(self,interaction):
+        if interaction.user.id==self.user_id:return True
+        await interaction.response.send_message("This League challenge belongs to another trainer.",ephemeral=True);return False
+    @discord.ui.button(label="Challenge",style=discord.ButtonStyle.primary)
+    async def challenge(self,interaction,button):await self.cog.league_challenge_interaction(interaction,self.route)
+
 class BattleMenu(discord.ui.View):
     def __init__(self, cog, encounter_id):
         super().__init__(timeout=None)
@@ -387,8 +453,6 @@ class BattleView(BattleMenu):
     def __init__(self, cog, encounter_id):
         super().__init__(cog, encounter_id)
         battle=self.cog.battles.get(encounter_id)
-        if battle and battle.battle_kind=="gym":
-            self.remove_item(self.bag)
         if battle and battle.needs_switch:
             self.fight.disabled=True
         for item in self.children:
@@ -415,7 +479,7 @@ class MoveButton(discord.ui.Button):
     def __init__(self, cog, encounter_id, index, move_key, disabled):
         move = MOVES[move_key]
         battle = cog.battles[encounter_id]
-        pp = battle.player.move_pp.get(move_key, move.pp)
+        pp = battle.effect_pp(True).get(move_key, move.pp)
         super().__init__(
             label=f"{move.name} · {pp} PP",
             style=discord.ButtonStyle.danger,
@@ -438,9 +502,10 @@ class FightView(BattleMenu):
         super().__init__(cog, encounter_id)
         battle = cog.battles.get(encounter_id)
         if battle:
-            for index, move_key in enumerate(battle.player.moves[:4]):
-                pp = battle.player.move_pp.get(move_key, MOVES[move_key].pp)
-                self.add_item(MoveButton(cog, encounter_id, index, move_key, pp <= 0))
+            for index, move_key in enumerate(battle.effect_moves(True)[:4]):
+                pp = battle.effect_pp(True).get(move_key, MOVES[move_key].pp)
+                forced=battle.effect_forced_move(True)
+                self.add_item(MoveButton(cog, encounter_id, index, move_key, (pp<=0 and move_key!=forced) or (forced is not None and move_key!=forced) or battle.effects.get("player",{}).get("disabled")==move_key or battle.gba_move_blocked(True,move_key)))
         self.add_item(BackButton(cog, encounter_id, row=2))
 
 
@@ -511,6 +576,9 @@ class BagView(BattleMenu):
             for button,key in ((self.ball,"poke_ball"),(self.great_ball,"great_ball"),(self.ultra_ball,"ultra_ball"),(self.potion,"potion"),(self.revive,"revive")):
                 button.label=f"{button.label} x{counts[key]}";button.disabled=counts[key]<1
         self.ball.custom_id=f"pokemon:{encounter_id}:bag:ball";self.great_ball.custom_id=f"pokemon:{encounter_id}:bag:great";self.ultra_ball.custom_id=f"pokemon:{encounter_id}:bag:ultra";self.potion.custom_id=f"pokemon:{encounter_id}:bag:potion";self.revive.custom_id=f"pokemon:{encounter_id}:bag:revive";self.back.custom_id=f"pokemon:{encounter_id}:bag:back"
+        battle=cog.battles.get(encounter_id)
+        if battle and battle.battle_kind=="gym":
+            for button in (self.ball,self.great_ball,self.ultra_ball):self.remove_item(button)
 
     @discord.ui.button(label="Poke Ball",emoji="🔴",style=discord.ButtonStyle.success,custom_id="ball",row=0)
     async def ball(self,interaction,button):await self.cog.throw_ball(interaction,self.encounter_id,"poke_ball")

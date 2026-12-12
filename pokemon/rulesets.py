@@ -65,7 +65,7 @@ class BattleRuleset:
         return ((status=="burn" and "fire" in kinds) or
                 (status=="freeze" and "ice" in kinds) or
                 (status=="paralysis" and "electric" in kinds) or
-                (status=="poison" and bool(kinds & {"poison","steel"})))
+                (status in {"poison","toxic"} and bool(kinds & {"poison","steel"})))
 
     @staticmethod
     def status_duration(status,rng):
@@ -83,6 +83,7 @@ class BattleRuleset:
 
     @staticmethod
     def catch_status_multiplier(status):
+        if status=="toxic":status="poison"
         if status in {"sleep","freeze"}:return 2.5
         if status in {"paralysis","poison","burn"}:return 1.5
         return 1.0

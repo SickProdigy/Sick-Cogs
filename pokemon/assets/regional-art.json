@@ -1,0 +1,386 @@
+{
+  "portraits": {
+    "sinnoh_coal": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/roark.png",
+      "frame": {
+        "x": 234,
+        "y": 1,
+        "w": 44,
+        "h": 74
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 80
+      },
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 6,
+        "w": 44,
+        "h": 74
+      },
+      "filename": "0001.png"
+    },
+    "sinnoh_forest": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/gardenia.png",
+      "frame": {
+        "x": 47,
+        "y": 152,
+        "w": 45,
+        "h": 74
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 80
+      },
+      "spriteSourceSize": {
+        "x": 7,
+        "y": 6,
+        "w": 45,
+        "h": 74
+      },
+      "filename": "0001.png"
+    },
+    "sinnoh_cobble": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/maylene.png",
+      "frame": {
+        "x": 32,
+        "y": 1,
+        "w": 50,
+        "h": 61
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 80
+      },
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 19,
+        "w": 50,
+        "h": 61
+      },
+      "filename": "0001.png"
+    },
+    "sinnoh_fen": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/crasher_wake.png",
+      "frame": {
+        "x": 1,
+        "y": 83,
+        "w": 75,
+        "h": 79
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 80
+      },
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 1,
+        "w": 75,
+        "h": 79
+      },
+      "filename": "0001.png"
+    },
+    "sinnoh_relic": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/fantina.png",
+      "frame": {
+        "x": 64,
+        "y": 91,
+        "w": 66,
+        "h": 82
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 89
+      },
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 6,
+        "w": 66,
+        "h": 82
+      },
+      "filename": "0001.png"
+    },
+    "sinnoh_mine": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/byron.png",
+      "frame": {
+        "x": 1,
+        "y": 81,
+        "w": 44,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 81
+      },
+      "spriteSourceSize": {
+        "x": 14,
+        "y": 1,
+        "w": 44,
+        "h": 80
+      },
+      "filename": "0001.png"
+    },
+    "sinnoh_icicle": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/candice.png",
+      "frame": {
+        "x": 137,
+        "y": 1,
+        "w": 44,
+        "h": 62
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 92
+      },
+      "spriteSourceSize": {
+        "x": 13,
+        "y": 28,
+        "w": 44,
+        "h": 62
+      },
+      "filename": "0001.png"
+    },
+    "sinnoh_beacon": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/volkner.png",
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 40,
+        "h": 79
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 80
+      },
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 1,
+        "w": 40,
+        "h": 79
+      },
+      "filename": "0001.png"
+    },
+    "unova_trio": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/cilan.png",
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 28,
+        "h": 74
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 80
+      },
+      "spriteSourceSize": {
+        "x": 25,
+        "y": 6,
+        "w": 28,
+        "h": 74
+      },
+      "filename": "0001.png"
+    },
+    "unova_basic": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/lenora.png",
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 53,
+        "h": 79
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 80
+      },
+      "spriteSourceSize": {
+        "x": 14,
+        "y": 1,
+        "w": 53,
+        "h": 79
+      },
+      "filename": "0001.png"
+    },
+    "unova_beetle": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/burgh.png",
+      "frame": {
+        "x": 178,
+        "y": 254,
+        "w": 63,
+        "h": 62
+      },
+      "sourceSize": {
+        "w": 91,
+        "h": 80
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 18,
+        "w": 63,
+        "h": 62
+      },
+      "filename": "0001.png"
+    },
+    "unova_bolt": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/elesa.png",
+      "frame": {
+        "x": 1,
+        "y": 217,
+        "w": 72,
+        "h": 66
+      },
+      "sourceSize": {
+        "w": 93,
+        "h": 80
+      },
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 13,
+        "w": 72,
+        "h": 66
+      },
+      "filename": "0001.png"
+    },
+    "unova_quake": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/clay.png",
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 57,
+        "h": 73
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 80
+      },
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 7,
+        "w": 57,
+        "h": 73
+      },
+      "filename": "0001.png"
+    },
+    "unova_jet": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/skyla.png",
+      "frame": {
+        "x": 171,
+        "y": 1,
+        "w": 48,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 80
+      },
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 4,
+        "w": 48,
+        "h": 76
+      },
+      "filename": "0001.png"
+    },
+    "unova_icicle": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/brycen.png",
+      "frame": {
+        "x": 1,
+        "y": 81,
+        "w": 59,
+        "h": 78
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 88
+      },
+      "spriteSourceSize": {
+        "x": 7,
+        "y": 9,
+        "w": 59,
+        "h": 78
+      },
+      "filename": "0001.png"
+    },
+    "unova_legend": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/drayden.png",
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 42,
+        "h": 79
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 80
+      },
+      "spriteSourceSize": {
+        "x": 19,
+        "y": 1,
+        "w": 42,
+        "h": 79
+      },
+      "filename": "0001.png"
+    },
+    "unova_chili": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/chili.png",
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 51,
+        "h": 68
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 80
+      },
+      "spriteSourceSize": {
+        "x": 13,
+        "y": 12,
+        "w": 51,
+        "h": 68
+      },
+      "filename": "0001.png"
+    },
+    "unova_cress": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/cress.png",
+      "frame": {
+        "x": 1,
+        "y": 76,
+        "w": 47,
+        "h": 73
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 80
+      },
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 7,
+        "w": 47,
+        "h": 73
+      },
+      "filename": "0001.png"
+    },
+    "unova_iris": {
+      "source": "https://raw.githubusercontent.com/pagefaultgames/pokerogue/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer/iris.png",
+      "frame": {
+        "x": 154,
+        "y": 80,
+        "w": 76,
+        "h": 75
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 80
+      },
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 5,
+        "w": 76,
+        "h": 75
+      },
+      "filename": "0001.png"
+    }
+  },
+  "badges_source": "https://github.com/jonbarrow/trainercards.studio/tree/master/public/images/badges",
+  "note": "Static first animation frame, restored to original canvas. Pokemon artwork belongs to its respective owners."
+}
