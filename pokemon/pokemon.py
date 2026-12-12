@@ -359,7 +359,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.42";__author__="SickProdigy"
+    __version__="1.4.43";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -2478,7 +2478,14 @@ class Pokemon(commands.Cog):
 
     @gym.command(name="region")
     async def gym_region_command(self,ctx,region:str=None):
-        """Choose your regional Gym campaign."""
+        """Choose your regional Gym campaign.
+
+        Choices: kanto, johto, hoenn, sinnoh, unova.
+        Example: `[p]poke gym region hoenn` selects Hoenn's eight Gyms.
+        All regional badges are preserved. This selects one campaign;
+        cumulative wild-spawn regions use `[p]pokeset region <region>`.
+        Run without a region to show your current campaign.
+        """
         if region is None:
             conf=await self.config.user(ctx.author).all()
             await ctx.send(f"Your Gym region is **{gym_region(conf).title()}**. Choose with `{ctx.clean_prefix}poke gym region kanto|johto|hoenn|sinnoh|unova`.");return
@@ -3008,7 +3015,15 @@ class Pokemon(commands.Cog):
         await section.encounter_timeout.set(minutes*60);await section.encounter_owner_override.set(False);await section.spawn_profile.set("custom");await ctx.send(f"This server: wild encounter lifetime changed from **{previous}m** to a **{minutes}m server override**. Bot-wide defaults and limits are unchanged.")
     @pokemon_set.command(name="region",aliases=["through"])
     async def spawn_region(self,ctx,region:str=None):
-        """Allow wild encounters through a region, including all earlier generations."""
+        """Set the cumulative region limit for wild encounters.
+
+        Choices: kanto (Gen 1), johto (Gens 1–2), hoenn (Gens 1–3),
+        sinnoh (Gens 1–4), unova (Gens 1–5). Each includes earlier regions.
+        Example: `[p]pokeset region johto` allows Kanto and Johto Pokemon.
+        Run without a region to show this server's requested and active limits.
+        Bot-owner limits still apply. Use `[p]pokeset generations` for exact
+        generation subsets. This setting does not restrict owned Pokemon or Gyms.
+        """
         section=self.config.guild(ctx.guild);allowed=await self.config.allowed_generations()
         if region is None:
             selected=await section.generations();effective=effective_generations(selected,allowed)
@@ -3149,7 +3164,14 @@ class Pokemon(commands.Cog):
 
     @pokemon_owner_set.command(name="region")
     async def global_region(self,ctx,region:str):
-        """Set the bot-wide cumulative region ceiling for server spawn selections."""
+        """Set the bot-wide region ceiling for wild encounters.
+
+        Choices: kanto (Gen 1), johto (Gens 1–2), hoenn (Gens 1–3),
+        sinnoh (Gens 1–4), unova (Gens 1–5). Each includes earlier regions.
+        Example: `[p]pokemonownerset region unova` allows servers to select
+        any region through Unova. Existing server selections are preserved;
+        administrators opt in with `[p]pokeset region <region>`.
+        """
         try:selected=region_generations(region)
         except ValueError as exc:await ctx.send(str(exc));return
         previous=await self.config.allowed_generations();await self.config.allowed_generations.set(selected)
