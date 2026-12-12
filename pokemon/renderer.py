@@ -489,18 +489,25 @@ class BattleRenderer:
             else:draw.ellipse((x-5,y-14,x+1,y-8),fill=(238,226,250));draw.ellipse((x+7,y-2,x+10,y+1),fill=(238,226,250))
 
     def _bag_card_sync(self,items,trainer_name,item_data=None):
-        canvas=Image.new("RGB",(900,650),(225,217,177));draw=ImageDraw.Draw(canvas);draw.rounded_rectangle((20,18,880,632),18,fill=(245,239,207),outline=(54,83,70),width=5)
-        trainer=" ".join(str(trainer_name).split())[:24] or "Trainer";draw.text((45,35),f"{trainer.upper()}'S POKE BAG",fill=(42,70,58),font=ImageFont.load_default(size=29),stroke_width=1,stroke_fill=(42,70,58))
-        columns=3 if len(items)>12 else 2
+        rows=max(1,(len(items)+1)//2);height=112+rows*72
+        canvas=Image.new("RGB",(640,height),(225,217,177));draw=ImageDraw.Draw(canvas)
+        draw.rounded_rectangle((12,12,628,height-12),14,fill=(245,239,207),outline=(54,83,70),width=4)
+        trainer=" ".join(str(trainer_name).split())[:24] or "Trainer"
+        draw.text((28,27),f"{trainer.upper()}'S POKE BAG",fill=(42,70,58),font=ImageFont.load_default(size=23))
+        if not items:draw.text((28,86),"Your Bag is empty.",fill=(65,91,78),font=ImageFont.load_default(size=18))
         for index,(key,label,count) in enumerate(items):
-            col=index%columns;row=index//columns;left=43+(272 if columns==3 else 410)*col;top=92+(82 if columns==2 and len(items)>10 else 99)*row
-            draw.rounded_rectangle((left,top,left+(250 if columns==3 else 384),top+(74 if columns==2 and len(items)>10 else 82)),12,fill=(221,229,200),outline=(78,105,88),width=3)
+            left=26+296*(index%2);top=70+72*(index//2)
+            draw.rounded_rectangle((left,top,left+288,top+64),9,fill=(221,229,200),outline=(78,105,88),width=2)
             data=item_data[index] if item_data and index<len(item_data) else None
             if data:
-                icon=self._open(data,(58,58),trim=True,upscale=True);canvas.paste(icon,(left+(35 if columns==3 else 48)-icon.width//2,top+41-icon.height//2),icon)
-            else:self._mart_icon(draw,key,(left+(35 if columns==3 else 48),top+41))
-            draw.text((left+(70 if columns==3 else 88),top+16),label,fill=(42,70,58),font=ImageFont.load_default(size=16 if columns==3 else 19),stroke_width=1,stroke_fill=(42,70,58));draw.text((left+(70 if columns==3 else 88),top+47),f"OWNED  {count:,}",fill=(65,91,78),font=ImageFont.load_default(size=18 if columns==3 else 20),stroke_width=1,stroke_fill=(65,91,78))
-        draw.text((45,598),"BALLS · MEDICINE · EVOLUTION STONES · HELD ITEMS",fill=(65,91,78),font=ImageFont.load_default(size=14));return self._save(canvas)
+                icon=self._open(data,(42,42),trim=True,upscale=True);canvas.paste(icon,(left+28-icon.width//2,top+32-icon.height//2),icon)
+            else:self._mart_icon(draw,key,(left+29,top+32))
+            font=ImageFont.load_default(size=16)
+            while draw.textlength(label,font=font)>218:font=ImageFont.load_default(size=font.size-1)
+            draw.text((left+59,top+11),label,fill=(42,70,58),font=font)
+            draw.text((left+59,top+36),f"x{count:,}",fill=(65,91,78),font=ImageFont.load_default(size=17))
+        draw.text((28,height-35),"OWNED ITEMS",fill=(65,91,78),font=ImageFont.load_default(size=12))
+        return self._save(canvas)
 
     def _mart_card_sync(self,items,balance,currency,scope,item_data=None):
         canvas=Image.new("RGB",(900,650),(225,217,177));draw=ImageDraw.Draw(canvas);draw.rounded_rectangle((20,18,880,632),18,fill=(245,239,207),outline=(54,83,70),width=5)
@@ -579,9 +586,13 @@ class BattleRenderer:
     def _badge_icon(key,size):
         gym=GYMS[key];index=[item.key for item in REGION_GYMS[gym.region]].index(key)
         if gym.region not in {"kanto","johto"}:
-            icon=Image.new("RGBA",(64,64),(0,0,0,0));draw=ImageDraw.Draw(icon);colors={"hoenn":(70,167,143),"sinnoh":(116,135,199),"unova":(175,126,179)};color=colors[gym.region]
-            draw.regular_polygon((32,32,29),n_sides=8,rotation=index*12,fill=color,outline=RETRO[0],width=3);draw.ellipse((15,15,49,49),fill=(245,225,147),outline=RETRO[0],width=2);draw.text((32,32),str(index+1),fill=RETRO[0],font=ImageFont.load_default(size=22),anchor="mm")
-            return icon.resize((size,size),Image.Resampling.NEAREST)
+            with Image.open(Path(__file__).with_name("assets")/"badges"/f"{key}.png") as source:
+                icon=source.convert("RGBA")
+            bounds=icon.getchannel("A").getbbox()
+            if bounds:icon=icon.crop(bounds)
+            scale=size/max(icon.size);icon=icon.resize((max(1,round(icon.width*scale)),max(1,round(icon.height*scale))),Image.Resampling.NEAREST)
+            result=Image.new("RGBA",(size,size),(0,0,0,0));result.paste(icon,((size-icon.width)//2,(size-icon.height)//2),icon)
+            return result
         with Image.open(JOHTO_BADGE_SPRITES if gym.region=="johto" else KANTO_BADGE_SPRITES) as source:
             sheet=source.convert("RGBA")
         tile=sheet.crop((0,index*16,16,index*16+16) if gym.region=="johto" else (index*16,0,index*16+16,16))
@@ -618,7 +629,7 @@ class BattleRenderer:
                 draw.rectangle((391,218,409,241),fill=(236,192,54),outline=RETRO[0],width=3);draw.rectangle((369,241,431,252),fill=(236,192,54),outline=RETRO[0],width=3)
         earned_font=ImageFont.load_default(size=18);earned="BADGE EARNED" if battle.gym_key in GYMS else "LEAGUE VICTORY";draw.text((400-int(draw.textlength(earned,font=earned_font))//2,286),earned,fill=RETRO[1],font=earned_font)
 
-        leader=self._gym_leader_sprite(battle.gym_key,(125,165))
+        leader=self._gym_leader_sprite(battle.effects.get("gym_portrait",battle.gym_key),(125,165))
         if leader:canvas.paste(leader,(665-leader.width//2,322-leader.height),leader)
         draw.rounded_rectangle((48,350,752,410),12,fill=RETRO[5],outline=RETRO[0],width=4)
         self._dialogue(draw,battle.result or f"{badge} earned!",(70,360),width=76,size=16)
@@ -919,7 +930,7 @@ class BattleRenderer:
         draw.ellipse((55, 300, 390, 390), fill=RETRO[2], outline=RETRO[0], width=4)
         front = self._retro(self._open(front_data,(210,185),trim=True,upscale=True))
         back = self._retro(self._open(back_data,(250,220),trim=True,upscale=True))
-        leader=self._gym_leader_sprite(battle.gym_key,(62,72)) if battle.battle_kind=="gym" else None
+        leader=self._gym_leader_sprite(battle.effects.get("gym_portrait",battle.gym_key),(62,72)) if battle.battle_kind=="gym" else None
         if leader:
             draw.ellipse((682,18,772,108),fill=RETRO[5],outline=RETRO[0],width=5)
             canvas.paste(leader,(727-leader.width//2,100-leader.height),leader)

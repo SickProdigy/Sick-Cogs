@@ -175,4 +175,4 @@ class JohtoProgressionTests(unittest.IsolatedAsyncioTestCase):
                 current.gym_key=gym.key
                 with Image.open(renderer._gym_victory_sync(current,[sprite])) as image:self.assertEqual(image.size,(800,450))
         with Image.open(renderer._trainer_card_sync("Trainer",{"badges":list(GYMS)},[],[],"gold")) as image:self.assertEqual(image.size,(800,718))
-        with Image.open(renderer._bag_card_sync([("sun_stone","Sun Stone",1)]*11,"Trainer")) as image:self.assertEqual(image.size,(900,650))
+        with Image.open(renderer._bag_card_sync([("sun_stone","Sun Stone",1)]*6,"Trainer")) as image:self.assertEqual(image.size,(640,328))

@@ -19,7 +19,7 @@ from .data import EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CONTENT,SPECIES,leg
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
 from .daycare import MAX_EGGS,daycare_state,breeding_pair,advance_daycare
 from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,evolution_hint
-from .gyms import COMPLETED_GYMS,GYMS,REGION_GYMS,earned_badges,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
+from .gyms import COMPLETED_GYMS,GYMS,REGION_GYMS,earned_badges,gym_portrait_key,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
 from .pokedex import POKEDEX_STYLES,PokedexSession,PokedexView,render_pokedex,resolve_style
 from .league import TRAINERS,TRAINER_LOADOUTS,LEAGUE_ROUTES,LEAGUE_TRAINERS,league_state,league_unlocked,clear_league_run,settle_league
 from .renderer import BattleRenderer,ENCOUNTER_BACKDROPS,RenderError
@@ -50,6 +50,16 @@ MART_ITEMS={
     "heart_scale":("Heart Scale","heart_scale",1000),
 }
 MART_ALIASES={"pokeball":"poke_ball","poke":"poke_ball","greatball":"great_ball","great":"great_ball","ultraball":"ultra_ball","ultra":"ultra_ball","firestone":"fire_stone","waterstone":"water_stone","thunderstone":"thunder_stone","leafstone":"leaf_stone","moonstone":"moon_stone","fire":"fire_stone","water":"water_stone","thunder":"thunder_stone","leaf":"leaf_stone","moon":"moon_stone","sun":"sun_stone","sunstone":"sun_stone","metalcoat":"metal_coat","kingsrock":"kings_rock","king's_rock":"kings_rock","dragonscale":"dragon_scale","up_grade":"upgrade"}
+BAG_PAGE_SIZE=6
+
+def bag_entries(conf,page=0):
+    """Share owned-only pages between the Bag image and its controls."""
+    stored=conf.get("items",{})
+    entries=[(key,label,max(0,int(conf.get("balls",0) if key=="poke_ball" else stored.get(key,0)))) for key,(label,_,_) in MART_ITEMS.items()]
+    entries=[entry for entry in entries if entry[2]>0]
+    pages=max(1,(len(entries)+BAG_PAGE_SIZE-1)//BAG_PAGE_SIZE);page=max(0,min(pages-1,page))
+    return entries[page*BAG_PAGE_SIZE:(page+1)*BAG_PAGE_SIZE],page,pages
+
 GLOBAL={"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2,3,4,5],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
 BOX_SIZE=30
 MAX_BOXES=8
@@ -359,7 +369,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.43";__author__="SickProdigy"
+    __version__="1.4.44";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -1145,10 +1155,10 @@ class Pokemon(commands.Cog):
 
     @staticmethod
     def gym_leader_attachment(gym):
-        path=gym_leader_path(gym.key) if gym else None
+        key=gym_portrait_key(gym) if gym else None;path=gym_leader_path(key) if key else None
         if path is None:return None,[]
         filename=f"gym-leader-{gym.key}.png"
-        return f"attachment://{filename}",[discord.File(io.BytesIO(gym_leader_image(gym.key)),filename=filename)]
+        return f"attachment://{filename}",[discord.File(io.BytesIO(gym_leader_image(key)),filename=filename)]
 
     @staticmethod
     def move_label(key):return MOVES[key].name[:80]
@@ -2067,15 +2077,11 @@ class Pokemon(commands.Cog):
 
     async def rendered_bag(self,user,conf=None,page=0):
         conf=conf or await self.config.user(user).all()
-        stored=conf.get("items",{})
-        counts={"poke_ball":int(conf.get("balls",0))}
-        counts.update({key:int(stored.get(key,0)) for key in MART_ITEMS if key!="poke_ball"})
-        items=[(key,label,counts[key]) for key,(label,_,_) in MART_ITEMS.items()]
-        pages=(len(items)+14)//15;page=max(0,min(pages-1,page));items=items[page*15:(page+1)*15]
+        items,page,pages=bag_entries(conf,page)
         trainer=getattr(user,"display_name",getattr(user,"name","Trainer"))
         lines=[f"**{label}:** {count:,}" for _,label,count in items]
-        embed=discord.Embed(title=f"{trainer}’s Poke Bag",description="\n".join(lines),color=discord.Color.gold())
-        embed.set_footer(text=f"Bag page {page+1}/{pages} · Browse for more held items and berries.")
+        embed=discord.Embed(title=f"{trainer}’s Poke Bag",description="\n".join(lines) or "Your Bag is empty.",color=discord.Color.gold())
+        embed.set_footer(text=f"Bag page {page+1}/{pages} · Owned items only. Full catalog: poke mart.")
         try:
             image=await self.renderer.bag_card(items,trainer)
             embed.description=None
@@ -2556,7 +2562,7 @@ class Pokemon(commands.Cog):
                 for owned in party:collection[owned.instance_id]["in_league"]=True;owned.in_league=True
             lead=party[0];first_species,first_level=gym.team[0]
             battle=Battle(eid,user.id,guild.id,channel.id,0,lead,first_species,first_level,Battle.stat(lead,"hp"),1,seed=random.SystemRandom().randrange(1,2**31),battle_kind="gym",gym_key=gym.key,content_generation=REGIONS[gym.region],catalog_version=CATALOG_VERSIONS.for_generation(REGIONS[gym.region],bundled=True).key,trainer_name=str(getattr(user,"display_name",getattr(user,"name","Trainer")))[:24])
-            battle.initialize_party(party);battle.initialize_opponents(gym.team,TRAINER_LOADOUTS.get(gym.key))
+            battle.initialize_party(party);battle.initialize_opponents(gym.team,TRAINER_LOADOUTS.get(gym.key));battle.effects["gym_portrait"]=gym_portrait_key(gym)
             if league_route:battle.effects["league_route"]=league_route
             seen={int(value) for value in conf.get("pokedex_seen",[])};seen.add(first_species);conf["pokedex_seen"]=sorted(seen);self.pokedex_stat(conf,first_species)["seen"]+=1;await self.config.user(user).set(conf)
             self.battles[eid]=battle

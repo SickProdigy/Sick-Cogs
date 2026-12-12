@@ -259,12 +259,12 @@ class InventoryHeldSelect(discord.ui.Select):
 class FieldBagView(discord.ui.View):
     def __init__(self,cog,user_id,conf,page=0):
         super().__init__(timeout=180);self.cog=cog;self.user_id=user_id;items=conf.get("items",{})
-        from .pokemon import MART_ITEMS
-        pages=(len(MART_ITEMS)+14)//15;page=max(0,min(pages-1,page));keys=list(MART_ITEMS)[page*15:(page+1)*15]
-        self.add_item(FieldMedicineButton(cog,user_id,"potion","Potion","🧪",int(items.get("potion",0))))
-        self.add_item(FieldMedicineButton(cog,user_id,"revive","Revive","✨",int(items.get("revive",0))))
+        from .pokemon import bag_entries
+        entries,page,pages=bag_entries(conf,page);keys=[key for key,_,_ in entries]
+        for key,label,emoji in (("potion","Potion","🧪"),("revive","Revive","✨")):
+            if key in keys:self.add_item(FieldMedicineButton(cog,user_id,key,label,emoji,int(items.get(key,0))))
         for key in ("fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone","sun_stone"):
-            self.add_item(FieldStoneButton(cog,user_id,key,key.replace("_"," ").title(),int(items.get(key,0))))
+            if key in keys:self.add_item(FieldStoneButton(cog,user_id,key,key.replace("_"," ").title(),int(items.get(key,0))))
         held=[key for key in keys if key in HELD_ITEMS]
         if len(held)>5:self.add_item(InventoryHeldSelect(cog,held,items))
         else:

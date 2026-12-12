@@ -724,9 +724,9 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         ctx=SimpleNamespace(author=SimpleNamespace(id=42,display_name="SickProdigy"),send=AsyncMock())
         await Pokemon.pokemon_bag.callback(cog,ctx)
         sent=ctx.send.await_args.kwargs;self.assertEqual(sent["embed"].title,"SickProdigy’s Poke Bag");self.assertIsNone(sent["embed"].description);self.assertEqual(len(sent["files"]),1)
-        self.assertIsInstance(sent["view"],FieldBagView);self.assertEqual([item.label for item in sent["view"].children],["Potion x10","Revive x2","Fire Stone x0","Water Stone x0","Thunder Stone x0","Leaf Stone x0","Moon Stone x0","Sun Stone x0","Metal Coat x0","King's Rock x0","Dragon Scale x0","Upgrade x0","Previous","Next","Take held item"])
+        self.assertIsInstance(sent["view"],FieldBagView);self.assertEqual([item.label for item in sent["view"].children],["Potion x10","Revive x2","Take held item"])
         self.assertTrue(all(item.disabled for item in sent["view"].children[2:] if hasattr(item,"item_key")))
-        items,trainer=cog.renderer.bag_card.await_args.args;self.assertEqual(trainer,"SickProdigy");self.assertIn(("great_ball","Great Ball",6),items);self.assertIn(("moon_stone","Moon Stone",0),items)
+        items,trainer=cog.renderer.bag_card.await_args.args;self.assertEqual(trainer,"SickProdigy");self.assertIn(("great_ball","Great Ball",6),items);self.assertNotIn(("moon_stone","Moon Stone",0),items)
 
     def test_field_medicine_targets_only_eligible_party_pokemon(self):
         healthy=OwnedPokemon.create("healthy",4,5,seed=1);hurt=OwnedPokemon.create("hurt",7,6,seed=2);fainted=OwnedPokemon.create("fainted",25,7,seed=3);boxed=OwnedPokemon.create("boxed",1,8,seed=4)
