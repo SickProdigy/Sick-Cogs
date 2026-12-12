@@ -63,6 +63,21 @@ class RegionalDataTests(unittest.TestCase):
         self.assertEqual(REGIONAL_CONTENT['move_audit']['relic_song']['classification'],'deferred')
         self.assertTrue(REGIONAL_CONTENT['deferred_evolutions'])
 
+    def test_all_regional_badges_and_leaders_have_real_transparent_sprites(self):
+        import io
+        from PIL import Image
+        from pokemon.gyms import gym_leader_image,gym_portrait_key
+        from pokemon.renderer import BattleRenderer
+        for region in ('hoenn','sinnoh','unova'):
+            for gym in REGION_GYMS[region]:
+                with Image.open(io.BytesIO(gym_leader_image(gym.key))) as image:
+                    self.assertLessEqual(image.height,96);self.assertLessEqual(image.width,160)
+                    self.assertEqual(image.convert('RGBA').getchannel('A').getextrema(),(0,255))
+                badge=BattleRenderer._badge_icon(gym.key,48)
+                self.assertTrue(badge.getchannel('A').getbbox());self.assertEqual(badge.size,(48,48))
+        for sid,name in ((495,'chili'),(498,'cress'),(501,'trio')):
+            self.assertEqual(gym_portrait_key(next_gym([],'unova',context={'starter_species':sid})),'unova_'+name)
+
     def test_new_ability_state_survives_reload(self):
         current=encounter();current.player.ability='Snow Warning';current.ability_enter(True)
         self.assertEqual(reload(current).active_weather(),'hail')

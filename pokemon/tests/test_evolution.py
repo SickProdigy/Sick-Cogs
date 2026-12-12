@@ -102,7 +102,7 @@ class HeldItemFlowTests(unittest.IsolatedAsyncioTestCase):
     async def test_bag_and_friendship_controls_are_owner_scoped_and_render_all_items(self):
         cog,section,trades,user=self.fixture();view=FieldBagView(cog,user.id,section.value)
         held=[button for button in view.children if getattr(button,"item_key","") in HELD_ITEMS]
-        self.assertEqual(len(held),4);self.assertEqual(len(view.children),15)
+        self.assertEqual(len(held),2);self.assertEqual(len(view.children),3)
         self.assertTrue(view.children[-1].disabled)
         section.value["collection"][0]["held_item"]="metal_coat"
         self.assertFalse(FieldBagView(cog,user.id,section.value).children[-1].disabled)
@@ -113,6 +113,8 @@ class HeldItemFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Metal Coat",ctx.send.await_args.kwargs["embed"].fields[0].value)
         renderer=BattleRenderer(Path('/tmp/pokemon-evolution-render'))
         items=[(key,label,2) for key,(label,storage,cost) in MART_ITEMS.items()]
+        for start in range(0,len(items),6):
+            page=items[start:start+6]
+            with Image.open(renderer._bag_card_sync(page,"Trainer")) as image:self.assertEqual(image.size,(640,112+max(1,(len(page)+1)//2)*72))
         for start in range(0,len(items),15):
-            for output in (renderer._bag_card_sync(items[start:start+15],"Trainer"),renderer._mart_card_sync(items[start:start+15],1000,"credits","server")):
-                with Image.open(output) as image:self.assertEqual(image.size,(900,650))
+            with Image.open(renderer._mart_card_sync(items[start:start+15],1000,"credits","server")) as image:self.assertEqual(image.size,(900,650))

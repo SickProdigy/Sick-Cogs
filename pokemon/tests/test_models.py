@@ -480,7 +480,7 @@ class BattleTests(unittest.TestCase):
         with Image.open(party_card) as image:self.assertEqual(image.size,(1200,360))
         with Image.open(collection_card) as image:
             self.assertEqual(image.size,(900,720));self.assertEqual(image.getpixel((60,100)),(54,83,70))
-        with Image.open(bag_card) as image:self.assertEqual(image.size,(900,650))
+        with Image.open(bag_card) as image:self.assertEqual(image.size,(640,184))
         with Image.open(registration) as image:self.assertEqual(image.size,(800,450))
         with Image.open(retro_menu) as retro,Image.open(modern_menu) as modern:
             self.assertEqual(retro.size,(800,500));self.assertEqual(modern.size,(800,500));self.assertNotEqual(retro.getpixel((10,10)),modern.getpixel((10,10)))

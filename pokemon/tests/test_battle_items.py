@@ -105,3 +105,19 @@ class TrainingItemTests(unittest.TestCase):
         from pokemon.pokemon import trade_evolve_raw
         owned=OwnedPokemon.create('kadabra',64,20,seed=1);owned.held_item='everstone';raw,event=trade_evolve_raw(owned.raw());self.assertEqual(raw['species_id'],64);self.assertIsNone(event)
         plain=OwnedPokemon.create('plain',25,10,seed=1);held=OwnedPokemon.from_raw(plain.raw());held.held_item='soothe_bell';plain.gain_experience(1);held.gain_experience(1);self.assertGreater(held.friendship,plain.friendship)
+
+
+class OwnedBagTests(unittest.IsolatedAsyncioTestCase):
+    async def test_owned_only_pagination_and_controls_match(self):
+        from pokemon.pokemon import bag_entries
+        conf={'balls':4,'items':{'potion':1,'revive':0,'moon_stone':2,'metal_coat':1,'leftovers':2,'sitrus_berry':3,'tm_thunderbolt':1}}
+        all_entries=[]
+        for page in range(2):
+            entries,actual,pages=bag_entries(conf,page);self.assertEqual(pages,2);self.assertEqual(actual,page)
+            self.assertLessEqual(len(entries),6);all_entries.extend(key for key,_,_ in entries)
+            view=FieldBagView(Pokemon.__new__(Pokemon),7,conf,page)
+            shown=set(key for key,_,_ in entries)
+            self.assertTrue(all(getattr(button,'item_key',None) in shown for button in view.children if getattr(button,'item_key',None)))
+        self.assertEqual(set(all_entries),{'poke_ball','potion','moon_stone','metal_coat','leftovers','sitrus_berry','tm_thunderbolt'})
+        self.assertEqual(bag_entries({},999),([],0,1))
+        self.assertEqual(bag_entries({'items':{'potion':1}},999)[1:],(0,1))

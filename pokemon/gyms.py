@@ -59,6 +59,13 @@ GYM_LEADER_ASSETS.update({gym.key:f"{gym.leader.lower()}-crystal.png" for gym in
 for _region in ("hoenn","sinnoh","unova"):
     for _gym in REGION_GYMS[_region]:GYM_LEADER_ASSETS[_gym.key]=f"{_gym.key}-staged.png"
 
+GYM_LEADER_ASSETS.update({key:f"{key}-staged.png" for key in ("unova_chili","unova_cress")})
+
+def gym_portrait_key(gym):
+    if gym.key=="unova_trio" and gym.leader in {"Chili","Cress"}:return "unova_"+gym.leader.lower()
+    return gym.key
+
+
 def gym_region(conf):
     value=str(conf.get("gym_region","kanto")).casefold()
     return value if value in REGION_GYMS else "kanto"
