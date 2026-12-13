@@ -9,7 +9,7 @@ import discord
 from PIL import Image
 from pokemon.navigation import MENU_PAGES,MART_DEPARTMENTS,mart_page,mart_department
 from pokemon.pokemon import Pokemon,MART_ITEMS
-from pokemon.views import MainMenuView,MartView,MartSearchModal
+from pokemon.views import MainMenuView,MartView
 from pokemon.renderer import BattleRenderer,REGION_COVERS,RenderError
 from pokemon.tests.test_cog import StoredSection
 
@@ -76,19 +76,18 @@ class NavigationFlowTests(unittest.IsolatedAsyncioTestCase):
         cog.rendered_mart=AsyncMock(return_value=(discord.Embed(title='TMs'),[],MartView(cog,7,[])))
         await cog.mart_button_purchase(i,'tm_thunderbolt',department='machines',page=2,query='thunder')
         cog.purchase_mart_item.assert_awaited_once_with(i.user,i.guild,'tm_thunderbolt',1)
-        cog.rendered_mart.assert_awaited_once_with(i.user,i.guild,page=2,department='machines',query='thunder')
+        cog.rendered_mart.assert_awaited_once_with(i.user,i.guild,page=2,department='machines',query='thunder',selected_key='tm_thunderbolt')
         self.assertEqual(i.edit_original_response.await_args.kwargs['content'],'Purchased')
         cog.purchase_mart_item.return_value=(False,'Insufficient funds');i.edit_original_response.reset_mock()
         await cog.mart_button_purchase(i,'tm_thunderbolt',department='machines')
         i.followup.send.assert_awaited_once_with('Insufficient funds',ephemeral=True);i.edit_original_response.assert_not_awaited()
-        modal=MartSearchModal(cog,7,'machines','thunder');self.assertEqual(modal.search.default,'thunder')
 
     async def test_empty_shop_search_has_no_purchase_action_and_text_fallback(self):
         cog,section,i=self.fixture();cog.renderer=SimpleNamespace(mart_card=AsyncMock(side_effect=RenderError('unavailable')))
         with patch('pokemon.pokemon.bank.get_currency_name',AsyncMock(return_value='Credits')),patch('pokemon.pokemon.bank.get_balance',AsyncMock(return_value=1000)),patch('pokemon.pokemon.bank.is_global',AsyncMock(return_value=False)):
             embed,files,view=await cog.rendered_mart(i.user,i.guild,department='machines',query='no such move',page=500)
         self.assertIn('No matching items',embed.description);self.assertEqual(files,[])
-        buy=next(child for child in view.children if getattr(child,'placeholder','')=='Buy one item...');self.assertTrue(buy.disabled)
+        buy=next(child for child in view.children if getattr(child,'placeholder','')=='Choose an item...');self.assertTrue(buy.disabled)
         self.assertLessEqual(len(view.children),5)
 
     async def test_menu_falls_back_to_local_regional_scene_when_cover_unavailable(self):
@@ -96,3 +95,24 @@ class NavigationFlowTests(unittest.IsolatedAsyncioTestCase):
         output=await renderer.main_menu('Trainer',{'gym_region':'unova','collection':[],'party':[]},'modern')
         with Image.open(output) as image:self.assertEqual(image.size,(800,500))
         self.assertIn('Black Version',renderer.get_cover.await_args.args[0][0])
+
+    async def test_selecting_is_free_and_repeated_buy_keeps_selection(self):
+        cog,section,i=self.fixture();cog.purchase_mart_item=AsyncMock(return_value=(True,'Purchased one Ultra Ball'))
+        items=[('poke_ball','Poke Ball · 50 Credits'),('ultra_ball','Ultra Ball · 300 Credits')]
+        async def redraw(user,guild,**kwargs):
+            return discord.Embed(title='Supplies'),[],MartView(cog,user.id,items,selected_key=kwargs['selected_key'])
+        cog.rendered_mart=AsyncMock(side_effect=redraw)
+        view=MartView(cog,i.user.id,items)
+        self.assertTrue(view.buy_button.disabled)
+        self.assertNotIn('Search / Clear',[child.label for child in view.children if hasattr(child,'label')])
+        picker=next(child for child in view.children if getattr(child,'placeholder','')=='Choose an item...')
+        picker._values=['ultra_ball'];await picker.callback(i)
+        cog.purchase_mart_item.assert_not_awaited();self.assertFalse(view.buy_button.disabled)
+        self.assertEqual(view.selected_key,'ultra_ball');self.assertTrue(next(option for option in picker.options if option.value=='ultra_ball').default)
+        for click in range(3):
+            await view.buy_button.callback(i)
+            self.assertEqual(cog.purchase_mart_item.await_count,click+1)
+            cog.purchase_mart_item.assert_awaited_with(i.user,i.guild,'ultra_ball',1)
+            view=i.edit_original_response.await_args.kwargs['view']
+            self.assertEqual(view.selected_key,'ultra_ball');self.assertFalse(view.buy_button.disabled)
+        self.assertIsNone(MartView(cog,7,items,selected_key='not-in-this-page').selected_key)

@@ -201,8 +201,12 @@ If a turn's scene takes more than half a second to render, the interaction first
 
 ### Shop departments and paged menu (1.4.46)
 
-`poke mart` opens the five-item Supplies department. The department selector separates Evolution, Held Items, Berries, TMs & HMs, and Tutors & Relearning. Each page shows at most eight items; **Search / Clear** searches the selected department by item or move name. Selecting an item buys one and retains the department/search/page. Bulk purchases remain `poke buy <item> [quantity]`. Direct search: `poke mart machines thunderbolt`. This is a convenience department store adaptation: stock and prices are preserved, without new badge locks.
+`poke mart` opens the five-item Supplies department. The department selector separates Evolution, Held Items, Berries, TMs & HMs, and Tutors & Relearning. Each page shows at most eight items; Direct command search filters by item or move name. Selecting an item prepares it; press **Buy** to purchase one and retain the selection/department/page. Bulk purchases remain `poke buy <item> [quantity]`. Direct search: `poke mart machines thunderbolt`. This is a convenience department store adaptation: stock and prices are preserved, without new badge locks.
 
 Returning trainers' `poke` menu has **Journey**, **Challenges**, and **Services** pages with Previous/Next controls. Services includes a separate six-entry paged **Commands** guide covering all visible player commands and subcommands. Style switching retains the current page, and all menu, guide and shop controls remain requester-only.
 
 Menu artwork follows the trainer's selected `poke gym region`, independently of the server's cumulative spawn setting. Regional palettes, original landscapes and matching badges distinguish all five campaigns. Modern style uses the corresponding original games' covers (Kanto R/B/Y, Johto G/S/C, Hoenn R/S, Sinnoh D/P, Unova B/W), with a generated regional scene/partner fallback during artwork outages. Cover sources remain libretro's corresponding Game Boy, Game Boy Color, Game Boy Advance and Nintendo DS thumbnail repositories; `renderer.py::REGION_COVERS` is the active selection map. No copied game menu backgrounds are used.
+
+### Select, then buy (1.4.47)
+
+The Mart no longer has a Search/Clear button. Choose an item from the dropdown, then press **Buy**. Selection alone does not charge anything. Each Buy click purchases exactly one at the current price and refreshes the balance while retaining the selected item, so it can be bought repeatedly. Changing department/page clears selection; Buy is disabled until a valid item is selected. Direct command searches and bulk `poke buy` remain available.
