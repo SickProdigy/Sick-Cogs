@@ -541,7 +541,7 @@ class BattleRenderer:
             while draw.textlength(label,font=font)>218:font=ImageFont.load_default(size=font.size-1)
             draw.text((left+59,top+10),label,fill=(42,70,58),font=font)
             draw.text((left+59,top+34),f'{price:,} {currency}'[:31],fill=(55,80,68),font=ImageFont.load_default(size=16))
-        draw.text((28,height-33),f'{scope.upper()} BANK - SELECT AN ITEM TO BUY ONE',fill=(65,91,78),font=ImageFont.load_default(size=12))
+        draw.text((28,height-33),f'{scope.upper()} BANK - CHOOSE AN ITEM, THEN PRESS BUY',fill=(65,91,78),font=ImageFont.load_default(size=12))
         return self._save(canvas)
 
     def _collection_card_sync(self,pokemon,data,page,pages,total,trainer_name,party_slots=None):

@@ -217,11 +217,26 @@ class MartDepartmentSelect(discord.ui.Select):
     async def callback(self,interaction):await self.cog.show_mart(interaction,department=self.values[0])
 
 class MartBuySelect(discord.ui.Select):
-    def __init__(self,cog,items,department,page,query):
-        options=[discord.SelectOption(label=label[:100],value=key) for key,label in items]
-        super().__init__(placeholder='Buy one item...',options=options or [discord.SelectOption(label='No matching items',value='none')],disabled=not options,row=1)
-        self.cog=cog;self.department=department;self.page=page;self.query=query
-    async def callback(self,interaction):await self.cog.mart_button_purchase(interaction,self.values[0],page=self.page,department=self.department,query=self.query)
+    def __init__(self,cog,items,selected_key=None):
+        options=[discord.SelectOption(label=label[:100],value=key,default=key==selected_key) for key,label in items]
+        super().__init__(placeholder='Choose an item...',options=options or [discord.SelectOption(label='No matching items',value='none')],disabled=not options,row=1)
+        self.cog=cog
+    async def callback(self,interaction):
+        key=self.values[0]
+        if key not in self.view.item_keys:return
+        self.view.selected_key=key
+        for option in self.options:option.default=option.value==key
+        self.view.buy_button.disabled=False
+        await interaction.response.edit_message(content='Item selected. Press **Buy** to purchase one.',view=self.view)
+
+class MartBuyButton(discord.ui.Button):
+    def __init__(self,cog):
+        super().__init__(label='Buy',style=discord.ButtonStyle.success,row=2,disabled=True);self.cog=cog
+    async def callback(self,interaction):
+        key=self.view.selected_key
+        if key is None:
+            await interaction.response.send_message('Choose an item first.',ephemeral=True);return
+        await self.cog.mart_button_purchase(interaction,key,page=self.view.page,department=self.view.department,query=self.view.query)
 
 class MartPageButton(discord.ui.Button):
     def __init__(self,cog,page,department,query,label,disabled):
@@ -229,27 +244,14 @@ class MartPageButton(discord.ui.Button):
         self.cog=cog;self.page=page;self.department=department;self.query=query
     async def callback(self,interaction):await self.cog.show_mart(interaction,department=self.department,page=self.page,query=self.query)
 
-class MartSearchModal(discord.ui.Modal,title='Search this department'):
-    search=discord.ui.TextInput(label='Item or move name (blank clears search)',required=False,max_length=80)
-    def __init__(self,cog,user_id,department,query):
-        super().__init__();self.cog=cog;self.user_id=user_id;self.department=department;self.search.default=query
-    async def on_submit(self,interaction):
-        if interaction.user.id!=self.user_id:
-            await interaction.response.send_message('This search belongs to another trainer.',ephemeral=True);return
-        await self.cog.show_mart(interaction,department=self.department,query=str(self.search.value))
-
-class MartSearchButton(discord.ui.Button):
-    def __init__(self,cog,user_id,department,query):
-        super().__init__(label='Search / Clear',style=discord.ButtonStyle.primary,row=2)
-        self.cog=cog;self.user_id=user_id;self.department=department;self.query=query
-    async def callback(self,interaction):await interaction.response.send_modal(MartSearchModal(self.cog,self.user_id,self.department,self.query))
-
 class MartView(discord.ui.View):
-    def __init__(self,cog,user_id,items,page=0,pages=1,department='supplies',query=''):
+    def __init__(self,cog,user_id,items,page=0,pages=1,department='supplies',query='',selected_key=None):
         super().__init__(timeout=180);self.cog=cog;self.user_id=user_id
-        self.add_item(MartDepartmentSelect(cog,department));self.add_item(MartBuySelect(cog,items,department,page,query))
+        self.page=page;self.department=department;self.query=query;self.item_keys={key for key,_ in items}
+        self.selected_key=selected_key if selected_key in self.item_keys else None
+        self.add_item(MartDepartmentSelect(cog,department));self.add_item(MartBuySelect(cog,items,self.selected_key))
         if pages>1:self.add_item(MartPageButton(cog,page-1,department,query,'Previous',page==0))
-        self.add_item(MartSearchButton(cog,user_id,department,query))
+        self.buy_button=MartBuyButton(cog);self.buy_button.disabled=self.selected_key is None;self.add_item(self.buy_button)
         if pages>1:self.add_item(MartPageButton(cog,page+1,department,query,'Next',page>=pages-1))
     async def interaction_check(self,interaction):
         if interaction.user.id==self.user_id:return True

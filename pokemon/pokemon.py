@@ -371,7 +371,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.46";__author__="SickProdigy"
+    __version__="1.4.47";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -2306,19 +2306,19 @@ class Pokemon(commands.Cog):
             conf=await self.config.user(ctx.author).all();self.ensure_daily_research(conf);await self.config.user(ctx.author).set(conf)
         await ctx.send(embed=self.research_embed(conf))
 
-    async def rendered_mart(self,user,guild,page=0,department='supplies',query=''):
+    async def rendered_mart(self,user,guild,page=0,department='supplies',query='',selected_key=None):
         prices=mart_prices(await self.config.mart_prices());currency=await bank.get_currency_name(guild);balance=await bank.get_balance(user);scope='global' if await bank.is_global() else 'server-local'
         entries,department,page,pages,query=mart_page(MART_ITEMS,department,page,query)
         items=[(key,label,prices[key]) for key,label in entries];label=MART_DEPARTMENTS[department]
         lines=[f'**{name}** — {price:,} {currency}' for _,name,price in items]
         description=('\n'.join(lines) or 'No matching items. Search again or choose another department.')+f'\n\nBalance: **{balance:,} {currency}**'
         embed=discord.Embed(title=f'Poke Mart · {label}',description=description,color=discord.Color.gold())
-        embed.set_footer(text=f'{label} · Page {page+1}/{pages}'+(f' · Search: {query}' if query else '')+' · Select an item to buy one. Bulk: poke buy <item> [quantity].')
+        embed.set_footer(text=f'{label} · Page {page+1}/{pages}'+(f' · Search: {query}' if query else '')+' · Choose an item, then press Buy. Each click buys one. Bulk: poke buy <item> [quantity].')
         try:
             image=await self.renderer.mart_card(items,balance,currency,scope,department=label);embed.description=None;embed.set_image(url='attachment://mart.png');files=[discord.File(image,filename='mart.png')]
         except RenderError:files=[]
         options=[(key,f'{name} · {price:,} {currency}') for key,name,price in items]
-        return embed,files,MartView(self,user.id,options,page=page,pages=pages,department=department,query=query)
+        return embed,files,MartView(self,user.id,options,page=page,pages=pages,department=department,query=query,selected_key=selected_key)
 
     async def show_mart(self,interaction,department='supplies',page=0,query=''):
         await interaction.response.defer()
@@ -2349,7 +2349,7 @@ class Pokemon(commands.Cog):
         await interaction.response.defer()
         success,message=await self.purchase_mart_item(interaction.user,interaction.guild,key,1)
         if not success:await interaction.followup.send(message,ephemeral=True);return
-        embed,files,view=await self.rendered_mart(interaction.user,interaction.guild,page=page,department=department,query=query)
+        embed,files,view=await self.rendered_mart(interaction.user,interaction.guild,page=page,department=department,query=query,selected_key=key)
         await interaction.edit_original_response(content=message,embed=embed,attachments=files,view=view)
 
     @pokemon.command(name='mart',aliases=['market'])
@@ -2358,7 +2358,7 @@ class Pokemon(commands.Cog):
         """Browse shop departments or search for an item.
 
         Departments: supplies, evolution, held, berries, machines, tutors.
-        Example: [p]poke mart machines thunderbolt. Select an item to buy one;
+        Example: [p]poke mart machines thunderbolt. Choose an item, then press Buy;
         use [p]poke buy <item> [quantity] for bulk purchases. Prices are unchanged.
         """
         department={'tm':'machines','tms':'machines','hm':'machines','tutor':'tutors'}.get(department.casefold(),department.casefold())
