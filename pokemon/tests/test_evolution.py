@@ -116,5 +116,6 @@ class HeldItemFlowTests(unittest.IsolatedAsyncioTestCase):
         for start in range(0,len(items),6):
             page=items[start:start+6]
             with Image.open(renderer._bag_card_sync(page,"Trainer")) as image:self.assertEqual(image.size,(640,112+max(1,(len(page)+1)//2)*72))
-        for start in range(0,len(items),15):
-            with Image.open(renderer._mart_card_sync(items[start:start+15],1000,"credits","server")) as image:self.assertEqual(image.size,(900,650))
+        for start in range(0,len(items),8):
+            page=items[start:start+8]
+            with Image.open(renderer._mart_card_sync(page,1000,"credits","server")) as image:self.assertEqual(image.size,(640,140+max(1,(len(page)+1)//2)*70))

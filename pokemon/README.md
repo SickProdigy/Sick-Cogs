@@ -198,3 +198,11 @@ All 24 Hoenn/Sinnoh/Unova badges use the regional badge PNGs from [Trainer Cards
 ### Slow battle-scene refresh (1.4.45)
 
 If a turn's scene takes more than half a second to render, the interaction first replaces the previous image with current text HP and controls, then attaches the completed scene. Fast renders retain one message edit. Forced switches disable Fight and Bag and show the switch instruction immediately. Moves, catches, item consumption and settlement are not replayed during rendering; failed message updates retain the saved retry marker.
+
+### Shop departments and paged menu (1.4.46)
+
+`poke mart` opens the five-item Supplies department. The department selector separates Evolution, Held Items, Berries, TMs & HMs, and Tutors & Relearning. Each page shows at most eight items; **Search / Clear** searches the selected department by item or move name. Selecting an item buys one and retains the department/search/page. Bulk purchases remain `poke buy <item> [quantity]`. Direct search: `poke mart machines thunderbolt`. This is a convenience department store adaptation: stock and prices are preserved, without new badge locks.
+
+Returning trainers' `poke` menu has **Journey**, **Challenges**, and **Services** pages with Previous/Next controls. Services includes a separate six-entry paged **Commands** guide covering all visible player commands and subcommands. Style switching retains the current page, and all menu, guide and shop controls remain requester-only.
+
+Menu artwork follows the trainer's selected `poke gym region`, independently of the server's cumulative spawn setting. Regional palettes, original landscapes and matching badges distinguish all five campaigns. Modern style uses the corresponding original games' covers (Kanto R/B/Y, Johto G/S/C, Hoenn R/S, Sinnoh D/P, Unova B/W), with a generated regional scene/partner fallback during artwork outages. Cover sources remain libretro's corresponding Game Boy, Game Boy Color, Game Boy Advance and Nintendo DS thumbnail repositories; `renderer.py::REGION_COVERS` is the active selection map. No copied game menu backgrounds are used.

@@ -15,6 +15,8 @@ from .models import OwnedPokemon,pokemon_max_hp
 from .evolution import HELD_ITEMS
 from .gyms import GYM_LEADER_ASSETS,GYMS,REGION_GYMS,earned_badges,gym_leader_image
 from .league import TRAINERS
+from .gyms import gym_region
+from .navigation import MENU_PAGES,menu_page
 
 SPRITE_HOST = "raw.githubusercontent.com"
 ITEM_SPRITES={key:key.replace("_","-") for key in ("poke_ball","great_ball","ultra_ball","potion","revive","fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone","sun_stone","metal_coat","kings_rock","dragon_scale","upgrade")}
@@ -38,6 +40,14 @@ KANTO_COVERS = (
     ("SoulSilver Version","Nintendo_-_Nintendo_DS","Pokemon - SoulSilver Version (USA).png"),
     ("Let’s Go, Pikachu! / Eevee!",None,"https://upload.wikimedia.org/wikipedia/en/4/47/Pok%C3%A9mon_Let%27s_Go%2C_Pikachu%21_and_Let%27s_Go%2C_Eevee%21.jpg"),
 )
+REGION_COVERS={
+    'kanto':KANTO_COVERS[:3],
+    'johto':KANTO_COVERS[3:6],
+    'hoenn':tuple((name,'Nintendo_-_Game_Boy_Advance',f'Pokemon - {name} (USA, Europe).png') for name in ('Ruby Version','Sapphire Version')),
+    'sinnoh':tuple((name,'Nintendo_-_Nintendo_DS',f'Pokemon - {name} (USA) (Rev 5).png') for name in ('Diamond Version','Pearl Version')),
+    'unova':tuple((name,'Nintendo_-_Nintendo_DS',f'Pokemon - {name} (USA, Europe) (NDSi Enhanced).png') for name in ('Black Version','White Version')),
+}
+
 RETRO = [
     (15, 56, 15),
     (48, 98, 48),
@@ -214,12 +224,12 @@ class BattleRenderer:
         try:return await self._render(self._bag_card_sync,items,trainer_name,data)
         except (OSError,ValueError) as exc:raise RenderError("Poke Bag card rendering failed.") from exc
 
-    async def mart_card(self,items,balance,currency,scope):
+    async def mart_card(self,items,balance,currency,scope,department="Supplies"):
         async def item_data(key):
             try:return await self.get_item_sprite(key)
             except RenderError:return None
         data=await asyncio.gather(*(item_data(key) for key,_,_ in items))
-        try:return await self._render(self._mart_card_sync,items,balance,currency,scope,data)
+        try:return await self._render(self._mart_card_sync,items,balance,currency,scope,data,department)
         except (OSError,ValueError) as exc:raise RenderError("Poke Mart card rendering failed.") from exc
 
     async def pokedex_registration(self,pokemon,trainer_name,registered_count,registered_total):
@@ -240,9 +250,13 @@ class BattleRenderer:
 
     async def main_menu(self,user_name,conf,style="retro",avatar_data=None):
         party=self.trainer_party(conf);lead=party[0] if party else None;data=None;cover_label=None
-        if style=="modern":
-            entry=random.SystemRandom().choice(KANTO_COVERS);cover_label=entry[0];data=await self.get_cover(entry)
-        elif lead:data=await self.get_sprite(lead.species_id,shiny=lead.shiny)
+        if style=="modern" and REGION_COVERS[gym_region(conf)]:
+            choices=REGION_COVERS[gym_region(conf)];entry=choices[(lead.species_id if lead else 0)%len(choices)]
+            try:data=await self.get_cover(entry);cover_label=entry[0]
+            except RenderError:pass
+        if data is None and lead:
+            try:data=await self.get_sprite(lead.species_id,shiny=lead.shiny)
+            except RenderError:pass
         try:return await self._render(self._main_menu_sync,user_name,conf,lead,data,style,cover_label,avatar_data)
         except (OSError,ValueError) as exc:raise RenderError("Main-menu rendering failed.") from exc
 
@@ -509,19 +523,25 @@ class BattleRenderer:
         draw.text((28,height-35),"OWNED ITEMS",fill=(65,91,78),font=ImageFont.load_default(size=12))
         return self._save(canvas)
 
-    def _mart_card_sync(self,items,balance,currency,scope,item_data=None):
-        canvas=Image.new("RGB",(900,650),(225,217,177));draw=ImageDraw.Draw(canvas);draw.rounded_rectangle((20,18,880,632),18,fill=(245,239,207),outline=(54,83,70),width=5)
-        draw.text((45,35),"POKE MART",fill=(42,70,58),font=ImageFont.load_default(size=31),stroke_width=1,stroke_fill=(42,70,58));draw.text((650,39),f"BALANCE  {balance:,} {currency}",fill=(55,80,68),font=ImageFont.load_default(size=24),anchor="mt")
-        columns=3 if len(items)>12 else 2
+    def _mart_card_sync(self,items,balance,currency,scope,item_data=None,department='Supplies'):
+        rows=max(1,(len(items)+1)//2);height=140+rows*70
+        canvas=Image.new('RGB',(640,height),(225,217,177));draw=ImageDraw.Draw(canvas)
+        draw.rounded_rectangle((12,12,628,height-12),14,fill=(245,239,207),outline=(54,83,70),width=4)
+        draw.text((28,25),'POKE MART - '+department.upper(),fill=(42,70,58),font=ImageFont.load_default(size=21))
+        draw.text((28,55),f'Balance: {balance:,} {currency}',fill=(55,80,68),font=ImageFont.load_default(size=18))
+        if not items:draw.text((28,108),'No matching items. Try another search.',fill=(55,80,68),font=ImageFont.load_default(size=17))
         for index,(key,label,price) in enumerate(items):
-            col=index%columns;row=index//columns;left=43+(272 if columns==3 else 410)*col;top=92+(82 if columns==2 and len(items)>10 else 99)*row
-            draw.rounded_rectangle((left,top,left+(250 if columns==3 else 384),top+(74 if columns==2 and len(items)>10 else 82)),12,fill=(221,229,200),outline=(78,105,88),width=3)
+            left=26+296*(index%2);top=88+70*(index//2)
+            draw.rounded_rectangle((left,top,left+288,top+62),9,fill=(221,229,200),outline=(78,105,88),width=2)
             data=item_data[index] if item_data and index<len(item_data) else None
             if data:
-                icon=self._open(data,(58,58),trim=True,upscale=True);canvas.paste(icon,(left+(35 if columns==3 else 48)-icon.width//2,top+41-icon.height//2),icon)
-            else:self._mart_icon(draw,key,(left+(35 if columns==3 else 48),top+41))
-            draw.text((left+(70 if columns==3 else 88),top+10),label,fill=(42,70,58),font=ImageFont.load_default(size=min(22,max(11,260//max(1,len(label)))) if columns==3 else 22),stroke_width=1,stroke_fill=(42,70,58));draw.text((left+(70 if columns==3 else 88),top+43),f"{price:,} {currency}",fill=(55,80,68),font=ImageFont.load_default(size=18 if columns==3 else 25))
-        draw.text((45,598),f"{scope.upper()} BANK · USE THE BUTTONS BELOW TO BUY ONE",fill=(65,91,78),font=ImageFont.load_default(size=14))
+                icon=self._open(data,(40,40),trim=True,upscale=True);canvas.paste(icon,(left+28-icon.width//2,top+31-icon.height//2),icon)
+            else:self._mart_icon(draw,key,(left+29,top+31))
+            font=ImageFont.load_default(size=16)
+            while draw.textlength(label,font=font)>218:font=ImageFont.load_default(size=font.size-1)
+            draw.text((left+59,top+10),label,fill=(42,70,58),font=font)
+            draw.text((left+59,top+34),f'{price:,} {currency}'[:31],fill=(55,80,68),font=ImageFont.load_default(size=16))
+        draw.text((28,height-33),f'{scope.upper()} BANK - SELECT AN ITEM TO BUY ONE',fill=(65,91,78),font=ImageFont.load_default(size=12))
         return self._save(canvas)
 
     def _collection_card_sync(self,pokemon,data,page,pages,total,trainer_name,party_slots=None):
@@ -776,33 +796,50 @@ class BattleRenderer:
         return self._save(canvas)
 
     def _main_menu_sync(self,user_name,conf,lead,data,style,cover_label=None,avatar_data=None):
-        modern=style=="modern";width,height=800,500
-        if modern:
-            canvas=Image.new("RGBA",(width,height),(15,20,34,255));cover=Image.open(io.BytesIO(data)).convert("RGB")
-            cover=ImageOps.pad(cover,(500,500),method=Image.Resampling.LANCZOS,color=(8,12,22),centering=(0.5,0.5));canvas.paste(cover,(0,0))
-            shade=Image.new("RGBA",canvas.size,(0,0,0,0));shade_draw=ImageDraw.Draw(shade);shade_draw.rectangle((0,395,500,500),fill=(7,12,24,218));shade_draw.rectangle((455,0,800,500),fill=(12,18,34,244));canvas=Image.alpha_composite(canvas,shade);draw=ImageDraw.Draw(canvas)
-            ink=(244,247,255);accent=(255,204,72);muted=(173,187,216)
-            draw.text((485,34),"POKEMON ARCHIVE",fill=accent,font=ImageFont.load_default(size=21));draw.text((485,70),str(user_name)[:14],fill=ink,font=ImageFont.load_default(size=29));self._trainer_portrait(canvas,draw,avatar_data,center=(742,70),diameter=58)
-            menu=("PARTY","COLLECTION","POKEDEX","BAG","RESEARCH","MORE")
-            for index,label in enumerate(menu):
-                y=130+index*49;draw.rounded_rectangle((480,y,770,y+38),10,fill=(38,50,78),outline=(91,111,151),width=2);draw.text((500,y+9),label,fill=ink,font=ImageFont.load_default(size=18))
-            draw.text((26,414),str(cover_label or "Pokemon Collection")[:38],fill=ink,font=ImageFont.load_default(size=25));draw.text((26,454),"Choose an option below",fill=muted,font=ImageFont.load_default(size=18))
-            if lead:
-                species=SPECIES[lead.species_id];name=lead.nickname or species.name;label=f"Lead: {name} · Lv.{lead.level}";font=ImageFont.load_default(size=17);tw=int(draw.textlength(label,font=font));draw.text((470-tw,470),label,fill=muted,font=font)
-            return self._save(canvas.convert("RGB"))
-        canvas=Image.new("RGB",(width,height),RETRO[4]);draw=ImageDraw.Draw(canvas);ink=RETRO[0]
-        for y in range(0,height,10):draw.line((0,y,width,y),fill=RETRO[5])
-        draw.rectangle((22,22,778,478),fill=RETRO[5],outline=ink,width=7);draw.rectangle((42,42,758,458),outline=RETRO[1],width=3)
-        draw.text((68,60),"POKEMON",fill=ink,font=ImageFont.load_default(size=42));draw.text((68,112),str(user_name)[:18],fill=RETRO[1],font=ImageFont.load_default(size=25));self._trainer_portrait(canvas,draw,avatar_data,center=(360,105),diameter=64)
-        draw.rounded_rectangle((425,65,720,360),18,fill=RETRO[4],outline=ink,width=5);draw.ellipse((465,295,680,350),fill=RETRO[2],outline=ink,width=4)
-        menu=("PARTY","COLLECTION","POKEDEX","BAG","RESEARCH","MORE")
-        for index,label in enumerate(menu):
-            y=170+index*43;draw.text((82,y),">",fill=RETRO[2],font=ImageFont.load_default(size=23));draw.text((117,y),label,fill=ink,font=ImageFont.load_default(size=23))
-        draw.text((437,390),"SELECT WITH BUTTONS",fill=RETRO[1],font=ImageFont.load_default(size=17))
-        if lead and data:
-            image=self._retro(self._open(data,(245,225),trim=True,upscale=True));center_x=572;canvas.paste(image,(center_x-image.width//2,330-image.height),image)
-            species=SPECIES[lead.species_id];name=lead.nickname or species.name;label=f"{name}  Lv.{lead.level}";font=ImageFont.load_default(size=20);tw=int(draw.textlength(label,font=font));draw.text((center_x-tw//2,365),label,fill=ink,font=font)
-        else:draw.text((488,205),"NO PARTY",fill=ink,font=ImageFont.load_default(size=25))
+        region=gym_region(conf);page=menu_page(conf.get('_menu_page',0));title,items=MENU_PAGES[page];modern=style=='modern'
+        colors={'kanto':((205,227,172),(70,121,76)), 'johto':((241,221,169),(165,112,57)), 'hoenn':((190,226,237),(39,131,154)), 'sinnoh':((217,222,242),(104,113,169)), 'unova':((217,225,232),(78,96,120))}
+        paper,accent=colors[region];ink=(238,244,252) if modern else (32,52,43);panel=(30,40,58) if modern else tuple(min(255,c+15) for c in paper)
+        canvas=Image.new('RGB',(800,500),(14,21,34) if modern else paper);draw=ImageDraw.Draw(canvas)
+        draw.rounded_rectangle((22,20,778,102),14,fill=panel,outline=accent,width=3)
+        draw.text((42,33),f'POKEMON - {title.upper()}',fill=ink,font=ImageFont.load_default(size=28))
+        draw.text((42,71),str(user_name)[:26],fill=ink,font=ImageFont.load_default(size=18))
+        draw.text((675,71),region.upper(),fill=ink,font=ImageFont.load_default(size=18),anchor='ra');self._trainer_portrait(canvas,draw,avatar_data,center=(729,60),diameter=54)
+        draw.rounded_rectangle((22,116,362,402),14,fill=panel,outline=accent,width=3)
+        for index,(_,label,_) in enumerate(items):
+            y=137+index*49;draw.rounded_rectangle((38,y,346,y+38),8,fill=accent)
+            draw.text((53,y+8),label.upper(),fill=(255,255,244),font=ImageFont.load_default(size=20))
+        # Original regional landscapes remain available if a cover or sprite is unavailable.
+        draw.rounded_rectangle((378,116,778,402),14,fill=paper,outline=accent,width=3)
+        if region=='unova':
+            for index in range(7):
+                x=392+index*52;top=190+(index%3)*23;draw.rectangle((x,top,x+40,365),fill=accent)
+                for y in range(top+10,350,25):draw.rectangle((x+10,y,x+18,y+8),fill=paper)
+        elif region in {'johto','sinnoh'}:
+            for x,y in ((385,180),(500,150),(598,200)):
+                draw.polygon(((x,365),(x+85,y),(x+170,365)),fill=accent)
+                if region=='sinnoh':draw.polygon(((x+60,y+75),(x+85,y),(x+110,y+75)),fill=(248,250,254))
+        else:
+            draw.ellipse((390,250,760,390),fill=accent)
+            if region=='hoenn':
+                draw.rectangle((384,310,772,380),fill=(70,153,188))
+                for y in (326,348,370):draw.line((395,y,760,y),fill=paper,width=3)
+        if data and cover_label:
+            image=Image.open(io.BytesIO(data)).convert('RGBA');image.thumbnail((330,235),Image.Resampling.LANCZOS);canvas.paste(image,(578-image.width//2,130),image)
+            draw.text((578,377),str(cover_label)[:30],fill=(26,47,57),font=ImageFont.load_default(size=17),anchor='mt')
+        elif lead and data:
+            image=self._open(data,(235,190),trim=True,upscale=True);canvas.paste(image,(578-image.width//2,355-image.height),image)
+            label=f'{lead.nickname or SPECIES[lead.species_id].name}  Lv.{lead.level}'
+            draw.text((578,375),label[:30],fill=(26,47,57),font=ImageFont.load_default(size=18),anchor='mt')
+        else:draw.text((578,148),region.title()+' Journey',fill=(26,47,57),font=ImageFont.load_default(size=23),anchor='mt')
+        draw.rounded_rectangle((22,416,778,478),12,fill=panel,outline=accent,width=3)
+        draw.text((40,428),f'{page+1} / {len(MENU_PAGES)} - {title.upper()}',fill=ink,font=ImageFont.load_default(size=18))
+        draw.text((40,453),'PREVIOUS / NEXT TO BROWSE',fill=ink,font=ImageFont.load_default(size=13))
+        earned=set(earned_badges(conf.get('badges',[])))
+        for index,gym in enumerate(REGION_GYMS[region]):
+            icon=self._badge_icon(gym.key,28)
+            if gym.key not in earned:
+                alpha=icon.getchannel('A');icon=ImageOps.grayscale(icon).convert('RGBA');icon.putalpha(alpha)
+            canvas.paste(icon,(430+index*40,433),icon)
         return self._save(canvas)
 
     def _trainer_card_sync(self,user_name,conf,party,data,style):
