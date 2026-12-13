@@ -454,7 +454,7 @@ class BattleView(BattleMenu):
         super().__init__(cog, encounter_id)
         battle=self.cog.battles.get(encounter_id)
         if battle and battle.needs_switch:
-            self.fight.disabled=True
+            self.fight.disabled=True;self.bag.disabled=True
         for item in self.children:
             item.custom_id = f"pokemon:{encounter_id}:root:{item.custom_id}"
 

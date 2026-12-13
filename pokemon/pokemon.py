@@ -26,6 +26,7 @@ from .renderer import BattleRenderer,ENCOUNTER_BACKDROPS,RenderError
 from .views import STARTERS,LeagueChallengeView,HeldItemView,BagView,BattleView,CollectionBrowserView,EncounterView,FieldBagView,FieldMedicineView,FieldStoneView,FieldEvolutionResultView,FightView,MedicineView,MoveLearnView,PartyPlacementView,PartyView,StarterView,MainMenuView,TradeView,TradeLobbyView,TradeSelectionView,GymChallengeView,TradeCollectionView,ReleasePokemonView,MartView
 
 log=logging.getLogger("red.sick-cogs.Pokemon")
+BATTLE_RENDER_GRACE=0.5
 CONFIG_IDENTIFIER=813604927242
 GUILD={"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
 USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"starter_species":None,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","league":{},"badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
@@ -369,7 +370,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.44";__author__="SickProdigy"
+    __version__="1.4.45";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -1190,8 +1191,26 @@ class Pokemon(commands.Cog):
         needed=experience_to_next(b.player.species_id,b.player.level)
         e.add_field(name="Experience",value="MAX" if not needed else f"{b.player.experience}/{needed} XP",inline=True)
         if b.effect_summary():e.add_field(name="Field effects",value=b.effect_summary(),inline=False)
-        e.set_footer(text="Defeat the opposing trainer; use medicine, switch Pokemon, or forfeit." if gym else "Defeat it for XP, catch it from Bag, switch Pokemon, or run.")
+        e.set_footer(text="Choose Pokemon to switch before continuing." if b.needs_switch else "Defeat the opposing trainer; use medicine, switch Pokemon, or forfeit." if gym else "Defeat it for XP, catch it from Bag, switch Pokemon, or run.")
         return e
+    async def refresh_battle_interaction(self,interaction,battle):
+        """Publish authoritative text promptly when the scene render is slow."""
+        render=asyncio.create_task(self.rendered_battle(battle))
+        try:
+            ready,_=await asyncio.wait({render},timeout=BATTLE_RENDER_GRACE)
+            view=None if battle.state!="active" else BattleView(self,battle.encounter_id)
+            if ready:
+                embed,files=render.result()
+                await interaction.response.edit_message(embed=embed,attachments=files,view=view)
+            else:
+                # Retire the previous turn's image instead of showing stale health.
+                await interaction.response.edit_message(embed=self.battle_embed(battle),attachments=[],view=view)
+                embed,files=await render
+                await interaction.edit_original_response(embed=embed,attachments=files)
+        finally:
+            if not render.done():render.cancel()
+            await asyncio.gather(render,return_exceptions=True)
+
     async def battle_action(self,i,eid,action):
         battle=self.battles.get(eid)
         if not battle:
@@ -1206,8 +1225,7 @@ class Pokemon(commands.Cog):
             if done:await self.sync_battle_player(battle)
             await self.save_battle(battle)
             if done:await self.clear_guild(battle.guild_id,eid)
-            embed,files=await self.rendered_battle(battle)
-            await i.response.edit_message(embed=embed,attachments=files,view=None if done else BattleView(self,eid))
+            await self.refresh_battle_interaction(i,battle)
             await self.mark_encounter_message_synced(eid)
             if done:await self.send_progression(i,battle)
     @staticmethod
@@ -1372,8 +1390,7 @@ class Pokemon(commands.Cog):
                 if rewards:battle.result=(battle.result or "")+" Reward: "+"; ".join(rewards)+"."
             self.apply_battle_party(conf,battle);conf["items"]=items;await self.config.user(interaction.user).set(conf);await self.save_battle(battle)
             if done:await self.clear_guild(battle.guild_id,eid)
-            embed,files=await self.rendered_battle(battle)
-            await interaction.response.edit_message(embed=embed,attachments=files,view=None if done else BattleView(self,eid))
+            await self.refresh_battle_interaction(interaction,battle)
             await self.mark_encounter_message_synced(eid)
 
     async def throw_ball(self,i,eid,ball_key="poke_ball"):
@@ -1420,8 +1437,7 @@ class Pokemon(commands.Cog):
             while len(conf["transactions"])>100:conf["transactions"].pop(next(iter(conf["transactions"])))
             await self.config.user(i.user).set(conf);await self.save_battle(battle)
             if battle.state!="active":await self.clear_guild(battle.guild_id,eid)
-            embed,files=await self.rendered_battle(battle)
-            await i.response.edit_message(embed=embed,attachments=files,view=None if battle.state!="active" else BattleView(self,eid))
+            await self.refresh_battle_interaction(i,battle)
             await self.mark_encounter_message_synced(eid)
             if first_registration:
                 registration,registration_files=await self.rendered_pokedex_registration(pokemon,battle.trainer_name,len(caught_ids),len(SPECIES))
