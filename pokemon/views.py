@@ -2,6 +2,7 @@ import discord
 
 from .data import MOVES, SPECIES
 from .evolution import HELD_ITEMS
+from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page
 
 
 STARTERS = (1,4,7,152,155,158,252,255,258,387,390,393,495,498,501)
@@ -45,29 +46,46 @@ class StarterView(discord.ui.View):
 
 
 class MainMenuButton(discord.ui.Button):
-    def __init__(self,cog,user_id,section,label,emoji,row=0,style=discord.ButtonStyle.secondary):
+    def __init__(self,cog,user_id,section,label,emoji,row=0,style=discord.ButtonStyle.secondary,page=0):
         super().__init__(label=label,emoji=emoji,style=style,row=row,custom_id=f"pokemon:menu:{section}")
-        self.cog=cog;self.user_id=user_id;self.section=section
+        self.cog=cog;self.user_id=user_id;self.section=section;self.page=page
 
     async def callback(self,interaction):
-        await self.cog.open_menu_section(interaction,self.section)
+        await self.cog.open_menu_section(interaction,self.section,page=self.page)
 
+
+class MainMenuPageButton(discord.ui.Button):
+    def __init__(self,cog,page,label,disabled):
+        super().__init__(label=label,style=discord.ButtonStyle.secondary,row=2,disabled=disabled)
+        self.cog=cog;self.page=page
+    async def callback(self,interaction):await self.cog.show_main_menu_page(interaction,self.page)
 
 class MainMenuView(discord.ui.View):
-    ITEMS=(
-        ("party","Party","👥",0),("collection","Collection","📦",0),("pokedex","Pokedex","📕",0),("bag","Bag","🎒",0),("research","Research","📋",0),
-        ("profile","Profile","🪪",1),("achievements","Goals","🏆",1),("gym","Gyms","🎖️",1),("mart","Mart","🛒",1),("style","Switch Style","🎨",1),
-        ("trade","Trade","🔄",2),("league","League","🏆",2),("daycare","Day Care","🥚",2),
-    )
-    def __init__(self,cog,user_id):
-        super().__init__(timeout=180);self.cog=cog;self.user_id=user_id
-        for section,label,emoji,row in self.ITEMS:
-            style=discord.ButtonStyle.primary if section=="style" else discord.ButtonStyle.secondary
-            self.add_item(MainMenuButton(cog,user_id,section,label,emoji,row,style))
-
+    ITEMS=tuple((section,label,emoji,index//3) for _,items in MENU_PAGES for index,(section,label,emoji) in enumerate(items))
+    def __init__(self,cog,user_id,page=0):
+        super().__init__(timeout=180);self.cog=cog;self.user_id=user_id;self.page=menu_page(page)
+        for index,(section,label,emoji) in enumerate(MENU_PAGES[self.page][1]):self.add_item(MainMenuButton(cog,user_id,section,label,emoji,index//3,page=self.page))
+        self.add_item(MainMenuPageButton(cog,self.page-1,'Previous',self.page==0))
+        self.add_item(MainMenuButton(cog,user_id,'style','Switch Style','🎨',2,discord.ButtonStyle.primary,page=self.page))
+        self.add_item(MainMenuPageButton(cog,self.page+1,'Next',self.page==len(MENU_PAGES)-1))
     async def interaction_check(self,interaction):
         if interaction.user.id==self.user_id:return True
-        await interaction.response.send_message("This Pokemon menu belongs to another trainer.",ephemeral=True);return False
+        await interaction.response.send_message('This Pokemon menu belongs to another trainer.',ephemeral=True);return False
+
+class CommandDirectoryPage(discord.ui.Button):
+    def __init__(self,cog,page,label,disabled):
+        super().__init__(label=label,disabled=disabled,style=discord.ButtonStyle.secondary);self.cog=cog;self.page=page
+    async def callback(self,interaction):
+        embed,view=self.cog.command_directory(interaction.user.id,self.page)
+        await interaction.response.edit_message(embed=embed,view=view)
+
+class CommandDirectoryView(discord.ui.View):
+    def __init__(self,cog,user_id,page,pages):
+        super().__init__(timeout=180);self.user_id=user_id
+        self.add_item(CommandDirectoryPage(cog,page-1,'Previous',page==0));self.add_item(CommandDirectoryPage(cog,page+1,'Next',page==pages-1))
+    async def interaction_check(self,interaction):
+        if interaction.user.id==self.user_id:return True
+        await interaction.response.send_message('This command guide belongs to another trainer.',ephemeral=True);return False
 
 
 class GymChallengeView(discord.ui.View):
@@ -192,17 +210,50 @@ class MartItemButton(discord.ui.Button):
     async def callback(self,interaction):
         await self.cog.mart_button_purchase(interaction,self.key,page=getattr(self,"page",0))
 
+class MartDepartmentSelect(discord.ui.Select):
+    def __init__(self,cog,department):
+        super().__init__(placeholder='Choose a department',options=[discord.SelectOption(label=label,value=key,default=key==department) for key,label in MART_DEPARTMENTS.items()],row=0)
+        self.cog=cog
+    async def callback(self,interaction):await self.cog.show_mart(interaction,department=self.values[0])
+
+class MartBuySelect(discord.ui.Select):
+    def __init__(self,cog,items,department,page,query):
+        options=[discord.SelectOption(label=label[:100],value=key) for key,label in items]
+        super().__init__(placeholder='Buy one item...',options=options or [discord.SelectOption(label='No matching items',value='none')],disabled=not options,row=1)
+        self.cog=cog;self.department=department;self.page=page;self.query=query
+    async def callback(self,interaction):await self.cog.mart_button_purchase(interaction,self.values[0],page=self.page,department=self.department,query=self.query)
+
+class MartPageButton(discord.ui.Button):
+    def __init__(self,cog,page,department,query,label,disabled):
+        super().__init__(label=label,style=discord.ButtonStyle.secondary,row=2,disabled=disabled)
+        self.cog=cog;self.page=page;self.department=department;self.query=query
+    async def callback(self,interaction):await self.cog.show_mart(interaction,department=self.department,page=self.page,query=self.query)
+
+class MartSearchModal(discord.ui.Modal,title='Search this department'):
+    search=discord.ui.TextInput(label='Item or move name (blank clears search)',required=False,max_length=80)
+    def __init__(self,cog,user_id,department,query):
+        super().__init__();self.cog=cog;self.user_id=user_id;self.department=department;self.search.default=query
+    async def on_submit(self,interaction):
+        if interaction.user.id!=self.user_id:
+            await interaction.response.send_message('This search belongs to another trainer.',ephemeral=True);return
+        await self.cog.show_mart(interaction,department=self.department,query=str(self.search.value))
+
+class MartSearchButton(discord.ui.Button):
+    def __init__(self,cog,user_id,department,query):
+        super().__init__(label='Search / Clear',style=discord.ButtonStyle.primary,row=2)
+        self.cog=cog;self.user_id=user_id;self.department=department;self.query=query
+    async def callback(self,interaction):await interaction.response.send_modal(MartSearchModal(self.cog,self.user_id,self.department,self.query))
+
 class MartView(discord.ui.View):
-    def __init__(self,cog,user_id,items,page=0,pages=1):
+    def __init__(self,cog,user_id,items,page=0,pages=1,department='supplies',query=''):
         super().__init__(timeout=180);self.cog=cog;self.user_id=user_id
-        for index,(key,label) in enumerate(items):
-            button=MartItemButton(cog,user_id,key,label,index//5);button.page=page;self.add_item(button)
-        if pages>1:
-            previous=InventoryPageButton(cog,page-1,"mart",page==0);previous.label="Previous";self.add_item(previous)
-            following=InventoryPageButton(cog,page+1,"mart",page>=pages-1);following.label="Next";self.add_item(following)
+        self.add_item(MartDepartmentSelect(cog,department));self.add_item(MartBuySelect(cog,items,department,page,query))
+        if pages>1:self.add_item(MartPageButton(cog,page-1,department,query,'Previous',page==0))
+        self.add_item(MartSearchButton(cog,user_id,department,query))
+        if pages>1:self.add_item(MartPageButton(cog,page+1,department,query,'Next',page>=pages-1))
     async def interaction_check(self,interaction):
         if interaction.user.id==self.user_id:return True
-        await interaction.response.send_message("This Poke Mart belongs to another trainer.",ephemeral=True);return False
+        await interaction.response.send_message('This Poke Mart belongs to another trainer.',ephemeral=True);return False
 
 class FieldMedicineButton(discord.ui.Button):
     def __init__(self,cog,user_id,item_key,label,emoji,count):
