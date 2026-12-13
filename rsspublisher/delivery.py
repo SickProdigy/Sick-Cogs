@@ -8,7 +8,7 @@ import discord
 import feedparser
 from redbot.core.utils.chat_formatting import pagify
 
-from .models import FeedMode, entry_identity, feed_filter_failures, normalize_mode
+from .models import RECENT_ENTRY_LIMIT, FeedMode, entry_identity, feed_filter_failures, normalize_mode
 
 @dataclass(frozen=True)
 class EntryCandidate:
@@ -52,6 +52,13 @@ def select_unseen_entries(
     """
     last_entry_id = feed.get("last_entry_id")
     unseen = []
+    recent_entries = feed.get("recent_entries", [])
+    seen_ids = {item["id"] for item in recent_entries if item.get("id")}
+    seen_links = {item["link"] for item in recent_entries if item.get("link")}
+    if last_entry_id:
+        seen_ids.add(last_entry_id)
+    if feed.get("last_link"):
+        seen_links.add(feed["last_link"])
 
     for candidate in candidates:
         if last_entry_id:
@@ -59,6 +66,13 @@ def select_unseen_entries(
                 break
         elif _matches_legacy_marker(candidate, feed):
             break
+        # A GUID can change while its article URL stays the same. Keep both
+        # keys, including within this response, instead of trusting feed order.
+        if candidate.identity in seen_ids or (candidate.link and candidate.link in seen_links):
+            continue
+        seen_ids.add(candidate.identity)
+        if candidate.link:
+            seen_links.add(candidate.link)
         unseen.append(candidate)
 
     if normalize_mode(feed.get("mode")) == FeedMode.LATEST.value:
@@ -85,6 +99,20 @@ class RSSDeliveryMixin:
         async with self.config.channel(channel).feeds() as feed_data:
             try:
                 stored_feed = feed_data[feed_name]
+                recent = list(stored_feed.get("recent_entries", []))
+                for entry_id, link in (
+                    (stored_feed.get("last_entry_id"), stored_feed.get("last_link")),
+                    (current_entry_id, current_feed_link),
+                ):
+                    if not entry_id and not link:
+                        continue
+                    recent = [
+                        item for item in recent
+                        if not ((entry_id and item.get("id") == entry_id)
+                                or (link and item.get("link") == link))
+                    ]
+                    recent.append({"id": entry_id, "link": link})
+                stored_feed["recent_entries"] = recent[-RECENT_ENTRY_LIMIT:]
                 stored_feed["last_title"] = current_feed_title
                 stored_feed["last_link"] = current_feed_link
                 stored_feed["last_time"] = current_feed_time

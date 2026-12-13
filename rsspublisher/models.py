@@ -11,11 +11,14 @@ class FeedMode(str, Enum):
     LATEST = "latest"
     CATCHUP = "catchup"
 
+RECENT_ENTRY_LIMIT = 500
+
 FEED_DEFAULTS = {
     "last_title": None,
     "last_link": None,
     "last_time": None,
     "last_entry_id": None,
+    "recent_entries": [],
     "template": "$title\n$link",
     "announcement": None,
     "template_tags": [],

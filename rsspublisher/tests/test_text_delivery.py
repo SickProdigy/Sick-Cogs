@@ -1,3 +1,4 @@
+import json
 import unittest
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
@@ -6,7 +7,8 @@ from unittest.mock import AsyncMock, Mock
 import discord
 import feedparser
 
-from rsspublisher.delivery import RSSDeliveryMixin
+from rsspublisher.delivery import EntryCandidate, RSSDeliveryMixin, select_unseen_entries
+from rsspublisher.models import RECENT_ENTRY_LIMIT
 from rsspublisher.renderer import FeedRenderer
 
 
@@ -92,3 +94,69 @@ class RSSTextDeliveryTests(unittest.IsolatedAsyncioTestCase):
                 channel.send.reset_mock()
                 await harness.get_current_feed(channel, "news", feed)
                 channel.send.assert_not_awaited()
+
+
+class RSSDuplicateSelectionTests(unittest.TestCase):
+    def candidate(self, identity, link=None, timestamp=100):
+        return EntryCandidate.from_entry(
+            {"id": identity, "title": identity, "link": link or f"https://example.test/{identity}"},
+            timestamp,
+        )
+
+    def test_reordered_previous_article_is_not_new_in_either_mode(self):
+        for mode in ("latest", "catchup"):
+            feed = {"mode": mode, "last_entry_id": "id:b", "last_link": "https://example.test/b",
+                    "recent_entries": [{"id": "id:a", "link": "https://example.test/a"}]}
+            result = select_unseen_entries([self.candidate("a"), self.candidate("c"), self.candidate("b")], feed)
+            self.assertEqual([item.identity for item in result], ["id:c"])
+
+    def test_changed_guid_for_same_link_is_not_new(self):
+        feed = {"last_entry_id": "id:old-guid", "last_link": "https://example.test/thread-117769.html"}
+        result = select_unseen_entries([
+            self.candidate("new-guid", feed["last_link"], 200), self.candidate("new-article")
+        ], feed)
+        self.assertEqual([item.identity for item in result], ["id:new-article"])
+
+    def test_catchup_deduplicates_response_and_preserves_delivery_order(self):
+        feed = {"mode": "catchup", "last_entry_id": "id:old"}
+        result = select_unseen_entries([
+            self.candidate("c"), self.candidate("copy-c", "https://example.test/c"),
+            self.candidate("b"), self.candidate("b"), self.candidate("old")
+        ], feed)
+        self.assertEqual([item.identity for item in result], ["id:b", "id:c"])
+
+    def test_legacy_timestamp_boundary_is_preserved(self):
+        feed = {"mode": "catchup", "last_time": 100, "last_title": "old", "last_link": "old"}
+        result = select_unseen_entries([self.candidate("new", timestamp=200), self.candidate("older", timestamp=99)], feed)
+        self.assertEqual([item.identity for item in result], ["id:new"])
+
+
+class RSSPersistentHistoryTests(unittest.IsolatedAsyncioTestCase):
+    make_harness = RSSTextDeliveryTests.make_harness
+    async def test_history_survives_restart_and_changed_guid(self):
+        harness, channel, feed = self.make_harness()
+        await harness.get_current_feed(channel, "news", feed)
+        await harness._update_last_scraped(channel, "news", "Other", "https://example.test/2", 200, "id:entry-2")
+        restored_feed = json.loads(json.dumps(feed))
+        entry = harness._fetch_feedparser_object.return_value.entries[0]
+        entry["id"] = "replacement-guid"
+        entry["_sick_entry_id"] = "id:replacement-guid"
+        channel.send.reset_mock()
+        await harness.get_current_feed(channel, "news", restored_feed)
+        channel.send.assert_not_awaited()
+
+    async def test_history_is_bounded_and_keeps_previous_marker(self):
+        harness, channel, feed = self.make_harness()
+        feed["last_entry_id"] = "id:previous"
+        feed["last_link"] = "https://example.test/previous"
+        feed["recent_entries"] = [{"id": f"id:{i}", "link": f"https://example.test/{i}"} for i in range(RECENT_ENTRY_LIMIT)]
+        await harness._update_last_scraped(channel, "news", "News", "https://example.test/new", 200, "id:new")
+        self.assertEqual(len(feed["recent_entries"]), RECENT_ENTRY_LIMIT)
+        self.assertEqual([item["id"] for item in feed["recent_entries"][-2:]], ["id:previous", "id:new"])
+
+    async def test_failed_send_does_not_record_history(self):
+        harness, channel, feed = self.make_harness()
+        channel.send.side_effect = RuntimeError("send failed")
+        with self.assertRaises(RuntimeError):
+            await harness.get_current_feed(channel, "news", feed)
+        self.assertNotIn("recent_entries", feed)
