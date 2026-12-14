@@ -1,4 +1,4 @@
-"""Shared presentation pages; never change inventory or region permissions."""
+"""Shared UI pages and basic-supply badge requirements."""
 MENU_PAGES=(
     ('Journey',(('party','Party','👥'),('collection','Collection','📦'),('pokedex','Pokedex','📕'),('bag','Bag','🎒'),('research','Research','📋'))),
     ('Challenges',(('gym','Gyms','🎖️'),('league','League','🏆'),('achievements','Goals','🏆'),('profile','Profile','🪪'))),
@@ -24,3 +24,9 @@ def mart_page(catalog,department='supplies',page=0,query=''):
     entries=[(key,label) for key,(label,_,_) in catalog.items() if mart_department(key)==department and (not search or search in label.casefold().replace('-',' ') or search in key.replace('_',' '))]
     pages=max(1,(len(entries)+MART_PAGE_SIZE-1)//MART_PAGE_SIZE);page=max(0,min(pages-1,int(page)))
     return entries[page*MART_PAGE_SIZE:(page+1)*MART_PAGE_SIZE],department,page,pages,query
+
+
+# Supplies use the badge thresholds listed for Black/White's upper cashier.
+MART_BADGE_REQUIREMENTS={'great_ball':1,'revive':3,'ultra_ball':5}
+
+def mart_requirement(key):return MART_BADGE_REQUIREMENTS.get(key,0)

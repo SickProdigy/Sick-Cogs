@@ -773,7 +773,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((conf["balls"],conf["items"]["potion"]),(4,4))
 
     async def test_mart_purchase_withdraws_bank_credits_and_grants_items(self):
-        section=StoredSection({"balls":10,"items":{"great_ball":3}});prices=StoredValue({key:value[2] for key,value in MART_ITEMS.items()})
+        section=StoredSection({"badges":["boulder"],"balls":10,"items":{"great_ball":3}});prices=StoredValue({key:value[2] for key,value in MART_ITEMS.items()})
         cog=Pokemon.__new__(Pokemon);cog.locks={};cog.config=SimpleNamespace(mart_prices=prices,user=lambda user:section)
         ctx=SimpleNamespace(author=SimpleNamespace(id=7),guild=SimpleNamespace(id=42),send=AsyncMock())
         with patch("pokemon.pokemon.bank.get_currency_name",AsyncMock(return_value="credits")),patch("pokemon.pokemon.bank.can_spend",AsyncMock(return_value=True)),patch("pokemon.pokemon.bank.withdraw_credits",AsyncMock()) as withdraw,patch("pokemon.pokemon.bank.get_balance",AsyncMock(return_value=700)):
@@ -1164,7 +1164,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(leader=gym.leader):
                 PokemonCatalog(Path(__file__).parents[1] / "gen1.json").load()
                 player=OwnedPokemon.create("gym-starter",1,22,seed=5)
-                conf={"collection":[player.raw()],"party":["gym-starter"],"gym_region":gym.region,"badges":[item.key for item in region_gyms[:index]]}
+                conf={"collection":[player.raw()],"party":["gym-starter"],"gym_region":gym.region,"badges":([item.key for item in KANTO_GYMS] if gym.region=="johto" else [])+[item.key for item in region_gyms[:index]]}
                 active=StoredValue(None);timeout=StoredValue(1800);next_encounter_value=StoredValue(22)
                 cog=Pokemon.__new__(Pokemon);cog.battles={};cog.locks={};user_section=StoredSection(conf)
                 guild_section=SimpleNamespace(all=AsyncMock(return_value={"active_encounter":None,"max_active_encounters":1}),active_encounter=active,battle_timeout=timeout,spawn_profile=StoredValue("balanced"))

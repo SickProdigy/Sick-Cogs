@@ -14,13 +14,13 @@ from redbot.core import Config,bank,commands
 from redbot.core.data_manager import cog_data_path
 from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
-from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page,mart_page
+from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page,mart_page,mart_requirement,MART_BADGE_REQUIREMENTS
 from .regions import REGIONS,region_generations,generation_selection_label
 from .data import EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CONTENT,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
 from .daycare import MAX_EGGS,daycare_state,breeding_pair,advance_daycare
 from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,evolution_hint
-from .gyms import COMPLETED_GYMS,GYMS,REGION_GYMS,earned_badges,gym_portrait_key,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
+from .gyms import COMPLETED_GYMS,GYMS,REGION_GYMS,story_badges,story_region,campaign_unlocked,campaign_lock_message,earned_badges,gym_portrait_key,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
 from .pokedex import POKEDEX_STYLES,PokedexSession,PokedexView,render_pokedex,resolve_style
 from .league import TRAINERS,TRAINER_LOADOUTS,LEAGUE_ROUTES,LEAGUE_TRAINERS,league_state,league_unlocked,clear_league_run,settle_league
 from .renderer import BattleRenderer,ENCOUNTER_BACKDROPS,RenderError
@@ -371,7 +371,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.47";__author__="SickProdigy"
+    __version__="1.4.48";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -1523,7 +1523,7 @@ class Pokemon(commands.Cog):
             if conf["starter_chosen"] or conf["collection"]:
                 return None
             pokemon=OwnedPokemon.create(__import__("uuid").uuid4().hex,sid,1,seed=random.SystemRandom().randrange(1,2**31))
-            conf["collection"]=[pokemon.raw()];conf["party"]=[pokemon.instance_id];conf["starter_chosen"]=True;conf["starter_species"]=sid;conf["gym_region"]=list(REGIONS)[generation_for(sid)-1];conf["pokedex_seen"]=[sid];conf["pokedex_caught"]=[sid];conf["pokedex_stats"]={str(sid):{"seen":1,"battled":0,"defeated":0,"caught":1,"escaped":0}}
+            conf["collection"]=[pokemon.raw()];conf["party"]=[pokemon.instance_id];conf["starter_chosen"]=True;conf["starter_species"]=sid;conf["gym_region"]="kanto";conf["pokedex_seen"]=[sid];conf["pokedex_caught"]=[sid];conf["pokedex_stats"]={str(sid):{"seen":1,"battled":0,"defeated":0,"caught":1,"escaped":0}}
             await section.set(conf)
             return pokemon
 
@@ -2308,12 +2308,17 @@ class Pokemon(commands.Cog):
 
     async def rendered_mart(self,user,guild,page=0,department='supplies',query='',selected_key=None):
         prices=mart_prices(await self.config.mart_prices());currency=await bank.get_currency_name(guild);balance=await bank.get_balance(user);scope='global' if await bank.is_global() else 'server-local'
-        entries,department,page,pages,query=mart_page(MART_ITEMS,department,page,query)
+        conf=await self.config.user(user).all();progress=len(story_badges(conf))
+        stock={key:details for key,details in MART_ITEMS.items() if mart_requirement(key)<=progress}
+        entries,department,page,pages,query=mart_page(stock,department,page,query)
         items=[(key,label,prices[key]) for key,label in entries];label=MART_DEPARTMENTS[department]
         lines=[f'**{name}** — {price:,} {currency}' for _,name,price in items]
         description=('\n'.join(lines) or 'No matching items. Search again or choose another department.')+f'\n\nBalance: **{balance:,} {currency}**'
         embed=discord.Embed(title=f'Poke Mart · {label}',description=description,color=discord.Color.gold())
         embed.set_footer(text=f'{label} · Page {page+1}/{pages}'+(f' · Search: {query}' if query else '')+' · Choose an item, then press Buy. Each click buys one. Bulk: poke buy <item> [quantity].')
+        locked=[(needed,key) for key,needed in MART_BADGE_REQUIREMENTS.items() if needed>progress]
+        unlock=(f"Next: {MART_ITEMS[min(locked)[1]][0]} at {min(locked)[0]} story badge{'s' if min(locked)[0]!=1 else ''}." if locked else 'All basic supplies unlocked.')
+        embed.add_field(name=f'Story progress · {progress}/40 badges',value=unlock,inline=False)
         try:
             image=await self.renderer.mart_card(items,balance,currency,scope,department=label);embed.description=None;embed.set_image(url='attachment://mart.png');files=[discord.File(image,filename='mart.png')]
         except RenderError:files=[]
@@ -2330,7 +2335,9 @@ class Pokemon(commands.Cog):
         if not 1<=quantity<=100:return False,"Choose a quantity from 1 to 100."
         prices=mart_prices(await self.config.mart_prices());total=prices[key]*quantity;currency=await bank.get_currency_name(guild);label=MART_ITEMS[key][0]
         async with self.lock(("user",user.id)):
-            conf=copy.deepcopy(await self.config.user(user).all());credit=min(total,max(0,int(conf.get("pay_day_credit",0))));cost=total-credit
+            conf=copy.deepcopy(await self.config.user(user).all());progress=len(story_badges(conf));required=mart_requirement(key)
+            if progress<required:return False,f"{label} unlocks at {required} story badge{'s' if required!=1 else ''}. Your ordered Gym progress is {progress}/40. Earn Kanto badges first with poke gym."
+            credit=min(total,max(0,int(conf.get("pay_day_credit",0))));cost=total-credit
             if cost and not await bank.can_spend(user,cost):
                 balance=await bank.get_balance(user);return False,f"You need **{cost:,} {currency}** after Pay Day credit but only have **{balance:,} {currency}**."
             charged=False
@@ -2548,20 +2555,25 @@ class Pokemon(commands.Cog):
 
         Choices: kanto, johto, hoenn, sinnoh, unova.
         Example: `[p]poke gym region hoenn` selects Hoenn's eight Gyms.
-        All regional badges are preserved. This selects one campaign;
+        Finish eight badges in each region to unlock the next: Kanto, Johto,
+        Hoenn, Sinnoh, then Unova. All earned badges are preserved.
+        This selects one unlocked campaign;
         cumulative wild-spawn regions use `[p]pokeset region <region>`.
         Run without a region to show your current campaign.
         """
         if region is None:
             conf=await self.config.user(ctx.author).all()
-            await ctx.send(f"Your Gym region is **{gym_region(conf).title()}**. Choose with `{ctx.clean_prefix}poke gym region kanto|johto|hoenn|sinnoh|unova`.");return
+            unlocked=', '.join(region.title() for region in REGION_GYMS if campaign_unlocked(conf,region))
+            await ctx.send(f"Your Gym region is **{gym_region(conf).title()}**. Story: **{len(story_badges(conf))}/40** ordered badges. Unlocked: **{unlocked}**. Regions unlock Kanto → Johto → Hoenn → Sinnoh → Unova. Choose with `{ctx.clean_prefix}poke gym region <region>`.");return
         region=region.casefold()
         if region not in REGION_GYMS:
             await ctx.send("Choose kanto, johto, hoenn, sinnoh, or unova.");return
         async with self.lock(("user",ctx.author.id)):
             if any(b.user_id==ctx.author.id and b.state=="active" for b in self.battles.values()):
                 await ctx.send("Finish your active battle first.");return
-            section=self.config.user(ctx.author);conf=await section.all();conf["gym_region"]=region;await section.set(conf)
+            section=self.config.user(ctx.author);conf=await section.all()
+            if not campaign_unlocked(conf,region):await ctx.send(campaign_lock_message(conf,region));return
+            conf["gym_region"]=region;await section.set(conf)
         await ctx.send(f"Your Gym campaign is now **{region.title()}**. All regional badges and your party are preserved.")
 
     @gym.command(name="challenge")
@@ -2603,7 +2615,10 @@ class Pokemon(commands.Cog):
             else:
                 if any(raw.get("in_league") for raw in conf.get("collection",[])):await send("Finish or abandon your League run first.");return
                 gym=next_gym(conf.get("badges",[]),gym_region(conf),context=conf)
-                if not gym:await send(f"You already earned all eight {gym_region(conf).title()} badges. Use poke league for the next challenge.");return
+                if not gym:
+                    frontier=story_region(conf)
+                    travel=f"Continue with poke gym region {frontier}." if len(story_badges(conf))<40 else "All five Gym campaigns are complete."
+                    await send(f"You already earned all eight {gym_region(conf).title()} badges. {travel} Kanto/Johto Leagues remain available with poke league <region>.");return
                 if gym.key not in COMPLETED_GYMS:await send(f"{gym.leader}’s Gym is still under development. Only completed Gym Leader battles can be challenged.");return
             if not conf["party"] and not (league_route and run.get("active")):
                 await send("Choose a starter and prepare a party first.");return

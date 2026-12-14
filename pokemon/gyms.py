@@ -66,9 +66,40 @@ def gym_portrait_key(gym):
     return gym.key
 
 
+def story_badges(conf):
+    """Count only the completed prefix; preserve other earned badges unchanged."""
+    earned=set(earned_badges(conf.get("badges",[])));progress=[]
+    for gyms in REGION_GYMS.values():
+        for gym in gyms:
+            if gym.key not in earned:return progress
+            progress.append(gym.key)
+    return progress
+
+
+def story_region(conf):
+    earned=set(earned_badges(conf.get("badges",[])))
+    return next((region for region,gyms in REGION_GYMS.items() if any(gym.key not in earned for gym in gyms)),"unova")
+
+
+def campaign_unlocked(conf,region):
+    if region not in REGION_GYMS:return False
+    earned=set(earned_badges(conf.get("badges",[])))
+    for earlier,gyms in REGION_GYMS.items():
+        if earlier==region:return True
+        if any(gym.key not in earned for gym in gyms):return False
+    return False
+
+
+def campaign_lock_message(conf,region):
+    required=story_region(conf);earned=set(earned_badges(conf.get("badges",[])))
+    count=sum(gym.key in earned for gym in REGION_GYMS[required])
+    return f"{region.title()} is locked. Finish {required.title()}'s eight Gym badges first ({count}/8). Use poke gym region {required}."
+
+
 def gym_region(conf):
     value=str(conf.get("gym_region","kanto")).casefold()
-    return value if value in REGION_GYMS else "kanto"
+    value=value if value in REGION_GYMS else "kanto"
+    return value if campaign_unlocked(conf,value) else story_region(conf)
 
 
 def gym_leader_path(key):
@@ -135,7 +166,10 @@ def gym_status_embed(user,conf,challenge_command="[p]poke gym challenge",leader_
             embed.add_field(name="Next challenge · Locked",value=f"{upcoming.leader} · {upcoming.city}\nThis Gym is still under development.",inline=True);embed.set_footer(text="Only completed Gym Leader battles can be challenged.")
     else:
         embed.add_field(name="Journey",value=f"All eight {region.title()} badges earned.",inline=True)
-        embed.set_footer(text=f"You completed the {region.title()} Gym challenge."+(" Continue with poke league." if region in {"kanto","johto"} else " This region’s League is a later stage."))
+        order=list(REGION_GYMS);following=order[order.index(region)+1] if order.index(region)+1<len(order) else None
+        travel=f" Next: poke gym region {following}." if following else " All five Gym campaigns complete."
+        league=f" League: poke league {region}." if region in {"kanto","johto"} else " This region’s League is a later stage."
+        embed.set_footer(text=f"You completed the {region.title()} Gym challenge."+travel+league)
     return embed
 
 
@@ -163,5 +197,5 @@ def trainer_profile_embed(user,conf,max_collection):
     titles=[f"{key.replace('_',' ').title()}: {value.get('wins',0)}" for key,value in conf.get("league",{}).items() if value.get("wins",0)]
     if titles:embed.add_field(name="League victories",value=" · ".join(titles),inline=False)
     upcoming=next_gym(badges,gym_region(conf),context=conf)
-    embed.set_footer(text=(f"Next: {upcoming.leader} in {upcoming.city}" if upcoming and upcoming.key in COMPLETED_GYMS else f"Next: {upcoming.leader} · Locked while under development" if upcoming else f"{gym_region(conf).title()} Gym challenge complete"))
+    embed.set_footer(text=f"Story {len(story_badges(conf))}/40 · "+(f"Next: {upcoming.leader} in {upcoming.city}" if upcoming and upcoming.key in COMPLETED_GYMS else f"Next: {upcoming.leader} · Locked while under development" if upcoming else f"{gym_region(conf).title()} Gym challenge complete"))
     return embed

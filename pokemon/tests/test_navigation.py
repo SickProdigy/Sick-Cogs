@@ -9,6 +9,7 @@ import discord
 from PIL import Image
 from pokemon.navigation import MENU_PAGES,MART_DEPARTMENTS,mart_page,mart_department
 from pokemon.pokemon import Pokemon,MART_ITEMS
+from pokemon.gyms import REGION_GYMS
 from pokemon.views import MainMenuView,MartView
 from pokemon.renderer import BattleRenderer,REGION_COVERS,RenderError
 from pokemon.tests.test_cog import StoredSection
@@ -32,7 +33,7 @@ class NavigationDataTests(unittest.TestCase):
     def test_regional_landscapes_stay_inside_the_art_panel(self):
         renderer=BattleRenderer(Path('/tmp/sgb-menu-boundary-tests'))
         for region in REGION_COVERS:
-            with Image.open(renderer._main_menu_sync('Trainer',{'gym_region':region},None,None,'retro')) as image:
+            with Image.open(renderer._main_menu_sync('Trainer',{'gym_region':region,'badges':[g.key for gyms in REGION_GYMS.values() for g in gyms]},None,None,'retro')) as image:
                 self.assertEqual(image.getpixel((785,365)),image.getpixel((795,365)),region)
 
     def test_region_cover_pools_do_not_mix_campaigns(self):
@@ -92,7 +93,7 @@ class NavigationFlowTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_menu_falls_back_to_local_regional_scene_when_cover_unavailable(self):
         renderer=BattleRenderer(Path('/tmp/sgb-menu-region-tests'));renderer.get_cover=AsyncMock(side_effect=RenderError('offline'))
-        output=await renderer.main_menu('Trainer',{'gym_region':'unova','collection':[],'party':[]},'modern')
+        output=await renderer.main_menu('Trainer',{'gym_region':'unova','badges':[g.key for r,gyms in REGION_GYMS.items() if r!='unova' for g in gyms],'collection':[],'party':[]},'modern')
         with Image.open(output) as image:self.assertEqual(image.size,(800,500))
         self.assertIn('Black Version',renderer.get_cover.await_args.args[0][0])
 

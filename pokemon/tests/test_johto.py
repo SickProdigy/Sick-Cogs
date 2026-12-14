@@ -88,17 +88,18 @@ class JohtoCatalogTests(unittest.TestCase):
 
 class JohtoProgressionTests(unittest.IsolatedAsyncioTestCase):
     async def test_region_selection_preserves_data_and_blocks_active_battles(self):
-        section=StoredSection({"badges":["boulder","cascade"],"party":["partner"],"collection":[]})
+        section=StoredSection({"badges":[gym.key for gym in KANTO_GYMS],"party":["partner"],"collection":[]})
         cog=Pokemon.__new__(Pokemon);cog.locks={};cog.battles={};cog.config=SimpleNamespace(user=lambda user:section)
         ctx=SimpleNamespace(author=SimpleNamespace(id=42),send=AsyncMock(),clean_prefix="!")
         await Pokemon.gym_region_command.callback(cog,ctx,"johto")
-        self.assertEqual(section.value,{"gym_region":"johto","badges":["boulder","cascade"],"party":["partner"],"collection":[]})
+        self.assertEqual(section.value,{"gym_region":"johto","badges":[gym.key for gym in KANTO_GYMS],"party":["partner"],"collection":[]})
         cog.battles={1:SimpleNamespace(user_id=42,state="active")}
         await Pokemon.gym_region_command.callback(cog,ctx,"kanto")
         self.assertEqual(section.value["gym_region"],"johto")
         self.assertIn("active battle",ctx.send.await_args.args[0])
         cog.battles={};await Pokemon.gym_region_command.callback(cog,ctx,"hoenn")
-        self.assertEqual(section.value["gym_region"],"hoenn")
+        self.assertEqual(section.value["gym_region"],"johto")
+        self.assertIn("locked",ctx.send.await_args.args[0])
 
     async def test_johto_journey_keeps_all_kanto_badges_and_settles_once(self):
         player=OwnedPokemon.create("johto-player",160,70,seed=4)
@@ -135,7 +136,7 @@ class JohtoProgressionTests(unittest.IsolatedAsyncioTestCase):
         user=SimpleNamespace(id=42)
         starter=await cog.grant_starter(user,152)
         self.assertEqual((starter.species_id,starter.level),(152,1))
-        self.assertEqual(section.value["gym_region"],"johto")
+        self.assertEqual(section.value["gym_region"],"kanto")
         self.assertIsNone(await cog.grant_starter(user,155))
         sunkern=OwnedPokemon.create("seed",191,10,seed=1)
         section.value={"collection":[sunkern.raw()],"party":[sunkern.instance_id],"items":{"sun_stone":1}}
