@@ -25,31 +25,60 @@ allow outbound HTTPS and execution from Red's data directory.
 - [p]codex connect - receive an OpenAI authorization link and one-time device code by DM.
 - [p]codex - privately show live used/remaining percentages and reset times.
 - [p]codex alerts PERCENT... - set used-percentage milestones, such as 50 75 95.
-- [p]codex pause or resume - control automatic DMs.
+- [p]codex reminders - show daily reminder settings.
+- [p]codex reminders true 10 - enable daily DMs at 10% remaining or less.
+- [p]codex reminders false - disable daily reminders without changing threshold alerts.
+- [p]codex pause or resume - control all automatic DMs.
 - [p]codex disconnect true - revoke and delete the local account connection.
 - [p]codex about - explain the connection and data boundary.
 
 The default milestones are 50, 75, and 95 percent used. The cog polls connected accounts every
 15 minutes and sends each milestone once per allowance window.
 
-The usage card distinguishes the window length from its exact next reset date, displayed
-in your Discord-local timezone alongside relative time. It also shows the available banked
-reset count when reported; missing data means unknown, not zero. There is no assumed
-Monday reset or calculated `last reset + six days` schedule.
+### Reset timing and confirmation (1.1.0)
 
-The same 15-minute checks privately notify you when the reported banked-reset count rises
-or a monitored window's remaining allowance increases. The first check establishes a
-baseline rather than claiming a replenishment happened. These are observations between
-polls, not proof of whether a natural reset, banked reset, or provider adjustment caused
-the change; changes between checks can be missed. Up to ten windows are monitored.
+All status cards, threshold alerts, replenishment notices, reminders and banked-reset
+suggestions distinguish the provider-reported timestamp from any estimated scheduled
+reset. Dates include an absolute Discord-local date and relative time. An already-past
+provider timestamp is labelled stale, with the next reset unknown. The cog never adds
+seven days to an allowance increase, assumes a weekday, or consumes reset credits.
 
-If the reported seven-day Codex window has at most 5% remaining, its next reset is more
-than four days away, and at least one banked reset is reported, the bot suggests using
-one in Codex. This suggestion is deduplicated per window reset timestamp, independently
-of your chosen usage milestones. Pause/resume controls all automatic notifications.
-Failed DMs retain the previous observation for retry; restarting preserves the baseline.
-The cog never consumes resets. Future reset-credit grant dates are not exposed by the
-documented response and cannot be predicted by this feature.
+When remaining allowance increases, a private **Was this a manual reset?** prompt offers
+a green **Yes, manual reset** and **No** button. Only the linked account owner can answer.
+Yes retains the previous still-future provider date as an **unverified scheduled estimate**;
+it does not prove the provider will replenish then. Missing or expired dates remain
+unknown. No records that the owner did not manually reset, without declaring it scheduled.
+No answer remains unconfirmed. A later replenishment supersedes the old prompt and
+estimate. Buttons and answers survive reloads; already-answered or superseded clicks
+cannot change newer observations. Disconnect/reconnect invalidates previous prompts.
+
+Threshold receipts follow observed allowance cycles, independently of changing provider
+timestamps. A decrease in used percentage opens a new observed cycle when it reaches
+zero, follows the previous reported reset time, or accompanies a changed reset date.
+Other decreases may be rolling-window adjustments: keep existing receipts unless the
+owner confirms a manual reset. Timestamp changes alone never reopen a threshold.
+These are conservative observations, not proof of scheduled versus manual replenishment;
+changes entirely between polls can be missed. Up to ten windows are processed per check.
+
+### Optional daily reminders
+
+Daily reminders are **off by default**, independent of the existing 50/75/95%-used
+threshold settings. Use `codex reminders true 10` for reminders when **10% or less
+remains**; the configurable threshold accepts 0–100. `codex reminders false` turns
+only these reminders off. `codex pause` stops all automatic DMs.
+
+A fresh successful poll is required. Each limit/window can send at most one daily
+reminder per 24 hours; a successfully delivered threshold alert at or below the remaining
+threshold counts for that day. Recovery stops low-allowance reminders; if allowance
+becomes low again, the same 24-hour delivery floor still applies, including across resets,
+settings changes and restarts. Delivery failures do not consume the daily receipt and
+retry on the next 15-minute poll. Failed provider checks, paused notifications and
+disconnected accounts send no reminders. Windows retain independent receipts.
+
+Banked-reset count increases still produce a private notice. When a weekly Codex window
+has at most 5% remaining, a future reported reset (or retained estimate) more than four
+days away, and a reported available reset credit, the cog suggests using one in Codex.
+Suggestions are deduplicated per observed cycle. Future credit-grant dates remain unknown.
 
 ## Privacy and storage
 
@@ -60,7 +89,10 @@ URLs, logs, source control, or another member's process environment.
 
 Red Config stores only the Discord user ID, connection state, notification preference,
 alert milestones, sent-alert keys, last-check time, bounded allowance observations and
-the last reported banked-reset count. The cog does not read or store prompts,
+the last reported banked-reset count. Window state keeps the last 12 samples and up to
+six superseded replenishment events, including confirmation answers; at most 20 window
+records are retained. Daily preferences and last successful low-allowance deliveries are
+also stored. Existing connection and alert preferences are preserved. The cog does not read or store prompts,
 conversations, source code, or OpenAI API keys. Disconnect and Red user-data deletion
 attempt remote logout, remove the user's private Codex home, and clear their configuration.
 

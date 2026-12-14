@@ -39,6 +39,7 @@ Red environment; older cog releases may otherwise request a vulnerable Pillow do
 - `azerothcore` - AzerothCore/WoW server utilities using SOAP.
 - `clanker` - Base Sepolia token launches with reviewed CryptoWallet execution, token rundowns, rewards, and owner controls.
 - `coc` - Clash of Clans clan and war status utilities.
+- `codex` - Private live Codex allowance, reset confirmations and optional daily low-allowance reminders.
 - `dadjokes` - On-demand and scheduled random dad jokes.
 - `dayz` - Official DayZ Steam announcements with category filters and card or article delivery.
 - `cryptowallet` - Provider-backed multichain testnet wallets with protected authorization, recovery, and sends.
