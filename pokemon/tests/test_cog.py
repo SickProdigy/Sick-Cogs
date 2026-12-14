@@ -549,8 +549,8 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         returning=ctx.send.await_args.kwargs
         self.assertEqual(returning["embed"].title,"Trainer’s Pokemon Menu")
         self.assertIsInstance(returning["view"],MainMenuView)
-        self.assertEqual(len(returning["view"].children),13)
-        self.assertIn("Trade",[item.label for item in returning["view"].children])
+        self.assertEqual(len(returning["view"].children),8)
+        self.assertIn("Next",[item.label for item in returning["view"].children])
         ctx.send_help.assert_not_awaited()
 
     async def test_main_menu_is_owner_scoped_and_toggles_style(self):
@@ -558,10 +558,10 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         cog=Pokemon.__new__(Pokemon);cog.locks={};cog.config=SimpleNamespace(user=lambda user:section);cog.rendered_main_menu=AsyncMock(return_value=(discord.Embed(title="Modern menu"),[]))
         view=MainMenuView(cog,42);denied=SimpleNamespace(user=SimpleNamespace(id=7),response=SimpleNamespace(send_message=AsyncMock()))
         self.assertFalse(await view.interaction_check(denied));denied.response.send_message.assert_awaited_once()
-        response=SimpleNamespace(edit_message=AsyncMock(),send_message=AsyncMock());interaction=SimpleNamespace(user=SimpleNamespace(id=42,display_name="Trainer"),response=response)
+        response=SimpleNamespace(edit_message=AsyncMock(),send_message=AsyncMock(),defer=AsyncMock());interaction=SimpleNamespace(user=SimpleNamespace(id=42,display_name="Trainer"),response=response,edit_original_response=AsyncMock())
         await cog.open_menu_section(interaction,"style")
         self.assertEqual(section.value["menu_style"],"modern")
-        response.edit_message.assert_awaited_once();self.assertIsInstance(response.edit_message.await_args.kwargs["view"],MainMenuView)
+        interaction.edit_original_response.assert_awaited_once();self.assertIsInstance(interaction.edit_original_response.await_args.kwargs["view"],MainMenuView)
         await cog.open_menu_section(interaction,"trade")
         guidance=response.send_message.await_args.args[0]
         self.assertIn("`poke trade`",guidance);self.assertIn("`poke trade @trainer <your collection number> <their collection number>`",guidance)
@@ -773,7 +773,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((conf["balls"],conf["items"]["potion"]),(4,4))
 
     async def test_mart_purchase_withdraws_bank_credits_and_grants_items(self):
-        section=StoredSection({"balls":10,"items":{"great_ball":3}});prices=StoredValue({key:value[2] for key,value in MART_ITEMS.items()})
+        section=StoredSection({"badges":["boulder"],"balls":10,"items":{"great_ball":3}});prices=StoredValue({key:value[2] for key,value in MART_ITEMS.items()})
         cog=Pokemon.__new__(Pokemon);cog.locks={};cog.config=SimpleNamespace(mart_prices=prices,user=lambda user:section)
         ctx=SimpleNamespace(author=SimpleNamespace(id=7),guild=SimpleNamespace(id=42),send=AsyncMock())
         with patch("pokemon.pokemon.bank.get_currency_name",AsyncMock(return_value="credits")),patch("pokemon.pokemon.bank.can_spend",AsyncMock(return_value=True)),patch("pokemon.pokemon.bank.withdraw_credits",AsyncMock()) as withdraw,patch("pokemon.pokemon.bank.get_balance",AsyncMock(return_value=700)):
@@ -1164,7 +1164,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(leader=gym.leader):
                 PokemonCatalog(Path(__file__).parents[1] / "gen1.json").load()
                 player=OwnedPokemon.create("gym-starter",1,22,seed=5)
-                conf={"collection":[player.raw()],"party":["gym-starter"],"gym_region":gym.region,"badges":[item.key for item in region_gyms[:index]]}
+                conf={"collection":[player.raw()],"party":["gym-starter"],"gym_region":gym.region,"badges":([item.key for item in KANTO_GYMS] if gym.region=="johto" else [])+[item.key for item in region_gyms[:index]]}
                 active=StoredValue(None);timeout=StoredValue(1800);next_encounter_value=StoredValue(22)
                 cog=Pokemon.__new__(Pokemon);cog.battles={};cog.locks={};user_section=StoredSection(conf)
                 guild_section=SimpleNamespace(all=AsyncMock(return_value={"active_encounter":None,"max_active_encounters":1}),active_encounter=active,battle_timeout=timeout,spawn_profile=StoredValue("balanced"))

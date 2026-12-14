@@ -14,18 +14,20 @@ from redbot.core import Config,bank,commands
 from redbot.core.data_manager import cog_data_path
 from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
+from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page,mart_page
 from .regions import REGIONS,region_generations,generation_selection_label
 from .data import EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CONTENT,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
 from .daycare import MAX_EGGS,daycare_state,breeding_pair,advance_daycare
 from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,evolution_hint
-from .gyms import COMPLETED_GYMS,GYMS,REGION_GYMS,earned_badges,gym_portrait_key,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
+from .gyms import COMPLETED_GYMS,GYMS,REGION_GYMS,story_badges,story_region,campaign_unlocked,campaign_lock_message,earned_badges,gym_portrait_key,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
 from .pokedex import POKEDEX_STYLES,PokedexSession,PokedexView,render_pokedex,resolve_style
 from .league import TRAINERS,TRAINER_LOADOUTS,LEAGUE_ROUTES,LEAGUE_TRAINERS,league_state,league_unlocked,clear_league_run,settle_league
 from .renderer import BattleRenderer,ENCOUNTER_BACKDROPS,RenderError
-from .views import STARTERS,LeagueChallengeView,HeldItemView,BagView,BattleView,CollectionBrowserView,EncounterView,FieldBagView,FieldMedicineView,FieldStoneView,FieldEvolutionResultView,FightView,MedicineView,MoveLearnView,PartyPlacementView,PartyView,StarterView,MainMenuView,TradeView,TradeLobbyView,TradeSelectionView,GymChallengeView,TradeCollectionView,ReleasePokemonView,MartView
+from .views import STARTERS,LeagueChallengeView,HeldItemView,BagView,BattleView,CollectionBrowserView,EncounterView,FieldBagView,FieldMedicineView,FieldStoneView,FieldEvolutionResultView,FightView,MedicineView,MoveLearnView,PartyPlacementView,PartyView,StarterView,MainMenuView,TradeView,TradeLobbyView,TradeSelectionView,GymChallengeView,TradeCollectionView,ReleasePokemonView,MartView,CommandDirectoryView
 
 log=logging.getLogger("red.sick-cogs.Pokemon")
+BATTLE_RENDER_GRACE=0.5
 CONFIG_IDENTIFIER=813604927242
 GUILD={"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
 USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"starter_species":None,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","league":{},"badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
@@ -369,7 +371,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.44";__author__="SickProdigy"
+    __version__="1.4.48";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -1010,11 +1012,13 @@ class Pokemon(commands.Cog):
         except RenderError:
             log.exception("Pokemon Center rendering failed");return embed,[]
 
-    async def rendered_main_menu(self,user,conf):
+    async def rendered_main_menu(self,user,conf,page=0):
+        page=menu_page(page);conf=dict(conf,_menu_page=page)
         style=conf.get("menu_style","retro")
         if style not in {"retro","modern"}:style="retro"
         trainer=getattr(user,"display_name",getattr(user,"name","Trainer"))
-        embed=discord.Embed(title=f"{trainer}’s Pokemon Menu",description=f"**{style.title()} style** · Choose an option below.",color=discord.Color.green() if style=="retro" else discord.Color.blurple())
+        embed=discord.Embed(title=f"{trainer}’s Pokemon Menu",description=f"**{gym_region(conf).title()} · {MENU_PAGES[page][0]}** · {style.title()} style",color=discord.Color.green() if style=="retro" else discord.Color.blurple())
+        embed.set_footer(text=f"Menu {page+1}/{len(MENU_PAGES)} · Previous / Next to browse · Services → Commands lists every player command.")
         avatar_data=None
         avatar=getattr(user,"display_avatar",None)
         if avatar:
@@ -1025,6 +1029,23 @@ class Pokemon(commands.Cog):
             return embed,[discord.File(image,filename="pokemon-menu.png")]
         except RenderError:
             log.exception("Pokemon main-menu rendering failed");return embed,[]
+
+    async def show_main_menu_page(self,interaction,page):
+        await interaction.response.defer()
+        page=menu_page(page);conf=await self.config.user(interaction.user).all()
+        embed,files=await self.rendered_main_menu(interaction.user,conf,page=page)
+        await interaction.edit_original_response(content=None,embed=embed,attachments=files,view=MainMenuView(self,interaction.user.id,page=page))
+
+    def command_directory(self,user_id,page=0):
+        commands_list=sorted((command for command in self.pokemon.walk_commands() if not command.hidden),key=lambda command:command.qualified_name)
+        pages=max(1,(len(commands_list)+5)//6);page=max(0,min(pages-1,int(page)))
+        embed=discord.Embed(title='Pokemon Command Guide',color=discord.Color.green())
+        for command in commands_list[page*6:(page+1)*6]:
+            name=command.qualified_name.replace('pokemon ','poke ',1)
+            signature=command.signature
+            embed.add_field(name=f'{name} {signature}'.strip()[:256],value=(command.help or 'Use help for this command.').strip().splitlines()[0],inline=False)
+        embed.set_footer(text=f'Commands {page+1}/{pages} · Use help poke <command> for details and examples.')
+        return embed,CommandDirectoryView(self,user_id,page,pages)
 
     @staticmethod
     def accomplishments_embed(user,conf):
@@ -1049,12 +1070,15 @@ class Pokemon(commands.Cog):
             progress=min(target,max(0,totals[key]-int(baseline.get(key,0))));done=key in claimed;embed.add_field(name=("✅ " if done else "")+label,value=f"**{progress}/{target}** · {reward_summary(reward)}",inline=False)
         embed.set_footer(text=f"Resets daily at 00:00 UTC · {len(claimed)}/{len(DAILY_RESEARCH_TASKS)} complete");return embed
 
-    async def open_menu_section(self,interaction,section):
+    async def open_menu_section(self,interaction,section,page=0):
         user=interaction.user
         if section=="style":
+            await interaction.response.defer()
             async with self.lock(("user",user.id)):
                 conf=await self.config.user(user).all();conf["menu_style"]="modern" if conf.get("menu_style","retro")=="retro" else "retro";await self.config.user(user).set(conf)
-            embed,files=await self.rendered_main_menu(user,conf);await interaction.response.edit_message(embed=embed,attachments=files,view=MainMenuView(self,user.id));return
+            embed,files=await self.rendered_main_menu(user,conf,page=page);await interaction.edit_original_response(embed=embed,attachments=files,view=MainMenuView(self,user.id,page=page));return
+        if section=="commands":
+            embed,view=self.command_directory(user.id);await interaction.response.send_message(embed=embed,view=view,ephemeral=True);return
         conf=await self.config.user(user).all()
         if section=="party":
             owned={p["instance_id"]:p for p in conf.get("collection",[])};party=[OwnedPokemon.from_raw(owned[key]) for key in conf.get("party",[]) if key in owned];lines=[]
@@ -1190,8 +1214,26 @@ class Pokemon(commands.Cog):
         needed=experience_to_next(b.player.species_id,b.player.level)
         e.add_field(name="Experience",value="MAX" if not needed else f"{b.player.experience}/{needed} XP",inline=True)
         if b.effect_summary():e.add_field(name="Field effects",value=b.effect_summary(),inline=False)
-        e.set_footer(text="Defeat the opposing trainer; use medicine, switch Pokemon, or forfeit." if gym else "Defeat it for XP, catch it from Bag, switch Pokemon, or run.")
+        e.set_footer(text="Choose Pokemon to switch before continuing." if b.needs_switch else "Defeat the opposing trainer; use medicine, switch Pokemon, or forfeit." if gym else "Defeat it for XP, catch it from Bag, switch Pokemon, or run.")
         return e
+    async def refresh_battle_interaction(self,interaction,battle):
+        """Publish authoritative text promptly when the scene render is slow."""
+        render=asyncio.create_task(self.rendered_battle(battle))
+        try:
+            ready,_=await asyncio.wait({render},timeout=BATTLE_RENDER_GRACE)
+            view=None if battle.state!="active" else BattleView(self,battle.encounter_id)
+            if ready:
+                embed,files=render.result()
+                await interaction.response.edit_message(embed=embed,attachments=files,view=view)
+            else:
+                # Retire the previous turn's image instead of showing stale health.
+                await interaction.response.edit_message(embed=self.battle_embed(battle),attachments=[],view=view)
+                embed,files=await render
+                await interaction.edit_original_response(embed=embed,attachments=files)
+        finally:
+            if not render.done():render.cancel()
+            await asyncio.gather(render,return_exceptions=True)
+
     async def battle_action(self,i,eid,action):
         battle=self.battles.get(eid)
         if not battle:
@@ -1206,8 +1248,7 @@ class Pokemon(commands.Cog):
             if done:await self.sync_battle_player(battle)
             await self.save_battle(battle)
             if done:await self.clear_guild(battle.guild_id,eid)
-            embed,files=await self.rendered_battle(battle)
-            await i.response.edit_message(embed=embed,attachments=files,view=None if done else BattleView(self,eid))
+            await self.refresh_battle_interaction(i,battle)
             await self.mark_encounter_message_synced(eid)
             if done:await self.send_progression(i,battle)
     @staticmethod
@@ -1372,8 +1413,7 @@ class Pokemon(commands.Cog):
                 if rewards:battle.result=(battle.result or "")+" Reward: "+"; ".join(rewards)+"."
             self.apply_battle_party(conf,battle);conf["items"]=items;await self.config.user(interaction.user).set(conf);await self.save_battle(battle)
             if done:await self.clear_guild(battle.guild_id,eid)
-            embed,files=await self.rendered_battle(battle)
-            await interaction.response.edit_message(embed=embed,attachments=files,view=None if done else BattleView(self,eid))
+            await self.refresh_battle_interaction(interaction,battle)
             await self.mark_encounter_message_synced(eid)
 
     async def throw_ball(self,i,eid,ball_key="poke_ball"):
@@ -1420,8 +1460,7 @@ class Pokemon(commands.Cog):
             while len(conf["transactions"])>100:conf["transactions"].pop(next(iter(conf["transactions"])))
             await self.config.user(i.user).set(conf);await self.save_battle(battle)
             if battle.state!="active":await self.clear_guild(battle.guild_id,eid)
-            embed,files=await self.rendered_battle(battle)
-            await i.response.edit_message(embed=embed,attachments=files,view=None if battle.state!="active" else BattleView(self,eid))
+            await self.refresh_battle_interaction(i,battle)
             await self.mark_encounter_message_synced(eid)
             if first_registration:
                 registration,registration_files=await self.rendered_pokedex_registration(pokemon,battle.trainer_name,len(caught_ids),len(SPECIES))
@@ -1484,7 +1523,7 @@ class Pokemon(commands.Cog):
             if conf["starter_chosen"] or conf["collection"]:
                 return None
             pokemon=OwnedPokemon.create(__import__("uuid").uuid4().hex,sid,1,seed=random.SystemRandom().randrange(1,2**31))
-            conf["collection"]=[pokemon.raw()];conf["party"]=[pokemon.instance_id];conf["starter_chosen"]=True;conf["starter_species"]=sid;conf["gym_region"]=list(REGIONS)[generation_for(sid)-1];conf["pokedex_seen"]=[sid];conf["pokedex_caught"]=[sid];conf["pokedex_stats"]={str(sid):{"seen":1,"battled":0,"defeated":0,"caught":1,"escaped":0}}
+            conf["collection"]=[pokemon.raw()];conf["party"]=[pokemon.instance_id];conf["starter_chosen"]=True;conf["starter_species"]=sid;conf["gym_region"]="kanto";conf["pokedex_seen"]=[sid];conf["pokedex_caught"]=[sid];conf["pokedex_stats"]={str(sid):{"seen":1,"battled":0,"defeated":0,"caught":1,"escaped":0}}
             await section.set(conf)
             return pokemon
 
@@ -2267,20 +2306,32 @@ class Pokemon(commands.Cog):
             conf=await self.config.user(ctx.author).all();self.ensure_daily_research(conf);await self.config.user(ctx.author).set(conf)
         await ctx.send(embed=self.research_embed(conf))
 
-    async def rendered_mart(self,user,guild,page=0):
-        prices=mart_prices(await self.config.mart_prices());currency=await bank.get_currency_name(guild);balance=await bank.get_balance(user);scope="global" if await bank.is_global() else "server-local"
-        items=[(key,label,prices[key]) for key,(label,_,_) in MART_ITEMS.items()];pages=(len(items)+14)//15;page=max(0,min(pages-1,page));items=items[page*15:(page+1)*15];lines=[f"**{label}** — {price:,} {currency}" for _,label,price in items]
-        embed=discord.Embed(title="Poke Mart",description="\n".join(lines)+f"\n\nBalance: **{balance:,} {currency}**",color=discord.Color.gold());embed.set_footer(text=f"Mart page {page+1}/{pages} · Buy with a button or poke buy <item> [quantity].")
-        try:image=await self.renderer.mart_card(items,balance,currency,scope);embed.description=None;embed.set_image(url="attachment://mart.png");files=[discord.File(image,filename="mart.png")]
+    async def rendered_mart(self,user,guild,page=0,department='supplies',query='',selected_key=None):
+        prices=mart_prices(await self.config.mart_prices());currency=await bank.get_currency_name(guild);balance=await bank.get_balance(user);scope='global' if await bank.is_global() else 'server-local'
+        entries,department,page,pages,query=mart_page(MART_ITEMS,department,page,query)
+        items=[(key,label,prices[key]) for key,label in entries];label=MART_DEPARTMENTS[department]
+        lines=[f'**{name}** — {price:,} {currency}' for _,name,price in items]
+        description=('\n'.join(lines) or 'No matching items. Search again or choose another department.')+f'\n\nBalance: **{balance:,} {currency}**'
+        embed=discord.Embed(title=f'Poke Mart · {label}',description=description,color=discord.Color.gold())
+        embed.set_footer(text=f'{label} · Page {page+1}/{pages}'+(f' · Search: {query}' if query else '')+' · Choose an item, then press Buy. Each click buys one. Bulk: poke buy <item> [quantity].')
+        try:
+            image=await self.renderer.mart_card(items,balance,currency,scope,department=label);embed.description=None;embed.set_image(url='attachment://mart.png');files=[discord.File(image,filename='mart.png')]
         except RenderError:files=[]
-        return embed,files,MartView(self,user.id,[(key,label) for key,label,_ in items],page=page,pages=pages)
+        options=[(key,f'{name} · {price:,} {currency}') for key,name,price in items]
+        return embed,files,MartView(self,user.id,options,page=page,pages=pages,department=department,query=query,selected_key=selected_key)
+
+    async def show_mart(self,interaction,department='supplies',page=0,query=''):
+        await interaction.response.defer()
+        embed,files,view=await self.rendered_mart(interaction.user,interaction.guild,page=page,department=department,query=query)
+        await interaction.edit_original_response(content=None,embed=embed,attachments=files,view=view)
 
     async def purchase_mart_item(self,user,guild,key,quantity):
         if key not in MART_ITEMS:return False,"Choose an item shown in the Poke Mart."
         if not 1<=quantity<=100:return False,"Choose a quantity from 1 to 100."
         prices=mart_prices(await self.config.mart_prices());total=prices[key]*quantity;currency=await bank.get_currency_name(guild);label=MART_ITEMS[key][0]
         async with self.lock(("user",user.id)):
-            conf=copy.deepcopy(await self.config.user(user).all());credit=min(total,max(0,int(conf.get("pay_day_credit",0))));cost=total-credit
+            conf=copy.deepcopy(await self.config.user(user).all())
+            credit=min(total,max(0,int(conf.get("pay_day_credit",0))));cost=total-credit
             if cost and not await bank.can_spend(user,cost):
                 balance=await bank.get_balance(user);return False,f"You need **{cost:,} {currency}** after Pay Day credit but only have **{balance:,} {currency}**."
             charged=False
@@ -2295,16 +2346,26 @@ class Pokemon(commands.Cog):
         balance=await bank.get_balance(user);plural="" if quantity==1 else "s";credit_line=f" Used {credit:,} Pay Day credit." if credit else ""
         return True,f"Purchased **{quantity} {label}{plural}** for **{total:,} {currency}**.{credit_line} Balance: **{balance:,} {currency}**."
 
-    async def mart_button_purchase(self,interaction,key,page=0):
+    async def mart_button_purchase(self,interaction,key,page=0,department='supplies',query=''):
+        await interaction.response.defer()
         success,message=await self.purchase_mart_item(interaction.user,interaction.guild,key,1)
-        if not success:await interaction.response.send_message(message,ephemeral=True);return
-        embed,files,view=await self.rendered_mart(interaction.user,interaction.guild,page=page);await interaction.response.edit_message(content=message,embed=embed,attachments=files,view=view)
+        if not success:await interaction.followup.send(message,ephemeral=True);return
+        embed,files,view=await self.rendered_mart(interaction.user,interaction.guild,page=page,department=department,query=query,selected_key=key)
+        await interaction.edit_original_response(content=message,embed=embed,attachments=files,view=view)
 
-    @pokemon.command(name="mart",aliases=["market"])
+    @pokemon.command(name='mart',aliases=['market'])
     @commands.guild_only()
-    async def pokemon_mart(self,ctx):
-        """Browse the interactive Poke Mart."""
-        embed,files,view=await self.rendered_mart(ctx.author,ctx.guild);await ctx.send(embed=embed,files=files,view=view)
+    async def pokemon_mart(self,ctx,department:str='supplies',*,search:str=''):
+        """Browse shop departments or search for an item.
+
+        Departments: supplies, evolution, held, berries, machines, tutors.
+        Example: [p]poke mart machines thunderbolt. Choose an item, then press Buy;
+        use [p]poke buy <item> [quantity] for bulk purchases. Prices are unchanged.
+        """
+        department={'tm':'machines','tms':'machines','hm':'machines','tutor':'tutors'}.get(department.casefold(),department.casefold())
+        if department not in MART_DEPARTMENTS:await ctx.send('Choose supplies, evolution, held, berries, machines, or tutors.');return
+        embed,files,view=await self.rendered_mart(ctx.author,ctx.guild,department=department,query=search)
+        await ctx.send(embed=embed,files=files,view=view)
 
     @pokemon.command(name="buy")
     @commands.guild_only()
@@ -2488,20 +2549,25 @@ class Pokemon(commands.Cog):
 
         Choices: kanto, johto, hoenn, sinnoh, unova.
         Example: `[p]poke gym region hoenn` selects Hoenn's eight Gyms.
-        All regional badges are preserved. This selects one campaign;
+        Finish eight badges in each region to unlock the next: Kanto, Johto,
+        Hoenn, Sinnoh, then Unova. All earned badges are preserved.
+        This selects one unlocked campaign;
         cumulative wild-spawn regions use `[p]pokeset region <region>`.
         Run without a region to show your current campaign.
         """
         if region is None:
             conf=await self.config.user(ctx.author).all()
-            await ctx.send(f"Your Gym region is **{gym_region(conf).title()}**. Choose with `{ctx.clean_prefix}poke gym region kanto|johto|hoenn|sinnoh|unova`.");return
+            unlocked=', '.join(region.title() for region in REGION_GYMS if campaign_unlocked(conf,region))
+            await ctx.send(f"Your Gym region is **{gym_region(conf).title()}**. Story: **{len(story_badges(conf))}/40** ordered badges. Unlocked: **{unlocked}**. Regions unlock Kanto → Johto → Hoenn → Sinnoh → Unova. Choose with `{ctx.clean_prefix}poke gym region <region>`.");return
         region=region.casefold()
         if region not in REGION_GYMS:
             await ctx.send("Choose kanto, johto, hoenn, sinnoh, or unova.");return
         async with self.lock(("user",ctx.author.id)):
             if any(b.user_id==ctx.author.id and b.state=="active" for b in self.battles.values()):
                 await ctx.send("Finish your active battle first.");return
-            section=self.config.user(ctx.author);conf=await section.all();conf["gym_region"]=region;await section.set(conf)
+            section=self.config.user(ctx.author);conf=await section.all()
+            if not campaign_unlocked(conf,region):await ctx.send(campaign_lock_message(conf,region));return
+            conf["gym_region"]=region;await section.set(conf)
         await ctx.send(f"Your Gym campaign is now **{region.title()}**. All regional badges and your party are preserved.")
 
     @gym.command(name="challenge")
@@ -2543,7 +2609,10 @@ class Pokemon(commands.Cog):
             else:
                 if any(raw.get("in_league") for raw in conf.get("collection",[])):await send("Finish or abandon your League run first.");return
                 gym=next_gym(conf.get("badges",[]),gym_region(conf),context=conf)
-                if not gym:await send(f"You already earned all eight {gym_region(conf).title()} badges. Use poke league for the next challenge.");return
+                if not gym:
+                    frontier=story_region(conf)
+                    travel=f"Continue with poke gym region {frontier}." if len(story_badges(conf))<40 else "All five Gym campaigns are complete."
+                    await send(f"You already earned all eight {gym_region(conf).title()} badges. {travel} Kanto/Johto Leagues remain available with poke league <region>.");return
                 if gym.key not in COMPLETED_GYMS:await send(f"{gym.leader}’s Gym is still under development. Only completed Gym Leader battles can be challenged.");return
             if not conf["party"] and not (league_route and run.get("active")):
                 await send("Choose a starter and prepare a party first.");return

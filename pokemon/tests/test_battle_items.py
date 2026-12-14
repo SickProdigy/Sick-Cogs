@@ -76,7 +76,7 @@ class InventoryPageTests(unittest.IsolatedAsyncioTestCase):
         cog=Pokemon.__new__(Pokemon);pages=(len(MART_ITEMS)+14)//15;conf={'items':{},'collection':[],'party':[]};seen=[]
         for page in range(pages):
             items=list(MART_ITEMS.items())[page*15:(page+1)*15];view=MartView(cog,7,[(key,value[0]) for key,value in items],page,pages)
-            self.assertLessEqual(len(view.children),17);seen.extend(button.key for button in view.children if hasattr(button,'key'))
+            self.assertLessEqual(len(view.children),17);seen.extend(option.value for control in view.children if getattr(control,'placeholder','')=='Choose an item...' for option in control.options)
             bag=FieldBagView(cog,7,conf,page);self.assertLessEqual(len(bag.children),25)
             interaction=SimpleNamespace(user=SimpleNamespace(id=9),response=SimpleNamespace(send_message=AsyncMock()))
             self.assertFalse(await view.interaction_check(interaction));self.assertFalse(await bag.interaction_check(interaction))

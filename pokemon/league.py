@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 from datetime import datetime,timezone
-from .gyms import Gym,REGION_GYMS,GYMS,GYM_LEADER_ASSETS
+from .gyms import Gym,REGION_GYMS,GYMS,campaign_unlocked,GYM_LEADER_ASSETS
 
 
 @dataclass(frozen=True)
@@ -51,6 +51,8 @@ def league_state(conf,route):
 
 def league_unlocked(conf,route):
     if route not in LEAGUE_ROUTES:return False
+    region='johto' if route in {'johto','red'} else 'kanto'
+    if not campaign_unlocked(conf,region) and not conf.get('league',{}).get(route,{}).get('active'):return False
     badges=set(conf.get('badges',[]))
     required=REGION_GYMS['johto' if route in {'johto','red'} else 'kanto']
     if not all(gym.key in badges for gym in required):return False
