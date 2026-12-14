@@ -46,6 +46,7 @@ Version 1.0.3 includes positional update browsing. Version 1.0.2 completed the i
 
 ```text
 [p]icarus
+[p]icarus ip                   # also: server or connect
 [p]icarus latest [category]
 [p]icarus updates [position]  # newest is 1
 [p]icarus updates list [1-10]
@@ -62,3 +63,24 @@ Version 1.0.3 includes positional update browsing. Version 1.0.2 completed the i
 ```
 
 Configuration commands require Manage Server or Red administrator access.
+
+## Game-server address (1.1.0)
+
+Any member can use `[p]icarus ip`, `[p]icarus server`, or `[p]icarus connect` to
+show this Discord's saved game-server address in the invoking channel. Commands use
+the bot's configured prefix, for example `-icarus ip`.
+
+A member with Manage Server or Red administrator access configures it with:
+
+```text
+[p]icarusset server address play.example.com
+[p]icarusset server address play.example.com 17777
+[p]icarusset server
+[p]icarusset server clear
+```
+
+Supply an IPv4 address, IPv6 address or hostname, with a separate optional game port.
+Omitting the port saves and displays only the host; no port is guessed. The address is
+manually maintained, with no DNS lookup, game-server query or game configuration change.
+Each Discord has its own address. Clearing it preserves announcement channels, filters
+and posted-item history. Existing Config identifiers and legacy migration remain intact.
