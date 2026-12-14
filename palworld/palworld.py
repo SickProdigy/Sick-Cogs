@@ -13,6 +13,8 @@ from redbot.core.bot import Red
 from redbot.core.utils import can_user_send_messages_in
 from redbot.core.utils.chat_formatting import humanize_list
 
+from .server import validate_address, connection_address
+
 from .client import (
     ANNOUNCEMENTS_URL,
     CATEGORIES,
@@ -69,11 +71,45 @@ def due(last_poll_at: Optional[str], interval_minutes: int) -> bool:
     return utc_now() >= parsed + datetime.timedelta(minutes=interval_minutes)
 
 
+class ServerPasswordModal(discord.ui.Modal, title="Palworld server password"):
+    password = discord.ui.TextInput(label="New password (leave blank to clear)",
+                                    required=False, max_length=128)
+
+    def __init__(self, cog, guild_id, owner_id):
+        super().__init__(timeout=180)
+        self.cog, self.guild_id, self.owner_id = cog, guild_id, owner_id
+
+    async def on_submit(self, interaction):
+        if not await self.cog.can_configure_server(interaction, self.guild_id, self.owner_id):
+            await interaction.response.send_message("You no longer have access to configure this server.", ephemeral=True)
+            return
+        value = str(self.password.value)
+        if any(ord(char) < 32 or ord(char) == 127 for char in value):
+            await interaction.response.send_message("Use a single-line password without control characters.", ephemeral=True)
+            return
+        async with self.cog.server_lock(self.guild_id):
+            await self.cog.bot.set_shared_api_tokens(self.cog.server_namespace(self.guild_id), password=value)
+        await interaction.response.send_message("Server password saved." if value else "Server password cleared.", ephemeral=True)
+
+
+class ServerPasswordView(discord.ui.View):
+    def __init__(self, cog, guild_id, owner_id):
+        super().__init__(timeout=180)
+        self.cog, self.guild_id, self.owner_id = cog, guild_id, owner_id
+
+    @discord.ui.button(label="Set or clear server password", style=discord.ButtonStyle.primary)
+    async def configure(self, interaction, button):
+        if not await self.cog.can_configure_server(interaction, self.guild_id, self.owner_id):
+            await interaction.response.send_message("Only the requesting server administrator can use this control.", ephemeral=True)
+            return
+        await interaction.response.send_modal(ServerPasswordModal(self.cog, self.guild_id, self.owner_id))
+
+
 class Palworld(commands.Cog):
     """Publish official Palworld Steam announcements."""
 
     __author__ = ["SickProdigy"]
-    __version__ = "0.1.1"
+    __version__ = "1.0.0"
 
     default_guild = {
         "enabled": False,
@@ -85,6 +121,8 @@ class Palworld(commands.Cog):
         "posted_ids": [],
         "last_poll_at": None,
         "last_success_at": None,
+        "server_host": None,
+        "server_port": 8211,
     }
 
     def __init__(self, bot: Red):
@@ -408,12 +446,49 @@ class Palworld(commands.Cog):
     async def palworld(self, ctx: commands.Context):
         """Browse official Palworld Steam announcements.
 
+        Members can use `[p]palworld server` (or `[p]palworld connect`) for the
+        configured game address and optional password, shown in chat.
+
         Quick setup for server administrators and owners:
         `[p]palworldset channel #updates`
         `[p]palworldset mode card` (or `article`)
         `[p]palworldset autopost start`
         """
         await ctx.invoke(self.palworld_latest)
+
+    @staticmethod
+    def server_namespace(guild_id):
+        return f"palworld_server_{guild_id}"
+
+    def server_lock(self, guild_id):
+        if not hasattr(self, '_server_locks'):
+            self._server_locks = {}
+        return self._server_locks.setdefault(guild_id, asyncio.Lock())
+
+    async def server_manager(self, member):
+        return (member.guild_permissions.manage_guild or member.guild_permissions.administrator
+                or await self.bot.is_owner(member) or await self.bot.is_admin(member))
+
+    async def can_configure_server(self, interaction, guild_id, owner_id):
+        return (interaction.guild is not None and interaction.guild.id == guild_id
+                and interaction.user.id == owner_id and await self.server_manager(interaction.user))
+
+    @palworld.command(name="server", aliases=["connect"])
+    async def palworld_server(self, ctx: commands.Context):
+        """Show this Discord's configured Palworld game address and optional password."""
+        async with self.server_lock(ctx.guild.id):
+            settings = await self.config.guild(ctx.guild).all()
+            if not settings.get('server_host'):
+                await ctx.send("No Palworld game server has been configured for this Discord.")
+                return
+            tokens = await self.bot.get_shared_api_tokens(self.server_namespace(ctx.guild.id))
+            address = connection_address(settings['server_host'], settings.get('server_port', 8211))
+            embed = discord.Embed(title=f"Palworld server · {ctx.guild.name}", color=discord.Color.green())
+            embed.add_field(name="Game address", value=f"`{address}`", inline=False)
+            password = tokens.get('password')
+            embed.add_field(name="Password", value=f"||{discord.utils.escape_markdown(password)}||" if password else "None configured", inline=False)
+            embed.set_footer(text="Enter these details in Palworld's multiplayer connection screen. Provided by this Discord's server managers.")
+            await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
     @palworld.group(name="updates", invoke_without_command=True)
     async def palworld_updates(
@@ -497,8 +572,50 @@ class Palworld(commands.Cog):
     @commands.guild_only()
     @commands.admin_or_permissions(manage_guild=True)
     async def palworldset(self, ctx: commands.Context):
-        """Configure official Palworld announcements."""
+        """Configure Palworld announcements and optional game connection details."""
         await ctx.invoke(self.palworldset_status)
+
+    @palworldset.group(name="server", invoke_without_command=True)
+    async def palworldset_server(self, ctx: commands.Context):
+        """Configure a game address and optional password shown by palworld server."""
+        settings = await self.config.guild(ctx.guild).all()
+        tokens = await self.bot.get_shared_api_tokens(self.server_namespace(ctx.guild.id))
+        address = (connection_address(settings['server_host'], settings.get('server_port', 8211))
+                   if settings.get('server_host') else 'Not configured')
+        await ctx.send(f"Game address: `{address}`\nPassword: {'Configured' if tokens.get('password') else 'Not configured'}\n"
+                       "Members can view these details in chat with `palworld server`.",
+                       allowed_mentions=discord.AllowedMentions.none())
+
+    @palworldset_server.command(name="address")
+    async def palworldset_server_address(self, ctx: commands.Context, host: str, port: int = 8211):
+        """Set an IP/hostname and game port (default 8211); do not include a password."""
+        try:
+            host, port = validate_address(host, port)
+        except ValueError as exc:
+            await ctx.send(str(exc))
+            return
+        async with self.server_lock(ctx.guild.id):
+            group = self.config.guild(ctx.guild)
+            await group.server_host.set(host)
+            await group.server_port.set(port)
+        await ctx.send(f"Palworld game address saved: `{connection_address(host, port)}`.")
+
+    @palworldset_server.command(name="password")
+    async def palworldset_server_password(self, ctx: commands.Context):
+        """Open a private password form; never type a password in this command."""
+        await ctx.send("Use the button to enter a password privately. Leave the form blank to clear it. "
+                       "The password is never echoed into this channel.",
+                       view=ServerPasswordView(self, ctx.guild.id, ctx.author.id))
+
+    @palworldset_server.command(name="clear")
+    async def palworldset_server_clear(self, ctx: commands.Context):
+        """Clear the saved game address and password."""
+        async with self.server_lock(ctx.guild.id):
+            group = self.config.guild(ctx.guild)
+            await group.server_host.set(None)
+            await group.server_port.set(8211)
+            await self.bot.set_shared_api_tokens(self.server_namespace(ctx.guild.id), password='')
+        await ctx.send("Saved Palworld server details cleared; announcement settings are unchanged.")
 
     @palworldset.command(name="status")
     async def palworldset_status(self, ctx: commands.Context):
