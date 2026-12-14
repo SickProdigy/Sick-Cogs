@@ -235,7 +235,7 @@ class SteamNewsClient:
         self.session = session
 
     async def fetch(self, *, count: int = 50) -> List[Dict[str, Any]]:
-        params = {"appid": APP_ID, "count": max(1, min(int(count), 100)), "maxlength": 0, "format": "json"}
+        params = {"appid": APP_ID, "count": max(1, min(int(count), 100)), "maxlength": 0, "format": "json", "feeds": OFFICIAL_FEED_NAME}
         try:
             async with self.session.get(API_URL, params=params) as response:
                 if response.status >= 400:

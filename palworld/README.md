@@ -4,7 +4,7 @@ Publish official Pocketpair Palworld announcements from Steam to Discord. The co
 
 ## Source behavior
 
-Palworld is Steam App `1623730`. Steam's public news API mixes the app's own posts with third-party articles, so this cog accepts only `steam_community_announcements` records and ignores feeds such as PC Gamer and PCGamesN. Official posts currently use both `pocketpair_dev` and `pocketpair_admin`; the publisher-controlled feed is therefore more reliable than a single author name.
+Palworld is Steam App `1623730`. Steam's public news API mixes the app's own posts with third-party articles, so this cog requests the official feed directly and independently accepts only `steam_community_announcements` records and ignores feeds such as PC Gamer and PCGamesN. Official posts currently use both `pocketpair_dev` and `pocketpair_admin`; the publisher-controlled feed is therefore more reliable than a single author name.
 
 Steam supplies stable `gid` identifiers, timestamps, full BBCode content, original links, and artwork. A second source is not currently needed for the requested update, maintenance, event, and release announcements. Posts not published to Palworld's official Steam announcements will not be discovered.
 
