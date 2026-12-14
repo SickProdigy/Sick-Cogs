@@ -14,7 +14,7 @@ from redbot.core import Config,bank,commands
 from redbot.core.data_manager import cog_data_path
 from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
-from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page,mart_page,mart_requirement,MART_BADGE_REQUIREMENTS
+from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page,mart_page
 from .regions import REGIONS,region_generations,generation_selection_label
 from .data import EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CONTENT,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
@@ -2308,17 +2308,12 @@ class Pokemon(commands.Cog):
 
     async def rendered_mart(self,user,guild,page=0,department='supplies',query='',selected_key=None):
         prices=mart_prices(await self.config.mart_prices());currency=await bank.get_currency_name(guild);balance=await bank.get_balance(user);scope='global' if await bank.is_global() else 'server-local'
-        conf=await self.config.user(user).all();progress=len(story_badges(conf))
-        stock={key:details for key,details in MART_ITEMS.items() if mart_requirement(key)<=progress}
-        entries,department,page,pages,query=mart_page(stock,department,page,query)
+        entries,department,page,pages,query=mart_page(MART_ITEMS,department,page,query)
         items=[(key,label,prices[key]) for key,label in entries];label=MART_DEPARTMENTS[department]
         lines=[f'**{name}** — {price:,} {currency}' for _,name,price in items]
         description=('\n'.join(lines) or 'No matching items. Search again or choose another department.')+f'\n\nBalance: **{balance:,} {currency}**'
         embed=discord.Embed(title=f'Poke Mart · {label}',description=description,color=discord.Color.gold())
         embed.set_footer(text=f'{label} · Page {page+1}/{pages}'+(f' · Search: {query}' if query else '')+' · Choose an item, then press Buy. Each click buys one. Bulk: poke buy <item> [quantity].')
-        locked=[(needed,key) for key,needed in MART_BADGE_REQUIREMENTS.items() if needed>progress]
-        unlock=(f"Next: {MART_ITEMS[min(locked)[1]][0]} at {min(locked)[0]} story badge{'s' if min(locked)[0]!=1 else ''}." if locked else 'All basic supplies unlocked.')
-        embed.add_field(name=f'Story progress · {progress}/40 badges',value=unlock,inline=False)
         try:
             image=await self.renderer.mart_card(items,balance,currency,scope,department=label);embed.description=None;embed.set_image(url='attachment://mart.png');files=[discord.File(image,filename='mart.png')]
         except RenderError:files=[]
@@ -2335,8 +2330,7 @@ class Pokemon(commands.Cog):
         if not 1<=quantity<=100:return False,"Choose a quantity from 1 to 100."
         prices=mart_prices(await self.config.mart_prices());total=prices[key]*quantity;currency=await bank.get_currency_name(guild);label=MART_ITEMS[key][0]
         async with self.lock(("user",user.id)):
-            conf=copy.deepcopy(await self.config.user(user).all());progress=len(story_badges(conf));required=mart_requirement(key)
-            if progress<required:return False,f"{label} unlocks at {required} story badge{'s' if required!=1 else ''}. Your ordered Gym progress is {progress}/40. Earn Kanto badges first with poke gym."
+            conf=copy.deepcopy(await self.config.user(user).all())
             credit=min(total,max(0,int(conf.get("pay_day_credit",0))));cost=total-credit
             if cost and not await bank.can_spend(user,cost):
                 balance=await bank.get_balance(user);return False,f"You need **{cost:,} {currency}** after Pay Day credit but only have **{balance:,} {currency}**."
