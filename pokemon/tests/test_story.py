@@ -56,31 +56,31 @@ class StoryFlowTests(unittest.IsolatedAsyncioTestCase):
         await Pokemon.gym_region_command.callback(cog,ctx,'johto');self.assertEqual(section.value['gym_region'],'johto')
         await Pokemon.gym_region_command.callback(cog,ctx,'hoenn');self.assertEqual(section.value['gym_region'],'johto');self.assertIn('Johto',ctx.send.await_args.args[0])
 
-    async def test_purchases_enforce_exact_thresholds_without_touching_locked_inventory_or_bank(self):
-        for key,required in [('revive',3)]:
-            for count in (required-1,required):
-                cog,section,user,guild=self.fixture(KEYS[:count]);before=copy.deepcopy(section.value)
+    async def test_revives_are_credit_purchasable_at_zero_badges_for_single_and_bulk_orders(self):
+        for count in (0,2,3):
+            for quantity in (1,2):
+                cog,section,user,guild=self.fixture(KEYS[:count])
                 with patch('pokemon.pokemon.bank.get_currency_name',AsyncMock(return_value='Credits')),patch('pokemon.pokemon.bank.can_spend',AsyncMock(return_value=True)),patch('pokemon.pokemon.bank.withdraw_credits',AsyncMock()) as withdraw,patch('pokemon.pokemon.bank.get_balance',AsyncMock(return_value=1000)):
-                    success,message=await cog.purchase_mart_item(user,guild,key,2)
-                self.assertEqual(success,count>=required,(key,count,message))
-                if count<required:withdraw.assert_not_awaited();self.assertEqual(section.value,before)
-                else:withdraw.assert_awaited_once_with(user,MART_ITEMS[key][2]*2)
+                    success,message=await cog.purchase_mart_item(user,guild,'revive',quantity)
+                self.assertTrue(success,message);withdraw.assert_awaited_once_with(user,MART_ITEMS['revive'][2]*quantity)
+                self.assertEqual(section.value['items']['revive'],quantity)
 
     async def test_basic_supplies_and_other_departments_are_always_available(self):
-        for key in ('poke_ball','great_ball','ultra_ball','potion','moon_stone','metal_coat','tm_thunderbolt'):
+        for key in ('poke_ball','great_ball','ultra_ball','potion','revive','moon_stone','metal_coat','tm_thunderbolt'):
             cog,section,user,guild=self.fixture()
             with patch('pokemon.pokemon.bank.get_currency_name',AsyncMock(return_value='Credits')),patch('pokemon.pokemon.bank.can_spend',AsyncMock(return_value=True)),patch('pokemon.pokemon.bank.withdraw_credits',AsyncMock()) as withdraw,patch('pokemon.pokemon.bank.get_balance',AsyncMock(return_value=1000)):
                 success,_=await cog.purchase_mart_item(user,guild,key,1)
             self.assertTrue(success,key);withdraw.assert_awaited_once_with(user,MART_ITEMS[key][2])
 
-    async def test_shop_hides_locked_supplies_and_shows_next_unlock(self):
+    async def test_shop_has_all_basic_supplies_at_every_badge_count(self):
         from pokemon.renderer import RenderError
-        for count,expected,next_name in [(0,{'poke_ball','great_ball','ultra_ball','potion'},'Revive'),(1,{'poke_ball','great_ball','ultra_ball','potion'},'Revive'),(3,{'poke_ball','potion','great_ball','revive','ultra_ball'},'All basic')]:
+        for count in (0,1,3):
             cog,section,user,guild=self.fixture(KEYS[:count]);cog.renderer=SimpleNamespace(mart_card=AsyncMock(side_effect=RenderError('offline')))
             with patch('pokemon.pokemon.bank.get_currency_name',AsyncMock(return_value='Credits')),patch('pokemon.pokemon.bank.get_balance',AsyncMock(return_value=1000)),patch('pokemon.pokemon.bank.is_global',AsyncMock(return_value=False)):
-                embed,files,view=await cog.rendered_mart(user,guild,selected_key='ultra_ball')
-            self.assertEqual(view.item_keys,expected);self.assertIn(next_name,embed.fields[0].value)
-            self.assertFalse(view.buy_button.disabled)
+                embed,files,view=await cog.rendered_mart(user,guild,selected_key='revive')
+            self.assertEqual(view.item_keys,{'poke_ball','potion','great_ball','revive','ultra_ball'})
+            self.assertFalse(view.buy_button.disabled);self.assertEqual(view.selected_key,'revive')
+            self.assertFalse(any('unlock' in field.value.casefold() for field in embed.fields))
 
     async def test_existing_future_campaign_selection_cannot_start_a_later_gym(self):
         from pokemon.tests import test_league as league_tests
@@ -90,14 +90,16 @@ class StoryFlowTests(unittest.IsolatedAsyncioTestCase):
         current=next(iter(cog.battles.values()));self.assertEqual(current.gym_key,'boulder')
         self.assertEqual(section.value['badges'],KEYS[32:34]);self.assertEqual(section.value['gym_region'],'unova')
 
-    async def test_stale_buy_rechecks_progress_and_another_server_uses_the_same_unlocks(self):
-        cog,section,user,guild=self.fixture(KEYS[:3]);before=copy.deepcopy(section.value)
-        section.value['badges']=[]
+    async def test_badge_or_server_changes_do_not_restrict_paid_supply_purchases(self):
+        import discord
+        from pokemon.views import MartView
+        cog,section,user,guild=self.fixture(KEYS[:3]);section.value['badges']=[]
         interaction=SimpleNamespace(user=user,guild=guild,response=SimpleNamespace(defer=AsyncMock()),followup=SimpleNamespace(send=AsyncMock()),edit_original_response=AsyncMock())
-        with patch('pokemon.pokemon.bank.get_currency_name',AsyncMock(return_value='Credits')),patch('pokemon.pokemon.bank.withdraw_credits',AsyncMock()) as withdraw:
+        cog.rendered_mart=AsyncMock(return_value=(discord.Embed(title='Supplies'),[],MartView(cog,user.id,[('revive','Revive')],selected_key='revive')))
+        with patch('pokemon.pokemon.bank.get_currency_name',AsyncMock(return_value='Credits')),patch('pokemon.pokemon.bank.can_spend',AsyncMock(return_value=True)),patch('pokemon.pokemon.bank.withdraw_credits',AsyncMock()) as withdraw,patch('pokemon.pokemon.bank.get_balance',AsyncMock(return_value=1000)):
             await cog.mart_button_purchase(interaction,'revive')
-        withdraw.assert_not_awaited();self.assertIn('unlocks at 3',interaction.followup.send.await_args.args[0]);self.assertEqual(section.value['items'],before['items'])
-        section.value['badges']=[]
+        withdraw.assert_awaited_once_with(user,MART_ITEMS['revive'][2]);self.assertEqual(section.value['items']['revive'],1)
+        self.assertEqual(interaction.edit_original_response.await_args.kwargs['view'].selected_key,'revive')
         for other_guild in (guild,SimpleNamespace(id=43)):
             with patch('pokemon.pokemon.bank.get_currency_name',AsyncMock(return_value='Credits')),patch('pokemon.pokemon.bank.can_spend',AsyncMock(return_value=True)),patch('pokemon.pokemon.bank.withdraw_credits',AsyncMock()),patch('pokemon.pokemon.bank.get_balance',AsyncMock(return_value=1000)):
                 success,_=await cog.purchase_mart_item(user,other_guild,'ultra_ball',1)
