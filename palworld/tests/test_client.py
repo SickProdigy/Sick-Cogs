@@ -231,6 +231,7 @@ class SteamNewsClientTests(unittest.IsolatedAsyncioTestCase):
         params = session.calls[0][1]["params"]
         self.assertEqual(params["appid"], 1623730)
         self.assertEqual(params["count"], 100)
+        self.assertEqual(params["feeds"], "steam_community_announcements")
 
     async def test_fetch_rejects_http_and_malformed_responses(self):
         with self.assertRaises(SteamNewsError):
