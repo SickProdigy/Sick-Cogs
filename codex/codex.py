@@ -8,14 +8,12 @@ from discord.ext import tasks
 from redbot.core import Config, checks, commands
 from redbot.core.data_manager import cog_data_path
 
+from .tracking import observe, window_key, reset_text, answer_reset, reminder_due
 from .manager import CodexManager, CodexManagerError
 from .models import (
-    alert_key,
-    due_alerts,
     iter_limit_windows,
     validate_alert_levels,
     available_resets,
-    reset_observations,
 )
 
 log = logging.getLogger("red.sickcogs.codex")
@@ -29,6 +27,9 @@ DEFAULT_USER = {
     "last_checked_at": 0,
     "reset_observation": {},
     "sent_reset_suggestions": [],
+    "allowance_state": {},
+    "reminders_enabled": False,
+    "reminder_remaining": 10,
 }
 
 
@@ -42,11 +43,56 @@ class CodexLinkView(discord.ui.View):
         ))
 
 
+class ResetConfirmationView(discord.ui.View):
+    def __init__(self, cog, user_id, key, event_id):
+        super().__init__(timeout=None)
+        self.cog, self.user_id, self.key, self.event_id = cog, user_id, key, event_id
+        if not hasattr(cog, '_confirmation_views'):
+            cog._confirmation_views = {}
+        old = cog._confirmation_views.get((user_id, key))
+        if old:
+            old.stop()
+        cog._confirmation_views[(user_id, key)] = self
+        for manual, label, style in ((True, "✅ Yes, manual reset", discord.ButtonStyle.success),
+                                     (False, "No", discord.ButtonStyle.secondary)):
+            button = discord.ui.Button(label=label, style=style,
+                custom_id=f"codex-reset:{user_id}:{event_id}:{int(manual)}")
+            async def callback(interaction, manual=manual):
+                await self.answer(interaction, manual)
+            button.callback = callback
+            self.add_item(button)
+
+    async def answer(self, interaction, manual):
+        if interaction.user.id != self.user_id:
+            await interaction.response.send_message("Only the connected account owner can answer.", ephemeral=True)
+            return
+        async with self.cog.user_lock(self.user_id):
+            group = self.cog.config.user_from_id(self.user_id)
+            data = await group.all()
+            state = data.get('allowance_state', {})
+            if not data.get('connected') or not answer_reset(state, self.key, self.event_id, manual, int(time.time())):
+                await interaction.response.send_message("This observation is already answered or superseded.", ephemeral=True)
+                return
+            await group.allowance_state.set(state)
+        text = ("Recorded as a manual reset. A still-future previous date is retained as an unverified scheduled estimate. "
+                "Missing or expired dates remain unknown." if manual else
+                "Recorded: you did not manually reset. The provider's schedule remains unverified.")
+        await interaction.response.send_message(text, ephemeral=True)
+        for item in self.children:
+            item.disabled = True
+        if interaction.message:
+            try:
+                await interaction.message.edit(view=self)
+            except discord.HTTPException:
+                pass
+        self.stop()
+
+
 class Codex(commands.Cog):
     """Private live Codex allowance status and notifications."""
 
     __author__ = ["SickProdigy"]
-    __version__ = "1.0.2"
+    __version__ = "1.1.0"
 
     def __init__(self, bot):
         self.bot = bot
@@ -61,6 +107,7 @@ class Codex(commands.Cog):
             lambda: self.session,
             install_path=cog_data_path(raw_name="SickCogsShared") / "codex",
         )
+        self._locks = {}
         self._linking = set()
         self._install_task = None
 
@@ -70,6 +117,11 @@ class Codex(commands.Cog):
         )
         if not self.manager.executable():
             self._install_task = asyncio.create_task(self._install_shared_cli())
+        for user_id, data in (await self.config.all_users()).items():
+            for key, record in data.get("allowance_state", {}).items():
+                event = record.get("event", {})
+                if event and event.get("answer") is None:
+                    self.bot.add_view(ResetConfirmationView(self, int(user_id), key, event["id"]))
         self.notification_loop.start()
 
     async def _install_shared_cli(self):
@@ -84,18 +136,28 @@ class Codex(commands.Cog):
 
     def cog_unload(self):
         self.notification_loop.cancel()
+        for view in getattr(self, "_confirmation_views", {}).values():
+            view.stop()
         if self._install_task and not self._install_task.done():
             self._install_task.cancel()
         if self.session and not self.session.closed:
             asyncio.create_task(self.session.close())
 
     async def red_delete_data_for_user(self, *, requester, user_id: int):
-        try:
-            await self.manager.logout(user_id)
-        except CodexManagerError:
-            pass
-        await self.manager.remove_account(user_id)
-        await self.config.user_from_id(user_id).clear()
+        async with self.user_lock(user_id):
+            try:
+                await self.manager.logout(user_id)
+            except CodexManagerError:
+                pass
+            await self.manager.remove_account(user_id)
+            await self.config.user_from_id(user_id).clear()
+            self.stop_confirmations(user_id)
+
+    def stop_confirmations(self, user_id):
+        for key, view in list(getattr(self, '_confirmation_views', {}).items()):
+            if key[0] == user_id:
+                view.stop()
+                del self._confirmation_views[key]
 
     async def _user(self, user_id):
         user = self.bot.get_user(int(user_id))
@@ -139,6 +201,10 @@ class Codex(commands.Cog):
         return window.window_name.title()
 
     async def usage_embed(self, user_id, payload=None):
+        async with self.user_lock(user_id):
+            return await self._usage_embed(user_id, payload)
+
+    async def _usage_embed(self, user_id, payload=None):
         if payload is None:
             payload = await self.manager.rate_limits(user_id)
         windows = list(iter_limit_windows(payload))
@@ -151,12 +217,12 @@ class Codex(commands.Cog):
             description="Live allowance reported by Codex app-server. Window length is not time until reset; use the exact dates below.",
             color=discord.Color.blurple(),
         )
+        data = await self.config.user_from_id(user_id).all()
+        state = observe(payload, data.get('allowance_state'), int(time.time()),
+                        data.get('reset_observation'), data.get('sent_alerts', []))
+        await self.config.user_from_id(user_id).allowance_state.set(state)
         for window in windows[:10]:
-            reset = (
-                f"<t:{window.resets_at}:F> (<t:{window.resets_at}:R>)"
-                if window.resets_at
-                else "Not reported"
-            )
+            reset = reset_text(window, state.get(window_key(window), {}), int(time.time()))
             embed.add_field(
                 name=f"{window.limit_name} - {self._window_label(window)}",
                 value=(
@@ -176,7 +242,8 @@ class Codex(commands.Cog):
         state = "on" if data["enabled"] else "paused"
         levels = ", ".join(f"{level}%" for level in data["alert_levels"])
         embed.set_footer(
-            text=f"Usage alerts: {state} at {levels} used"
+            text=f"Usage alerts: {state} at {levels} used · Daily reminders: "
+                 + (f"on at {data.get('reminder_remaining', 10)}% remaining" if data.get("reminders_enabled") else "off")
         )
         return embed
 
@@ -188,48 +255,98 @@ class Codex(commands.Cog):
             return " Heads up: consider wrapping up long-running work."
         return ""
 
+    def user_lock(self, user_id):
+        if not hasattr(self, "_locks"):
+            self._locks = {}
+        return self._locks.setdefault(int(user_id), asyncio.Lock())
+
     async def process_user(self, user_id, data):
-        if not data.get("connected") or not data.get("enabled"):
-            return 0
-        payload = await self.manager.rate_limits(user_id)
-        levels = data.get("alert_levels", [50, 75, 95])
-        sent = list(data.get("sent_alerts", []))
-        delivered = 0
-        for window, level in due_alerts(payload, levels, sent):
-            reset = (
-                f" It resets <t:{window.resets_at}:R>."
-                if window.resets_at
-                else ""
-            )
-            message = (
-                f"Your **{window.limit_name}** "
-                f"{self._window_label(window)} allowance has "
-                f"crossed your **{level}% used** alert "
-                f"({window.used_percent}% used, "
-                f"{window.remaining_percent}% remaining).{reset}"
-                f"{self._alert_advice(level)}"
-            )
-            if await self._send_user(user_id, message):
-                sent.append(alert_key(window, level))
-                delivered += 1
-        group = self.config.user_from_id(user_id)
-        await group.sent_alerts.set(sent[-30:])
-        await group.last_checked_at.set(int(time.time()))
-        previous = data.get("reset_observation", {})
-        suggestions = list(data.get("sent_reset_suggestions", []))
-        messages, snapshot, new_keys = reset_observations(payload, previous, suggestions, int(time.time()))
-        # One observation batch: a failed DM leaves its baseline intact for retry.
-        if messages:
-            embed = discord.Embed(title="Codex allowance update", color=discord.Color.blurple())
-            for index, message in enumerate(messages[:22]):
-                embed.add_field(name="Update" if index else "Since the previous check", value=message, inline=False)
-            if await self._send_user(user_id, embed=embed):
-                await group.reset_observation.set(snapshot)
-                await group.sent_reset_suggestions.set((suggestions+new_keys)[-30:])
-                delivered += 1
-        else:
-            await group.reset_observation.set(snapshot)
-        return delivered
+        async with self.user_lock(user_id):
+            group = self.config.user_from_id(user_id)
+            data = await group.all()
+            if not data.get("connected") or not data.get("enabled"):
+                return 0
+            payload = await self.manager.rate_limits(user_id)
+            now = int(time.time())
+            state = observe(payload, data.get("allowance_state"), now,
+                            data.get("reset_observation"), data.get("sent_alerts", []))
+            # Persist event identity before sending, so buttons survive reloads.
+            await group.allowance_state.set(state)
+            delivered = 0
+            for window in list(iter_limit_windows(payload))[:10]:
+                key = window_key(window)
+                record = state[key]
+                low = window.remaining_percent <= data.get("reminder_remaining", 10)
+                for level in data.get("alert_levels", [50, 75, 95]):
+                    if window.used_percent < level or level in record['alerted']:
+                        continue
+                    message = (
+                        f"Your **{window.limit_name}** {self._window_label(window)} allowance "
+                        f"crossed your **{level}% used** alert ({window.used_percent}% used, "
+                        f"{window.remaining_percent}% remaining). "
+                        + reset_text(window, record, now) + self._alert_advice(level)
+                    )
+                    if await self._send_user(user_id, message):
+                        record['alerted'].append(level)
+                        if low:
+                            record['last_low_delivery'] = now
+                        delivered += 1
+                        await group.allowance_state.set(state)
+                if reminder_due(record, data.get('reminders_enabled', False),
+                                data.get('reminder_remaining', 10), now):
+                    message = (f"**Daily Codex low-allowance reminder** — {window.limit_name} "
+                               f"{self._window_label(window)}: **{window.remaining_percent}% remaining** "
+                               f"({window.used_percent}% used). " + reset_text(window, record, now))
+                    if await self._send_user(user_id, message):
+                        record['last_low_delivery'] = now
+                        delivered += 1
+                        await group.allowance_state.set(state)
+                event = record.get('event', {})
+                if event and event.get('answer') is None and not event.get('delivered'):
+                    message = (
+                        f"Observed allowance increase for **{window.limit_name} {window.window_name}**: "
+                        f"{100-event['before_used']}% → **{100-event['after_used']}% remaining**. "
+                        "This is not confirmation of a scheduled reset. Was this a manual reset? "
+                        "Your answer only records the observation; it never uses a reset credit. "
+                        + reset_text(window, record, now)
+                    )
+                    view = ResetConfirmationView(self, int(user_id), key, event['id'])
+                    if await self._send_user(user_id, message, view=view):
+                        event['delivered'] = True
+                        delivered += 1
+                        await group.allowance_state.set(state)
+                count = available_resets(payload)
+                estimate = record.get('estimated_reset')
+                effective = estimate if estimate and estimate > now else window.resets_at
+                if (window.limit_id == 'codex' and window.duration_minutes == 10080
+                        and window.remaining_percent <= 5 and count is not None and count > 0
+                        and effective and effective-now > 4*86400 and not record.get('suggested')):
+                    message = (f"Your weekly Codex allowance has **{window.remaining_percent}% remaining**. "
+                               + reset_text(window, record, now)
+                               + f" You have **{count} banked reset(s)**; consider using one in Codex if needed. "
+                               "This bot will not use it for you.")
+                    if await self._send_user(user_id, message):
+                        record['suggested'] = True
+                        delivered += 1
+                        await group.allowance_state.set(state)
+            count = available_resets(payload)
+            previous = data.get('reset_observation', {})
+            prior_count = previous.get('available_resets')
+            save_baseline = True
+            if count is not None and type(prior_count) is int and count > prior_count:
+                message = f"Banked Codex resets increased from **{prior_count}** to **{count}**."
+                if await self._send_user(user_id, message):
+                    delivered += 1
+                else:
+                    save_baseline = False
+            if save_baseline:
+                await group.reset_observation.set({
+                    'available_resets': count if count is not None else prior_count,
+                    'windows': {key: {'used_percent': r['used_percent'], 'resets_at': r['resets_at']}
+                                for key, r in state.items()},
+                })
+            await group.last_checked_at.set(now)
+            return delivered
 
     @tasks.loop(minutes=15)
     async def notification_loop(self):
@@ -296,10 +413,13 @@ class Codex(commands.Cog):
                 raise CodexManagerError(
                     result.get("error") or "ChatGPT did not approve the link."
                 )
-            await self.config.user(ctx.author).connected.set(True)
-            await self.config.user(ctx.author).sent_alerts.set([])
-            await self.config.user(ctx.author).reset_observation.set({})
-            await self.config.user(ctx.author).sent_reset_suggestions.set([])
+            async with self.user_lock(user_id):
+                await self.config.user(ctx.author).allowance_state.set({})
+                await self.config.user(ctx.author).connected.set(True)
+                await self.config.user(ctx.author).sent_alerts.set([])
+                await self.config.user(ctx.author).reset_observation.set({})
+                await self.config.user(ctx.author).sent_reset_suggestions.set([])
+                self.stop_confirmations(user_id)
             await message.edit(
                 content=(
                     "**Codex connected**\n"
@@ -318,6 +438,14 @@ class Codex(commands.Cog):
             if server:
                 await server.close()
 
+    async def clear_alert_receipts(self, group):
+        await group.sent_alerts.set([])
+        data = await group.all()
+        state = data.get('allowance_state', {})
+        for record in state.values():
+            record['alerted'] = []
+        await group.allowance_state.set(state)
+
     @codex.command(name="alerts")
     async def alerts(self, ctx, *percentages: int):
         """Set used-percentage alerts, such as 50 75 95."""
@@ -335,8 +463,9 @@ class Codex(commands.Cog):
             await ctx.send(str(exc))
             return
         group = self.config.user(ctx.author)
-        await group.alert_levels.set(list(levels))
-        await group.sent_alerts.set([])
+        async with self.user_lock(ctx.author.id):
+            await group.alert_levels.set(list(levels))
+            await self.clear_alert_receipts(group)
         await self._private(
             ctx,
             "Codex usage alerts set for "
@@ -354,18 +483,38 @@ class Codex(commands.Cog):
             return
         used = max(1, 100 - remaining)
         group = self.config.user(ctx.author)
-        await group.alert_levels.set([used])
-        await group.sent_alerts.set([])
+        async with self.user_lock(ctx.author.id):
+            await group.alert_levels.set([used])
+            await self.clear_alert_receipts(group)
         await self._private(
             ctx,
             f"Alert set for {used}% used ({remaining}% remaining). "
             f"Use {ctx.clean_prefix}codex alerts 50 75 95 for milestones.",
         )
 
+    @codex.command(name="reminders")
+    async def reminders(self, ctx, enabled: bool = None, percent_remaining: int = None):
+        """Toggle daily low-allowance DMs: reminders true 10 (10% remaining)."""
+        async with self.user_lock(ctx.author.id):
+            group = self.config.user(ctx.author)
+            if percent_remaining is not None and not 0 <= percent_remaining <= 100:
+                await self._private(ctx, "Choose a remaining percentage from 0 through 100.")
+                return
+            if enabled is not None:
+                await group.reminders_enabled.set(enabled)
+            if percent_remaining is not None:
+                await group.reminder_remaining.set(percent_remaining)
+            data = await group.all()
+        state = 'on' if data['reminders_enabled'] else 'off'
+        await self._private(ctx, f"Daily Codex reminders: **{state}**, at **{data['reminder_remaining']}% remaining or less**. "
+                            "At most once per 24 hours per allowance window; a qualifying threshold alert counts. "
+                            "Pause stops all automatic DMs.")
+
     @codex.command(name="pause")
     async def pause(self, ctx):
         """Pause automatic allowance notifications."""
-        await self.config.user(ctx.author).enabled.set(False)
+        async with self.user_lock(ctx.author.id):
+            await self.config.user(ctx.author).enabled.set(False)
         await self._private(ctx, "Codex allowance notifications are paused.")
 
     @codex.command(name="resume")
@@ -374,7 +523,8 @@ class Codex(commands.Cog):
         if not await self.config.user(ctx.author).connected():
             await ctx.send("Connect your Codex account first.")
             return
-        await self.config.user(ctx.author).enabled.set(True)
+        async with self.user_lock(ctx.author.id):
+            await self.config.user(ctx.author).enabled.set(True)
         await self._private(ctx, "Codex allowance notifications are enabled.")
 
     @codex.command(name="disconnect")
@@ -386,16 +536,18 @@ class Codex(commands.Cog):
                 "and delete its local credentials."
             )
             return
-        warning = ""
-        try:
-            await self.manager.logout(ctx.author.id)
-        except CodexManagerError:
-            warning = (
-                " Remote revocation could not be confirmed; disconnect the "
-                "app in ChatGPT Settings if needed."
-            )
-        await self.manager.remove_account(ctx.author.id)
-        await self.config.user(ctx.author).clear()
+        async with self.user_lock(ctx.author.id):
+            warning = ""
+            try:
+                await self.manager.logout(ctx.author.id)
+            except CodexManagerError:
+                warning = (
+                    " Remote revocation could not be confirmed; disconnect the "
+                    "app in ChatGPT Settings if needed."
+                )
+            await self.manager.remove_account(ctx.author.id)
+            await self.config.user(ctx.author).clear()
+            self.stop_confirmations(ctx.author.id)
         await self._private(
             ctx,
             "Your Codex connection and local data were deleted." + warning,

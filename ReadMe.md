@@ -72,7 +72,7 @@ Current develop experiments include:
 - `mybb` — per-server SickProdigy MyBB browsing and publishing.
 - `tickets` — private text-channel support with persistent staff controls.
 - `advancedhelp` — audience-first, permission-filtered interactive Red help with a sanitized owner-only command inventory export.
-- `codex` — private manual Codex allowance-cycle reminders.
+- `codex` — private live Codex allowance, reset confirmations and optional daily low-allowance reminders.
 - `botupdates` — collaborative, human-approved bot update announcements.
 - `twitter` — native X API post announcements.
 - `mtg` — experimental persistent two-player Magic rules prototype.

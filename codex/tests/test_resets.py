@@ -67,11 +67,11 @@ class ResetCogTests(unittest.IsolatedAsyncioTestCase):
         with patch("codex.codex.time.time", return_value=NOW):
             group=cog.config.user_from_id(1)
             await cog.process_user(1, await group.all())
-            self.assertEqual(group.data["reset_observation"], {})
+            self.assertFalse(group.data["allowance_state"]["codex:secondary"].get("suggested", False))
             cog._send_user.return_value=object()
             await cog.process_user(1, await group.all())
             self.assertTrue(group.data["reset_observation"])
-            self.assertEqual(len(group.data["sent_reset_suggestions"]), 1)
+            self.assertTrue(group.data["allowance_state"]["codex:secondary"]["suggested"])
             cog._send_user.reset_mock()
             await cog.process_user(1, await group.all())
             cog._send_user.assert_not_awaited()
@@ -79,7 +79,8 @@ class ResetCogTests(unittest.IsolatedAsyncioTestCase):
     async def test_pause_prevents_polling(self):
         cog=self.cog(payload())
         cog.manager.rate_limits=AsyncMock()
-        await cog.process_user(1, {"connected": True, "enabled": False})
+        await cog.config.user_from_id(1).enabled.set(False)
+        await cog.process_user(1, await cog.config.user_from_id(1).all())
         cog.manager.rate_limits.assert_not_awaited()
 
     async def test_status_keeps_exact_date_and_unknown_count(self):
@@ -98,6 +99,6 @@ class ResetCogTests(unittest.IsolatedAsyncioTestCase):
             fresh=fixtures.CogTests().cog({1:data}, payload(used=5, count=3))
             fresh._send_user=AsyncMock(return_value=object())
             await fresh.process_user(1, data)
-            self.assertEqual(fresh._send_user.await_count, 1)
+            self.assertEqual(fresh._send_user.await_count, 2)
             await fresh.process_user(1, await fresh.config.user_from_id(1).all())
-            self.assertEqual(fresh._send_user.await_count, 1)
+            self.assertEqual(fresh._send_user.await_count, 2)
