@@ -13,6 +13,8 @@ from redbot.core.bot import Red
 from redbot.core.utils import can_user_send_messages_in
 from redbot.core.utils.chat_formatting import humanize_list
 
+from .server import validate_address, connection_address
+
 from .client import (
     ANNOUNCEMENTS_URL,
     CATEGORIES,
@@ -74,7 +76,7 @@ class Icarus(commands.Cog):
     """Publish official Icarus Steam announcements."""
 
     __author__ = ["SickProdigy"]
-    __version__ = "1.0.5"
+    __version__ = "1.1.0"
 
     default_guild = {
         "enabled": False,
@@ -86,6 +88,7 @@ class Icarus(commands.Cog):
         "posted_ids": [],
         "last_poll_at": None,
         "last_success_at": None,
+        "server_connection": None,
     }
 
     def __init__(self, bot: Red):
@@ -424,12 +427,28 @@ class Icarus(commands.Cog):
     async def icarus(self, ctx: commands.Context):
         """Browse official Icarus Steam announcements.
 
+        Use `[p]icarus ip` (also `server` or `connect`) for this Discord's saved
+        game-server address.
+
         Quick setup for server administrators and owners:
         `[p]icarusset channel #updates`
         `[p]icarusset mode card` (or `article`)
         `[p]icarusset autopost start`
         """
         await ctx.invoke(self.icarus_latest)
+
+    @icarus.command(name="server", aliases=["ip", "connect"])
+    async def icarus_server(self, ctx: commands.Context):
+        """Show this Discord's saved Icarus game-server address in chat."""
+        record = await self.config.guild(ctx.guild).server_connection()
+        if not record:
+            await ctx.send("No Icarus game-server address is configured for this Discord. "
+                           f"A server manager can set one with `{ctx.clean_prefix}icarusset server address <host> [port]`.")
+            return
+        address = connection_address(record['host'], record.get('port'))
+        embed = discord.Embed(title="Icarus server", description=f"`{address}`", color=discord.Color.green())
+        embed.set_footer(text="Connection details provided by this Discord's server managers.")
+        await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
     @icarus.group(name="updates", invoke_without_command=True)
     async def icarus_updates(
@@ -515,6 +534,29 @@ class Icarus(commands.Cog):
     async def icarusset(self, ctx: commands.Context):
         """Configure official Icarus announcements."""
         await ctx.invoke(self.icarusset_status)
+
+    @icarusset.group(name="server", invoke_without_command=True)
+    async def icarusset_server(self, ctx: commands.Context):
+        """View or configure the game address shown by icarus ip/server/connect."""
+        await ctx.invoke(self.icarus_server)
+
+    @icarusset_server.command(name="address")
+    async def icarusset_server_address(self, ctx: commands.Context, host: str, port: Optional[int] = None):
+        """Set a game IP/hostname and optional port; no server query is performed."""
+        try:
+            host, port = validate_address(host, port)
+        except ValueError as exc:
+            await ctx.send(str(exc))
+            return
+        await self.config.guild(ctx.guild).server_connection.set({'host': host, 'port': port})
+        await ctx.send(f"Icarus game address saved: `{connection_address(host, port)}`. "
+                       f"Members can use `{ctx.clean_prefix}icarus ip` to view it.")
+
+    @icarusset_server.command(name="clear")
+    async def icarusset_server_clear(self, ctx: commands.Context):
+        """Clear the saved game-server address while keeping announcement settings."""
+        await self.config.guild(ctx.guild).server_connection.set(None)
+        await ctx.send("Saved Icarus game-server address cleared.")
 
     @icarusset.command(name="status")
     async def icarusset_status(self, ctx: commands.Context):
