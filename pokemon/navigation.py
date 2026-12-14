@@ -26,7 +26,7 @@ def mart_page(catalog,department='supplies',page=0,query=''):
     return entries[page*MART_PAGE_SIZE:(page+1)*MART_PAGE_SIZE],department,page,pages,query
 
 
-# Supplies use the badge thresholds listed for Black/White's upper cashier.
-MART_BADGE_REQUIREMENTS={'great_ball':1,'revive':3,'ultra_ball':5}
+# Catching balls stay credit-purchasable; only Revives retain a badge unlock.
+MART_BADGE_REQUIREMENTS={'revive':3}
 
 def mart_requirement(key):return MART_BADGE_REQUIREMENTS.get(key,0)
