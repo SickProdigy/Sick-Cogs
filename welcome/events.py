@@ -11,6 +11,8 @@ from redbot.core.bot import Red
 from redbot.core.i18n import Translator, cog_i18n
 from redbot.core.utils.chat_formatting import humanize_list
 
+from .cards import CardRenderer
+
 RE_CTX: Pattern = re.compile(r"{([^}]+)\}")
 RE_POS: Pattern = re.compile(r"{((\d+)[^.}]*(\.[^:}]+)?[^}]*)\}")
 _ = Translator("Welcome", __file__)
@@ -97,8 +99,9 @@ class Events:
         guild: discord.Guild,
         msg: str,
         is_welcome: bool,
+        settings=None,
     ) -> discord.Embed:
-        EMBED_DATA = await self.config.guild(guild).EMBED_DATA()
+        EMBED_DATA = settings["EMBED_DATA"] if settings is not None else await self.config.guild(guild).EMBED_DATA()
         converted_msg = await self.convert_parms(member, guild, msg, is_welcome)
         has_filter = self.bot.get_cog("Filter")
         username = str(member)
@@ -160,6 +163,56 @@ class Events:
         if EMBED_DATA["author"] and isinstance(member, discord.Member):
             em.set_author(name=username, icon_url=str(member.display_avatar))
         return em
+
+    async def message_payload(self, member, guild, msg, is_welcome=True, *, settings=None, target=None):
+        preview = settings is not None
+        settings = settings if settings is not None else await self.config.guild(guild).all()
+        if not settings['EMBED']:
+            return {'content': await self.convert_parms(member, guild, msg, is_welcome)}
+        attach = not hasattr(target, 'permissions_for') or target.permissions_for(guild.me).attach_files
+        if is_welcome and settings.get('CARD_ENABLED') and attach:
+            try:
+                if not hasattr(self, '_card_renderer'):
+                    self._card_renderer = CardRenderer()
+                members = member if isinstance(member, list) else [member]
+                text = await self.convert_parms(member, guild, msg, True)
+                def mention_name(match):
+                    found = guild.get_member(int(match.group(1)))
+                    return found.display_name if found else 'member'
+                def plain_card_text(value):
+                    value = re.sub(r'<@!?(\d+)>', mention_name, value)
+                    def channel_name(match):
+                        channel = guild.get_channel(int(match.group(1)))
+                        return '#' + channel.name if channel else '#channel'
+                    value = re.sub(r'<#(\d+)>', channel_name, value)
+                    value = re.sub(r'<a?:([A-Za-z0-9_]+):\d+>', r':\1:', value)
+                    return discord.utils.remove_markdown(value)
+                text = plain_card_text(text)
+                title = await self.convert_parms(member, guild, settings['EMBED_DATA'].get('title') or 'Welcome!', False)
+                title = plain_card_text(title)
+                names = []
+                name_filter = self.bot.get_cog('Filter')
+                for person in members[:3]:
+                    name = person.display_name
+                    if name_filter:
+                        if version_info < VersionInfo.from_str('3.5.10'):
+                            hits = await name_filter.filter_hits(name, guild)
+                        else:
+                            hits = await name_filter.filter_hits(guild, name)
+                        replacement = await self.config.guild(guild).FILTER_SETTING() or '[Redacted]'
+                        for word in hits:
+                            name = re.sub(re.escape(word), lambda match: replacement, name, flags=re.IGNORECASE)
+                    names.append(name)
+                names.extend(['member'] * max(0, len(members)-3))
+                image = await self._card_renderer.compose(members, guild.name, text, title, settings.get('CARD') or {}, names=names)
+                file = discord.File(image, filename='welcome.png', description=text[:1024])
+                embed = discord.Embed().set_image(url='attachment://welcome.png')
+                if preview and getattr(image, 'welcome_background_fallback', False):
+                    embed.set_footer(text='Custom background unavailable; this preview uses the space background.')
+                return {'embed': embed, 'file': file}
+            except Exception as exc:
+                log.warning('Welcome card could not be rendered; using the configured embed (%s).', type(exc).__name__)
+        return {'embed': await self.make_embed(member, guild, msg, is_welcome, settings=settings)}
 
     @commands.Cog.listener()
     async def on_member_join(self, member: discord.Member) -> None:
@@ -248,11 +301,11 @@ class Events:
             if not channel:
                 return
             if is_embed and channel.permissions_for(guild.me).embed_links:
-                em = await self.make_embed(member, guild, msg, True)
+                payload = await self.message_payload(member, guild, msg, True, target=channel)
                 if await self.config.guild(guild).EMBED_DATA.mention():
-                    await channel.send(member.mention, embed=em, allowed_mentions=allowed_mentions)
+                    await channel.send(member.mention, **payload, allowed_mentions=allowed_mentions)
                 else:
-                    await channel.send(embed=em, allowed_mentions=allowed_mentions)
+                    await channel.send(**payload, allowed_mentions=allowed_mentions)
             else:
                 await channel.send(
                     await self.convert_parms(member, guild, bot_welcome, True),
@@ -323,11 +376,11 @@ class Events:
             if await self.config.guild(guild).WHISPER():
                 try:
                     if is_embed:
-                        em = await self.make_embed(member, guild, msg, True)
+                        payload = await self.message_payload(member, guild, msg, True, target=member)
                         if await self.config.guild(guild).EMBED_DATA.mention():
-                            await member.send(member.mention, embed=em)  # type: ignore
+                            await member.send(member.mention, **payload)  # type: ignore
                         else:
-                            await member.send(embed=em)  # type: ignore
+                            await member.send(**payload)  # type: ignore
                     else:
                         converted = await self.convert_parms(member, guild, msg, True)
                         await member.send(converted)  # type: ignore
@@ -343,13 +396,13 @@ class Events:
         if not channel:
             return
         if is_embed and channel.permissions_for(guild.me).embed_links:
-            em = await self.make_embed(member, guild, msg, True)
+            payload = await self.message_payload(member, guild, msg, True, target=channel)
             if await self.config.guild(guild).EMBED_DATA.mention():
                 if await self.config.guild(guild).GROUPED():
                     members = cast(List[discord.Member], member)
                     save_msg = await channel.send(
                         humanize_list([m.mention for m in members]),
-                        embed=em,
+                        **payload,
                         delete_after=delete_after,
                         allowed_mentions=allowed_mentions,
                     )
@@ -357,13 +410,13 @@ class Events:
                     member = cast(discord.Member, member)
                     save_msg = await channel.send(
                         str(member.mention),
-                        embed=em,
+                        **payload,
                         delete_after=delete_after,
                         allowed_mentions=allowed_mentions,
                     )
             else:
                 save_msg = await channel.send(
-                    embed=em,
+                    **payload,
                     delete_after=delete_after,
                     allowed_mentions=allowed_mentions,
                 )
@@ -434,17 +487,17 @@ class Events:
             return
         elif not member.bot:
             if is_embed and channel.permissions_for(guild.me).embed_links:
-                em = await self.make_embed(member, guild, msg, False)
+                payload = await self.message_payload(member, guild, msg, False)
                 if await self.config.guild(guild).EMBED_DATA.mention():
                     save_msg = await channel.send(
                         member.mention,
-                        embed=em,
+                        **payload,
                         delete_after=delete_after,
                         allowed_mentions=allowed_mentions,
                     )
                 else:
                     save_msg = await channel.send(
-                        embed=em, delete_after=delete_after, allowed_mentions=allowed_mentions
+                        **payload, delete_after=delete_after, allowed_mentions=allowed_mentions
                     )
             else:
                 save_msg = await channel.send(
@@ -470,11 +523,11 @@ class Events:
         if bot_welcome:
             # finally, welcome them
             if is_embed and channel.permissions_for(guild.me).embed_links:
-                em = await self.make_embed(member, guild, msg, False)
+                payload = await self.message_payload(member, guild, msg, False)
                 if await self.config.guild(guild).EMBED_DATA.mention():
-                    await channel.send(member.mention, embed=em, allowed_mentions=allowed_mentions)
+                    await channel.send(member.mention, **payload, allowed_mentions=allowed_mentions)
                 else:
-                    await channel.send(embed=em, allowed_mentions=allowed_mentions)
+                    await channel.send(**payload, allowed_mentions=allowed_mentions)
             else:
                 await channel.send(
                     await self.convert_parms(member, guild, bot_welcome, False),
@@ -529,8 +582,8 @@ class Events:
         await ctx.send(msg, allowed_mentions=allowed_mentions)
         if not bot and guild_settings["WHISPER"]:
             if is_embed:
-                em = await self.make_embed(member, guild, rand_msg, is_welcome)
-                await ctx.author.send(embed=em, delete_after=60)
+                payload = await self.message_payload(member, guild, rand_msg, is_welcome, target=ctx.author)
+                await ctx.author.send(**payload, delete_after=60)
             else:
                 await ctx.author.send(
                     await self.convert_parms(member, guild, rand_msg, is_welcome),
@@ -545,26 +598,26 @@ class Events:
 
             if is_embed and channel.permissions_for(guild.me).embed_links:
                 if guild_settings["GROUPED"]:
-                    em = await self.make_embed(members, guild, rand_msg, is_welcome)
+                    payload = await self.message_payload(members, guild, rand_msg, is_welcome, target=channel)
                     # only pass the list of members to simulate a grouped welcome
                 else:
-                    em = await self.make_embed(member, guild, rand_msg, is_welcome)
+                    payload = await self.message_payload(member, guild, rand_msg, is_welcome, target=channel)
 
                 if await self.config.guild(guild).EMBED_DATA.mention():
                     if guild_settings["GROUPED"]:
                         await channel.send(
-                            humanize_list([m.mention for m in members]), embed=em, delete_after=60
+                            humanize_list([m.mention for m in members]), **payload, delete_after=60
                         )
                     else:
                         await channel.send(
                             member.mention,
-                            embed=em,
+                            **payload,
                             delete_after=60,
                             allowed_mentions=allowed_mentions,
                         )
                 else:
                     await channel.send(
-                        embed=em, delete_after=60, allowed_mentions=allowed_mentions
+                        **payload, delete_after=60, allowed_mentions=allowed_mentions
                     )
             else:
                 test_member = members if guild_settings["GROUPED"] else member
