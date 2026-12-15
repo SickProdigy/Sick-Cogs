@@ -9,6 +9,8 @@ from redbot.core import Config, checks, commands
 from redbot.core.i18n import Translator, cog_i18n
 from redbot.core.utils.chat_formatting import humanize_list
 
+from .cards import CARD_DEFAULTS
+from .setup import WelcomeSetup
 from .events import Events
 from .menus import IMAGE_LINKS, BaseMenu, EventType, WelcomePages
 
@@ -32,6 +34,8 @@ default_settings = {
     "BOTS_GOODBYE_MSG": "Goodbye {0.name}, fellow bot!",
     "BOTS_ROLE": None,
     "EMBED": False,
+    "CARD_ENABLED": False,
+    "CARD": CARD_DEFAULTS.copy(),
     "JOINED_TODAY": False,
     "MINIMUM_DAYS": 0,
     "DELETE_PREVIOUS_GREETING": False,
@@ -70,7 +74,7 @@ class Welcome(Events, commands.Cog):
     Maintained as part of Sick-Cogs."""
 
     __author__ = ["SickProdigy", "TrustyJAID"]
-    __version__ = "2.6.2"
+    __version__ = "2.7.0"
 
     def __init__(self, bot):
         self.bot = bot
@@ -206,8 +210,16 @@ class Welcome(Events, commands.Cog):
     @checks.admin_or_permissions(manage_channels=True)
     @commands.guild_only()
     async def welcomeset(self, ctx: commands.Context) -> None:
-        """Sets welcome module settings"""
+        """Set up greetings with welcomeset setup, or use the advanced options."""
         pass
+
+    @welcomeset.command(name="setup")
+    async def welcome_setup(self, ctx: commands.Context) -> None:
+        """Choose channel, text and style, preview, then save or enable greetings."""
+        settings = await self.config.guild(ctx.guild).all()
+        view = WelcomeSetup(self, ctx, settings)
+        view.message = await ctx.send(embed=view.summary(), view=view,
+                                      allowed_mentions=discord.AllowedMentions.none())
 
     @welcomeset.command(name="migrationstatus")
     @checks.is_owner()
