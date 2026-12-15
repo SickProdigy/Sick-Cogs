@@ -55,6 +55,7 @@ Red environment; older cog releases may otherwise request a vulnerable Pillow do
 - `movies` - Configurable TMDb new movie release announcements.
 - `navidrome` - Per-server Navidrome connections, linked users, and album announcements.
 - `nsfw` - NSFW-channel-only mature media with configurable external providers.
+- `palworld` - Official Pocketpair Steam announcements with category filters and card or article delivery.
 - `pokemon` - Persistent global Pokémon catching, battles, trading, progression, and server-configured encounters.
 - `predictions` - Interactive server prediction games with optional fictional Red Bank stakes and staff-reviewed payouts.
 - `reminder` - Persistent personal reminders with restart recovery and timezone-aware display.
