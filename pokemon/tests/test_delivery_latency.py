@@ -15,7 +15,7 @@ from pokemon.models import Battle
 from pokemon.pokemon import Pokemon, USER, GLOBAL
 from pokemon.renderer import BattleRenderer
 from pokemon.tests.test_models import battle
-from pokemon.tests.test_cog import StoredSection
+from pokemon.tests.test_cog import StoredSection, StoredValue
 from pokemon.tests import test_battle_refresh as refresh
 
 
@@ -40,6 +40,15 @@ class AvatarTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(await cog.battle_trainer_avatar(user))
             self.assertIsNone(await cog.battle_trainer_avatar(user))
         asset.read.assert_awaited_once()
+
+
+    async def test_player_reset_clears_only_that_trainers_avatar_cache(self):
+        cog=Pokemon.__new__(Pokemon);cog.locks={};cog.battles={}
+        cog.recover_trades=AsyncMock()
+        cog.config=SimpleNamespace(trades=StoredValue({}),encounters=StoredValue({}),user_from_id=lambda ident:StoredSection({}))
+        cog._battle_avatar_cache={(42,'one'):(999,b'first'),(43,'two'):(999,b'second')}
+        await cog.reset_player_data(42)
+        self.assertEqual(list(cog._battle_avatar_cache),[(43,'two')])
 
 
 class StatusTests(unittest.IsolatedAsyncioTestCase):

@@ -3376,6 +3376,9 @@ class Pokemon(commands.Cog):
             for raw in trades.values():
                 if raw.get("state") in {"lobby","review","offered","settling"} and user_id in {int(value) for value in (raw.get("offerer_id"),raw.get("recipient_id")) if value is not None}:raw["state"]="cancelled_deleted_user";cancelled.append(dict(raw))
             await self.config.trades.set(trades);await self.config.user_from_id(user_id).clear()
+            avatars=getattr(self,'_battle_avatar_cache',{})
+            for key in list(avatars):
+                if key[0]==user_id:avatars.pop(key,None)
             encounters=await self.config.encounters()
             for key in list(encounters):
                 raw=encounters[key]
