@@ -28,6 +28,8 @@ from .views import STARTERS,LeagueChallengeView,HeldItemView,BagView,BattleView,
 
 log=logging.getLogger("red.sick-cogs.Pokemon")
 BATTLE_RENDER_GRACE=0.5
+BATTLE_RENDER_LIMIT=5.0
+TRAINER_AVATAR_TIMEOUT=1.0
 CONFIG_IDENTIFIER=813604927242
 GUILD={"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
 USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"starter_species":None,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","league":{},"badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
@@ -371,7 +373,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.48";__author__="SickProdigy"
+    __version__="1.4.49";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -933,13 +935,26 @@ class Pokemon(commands.Cog):
         return (f"battle-{int(battle.encounter_id)}-{int(battle.action_count)}-{battle.state}-"
                 f"{int(player.species_id)}-{int(battle.wild_species_id)}.png")
 
+    async def battle_trainer_avatar(self,user):
+        """Bound optional avatar I/O and reuse it across Gym turns/results."""
+        if not hasattr(self,'_battle_avatar_cache'):self._battle_avatar_cache={}
+        asset=user.display_avatar.with_size(128);key=(getattr(user,'id',id(user)),str(getattr(asset,'url',asset)))
+        cached=self._battle_avatar_cache.get(key);now=time.monotonic()
+        if cached and cached[0]>now:return cached[1]
+        try:
+            data=await asyncio.wait_for(asset.read(),timeout=TRAINER_AVATAR_TIMEOUT)
+            if data is not None and len(data)>512*1024:data=None
+        except (discord.HTTPException,OSError,asyncio.TimeoutError):data=None
+        self._battle_avatar_cache[key]=(time.monotonic()+(300 if data else 10),data)
+        while len(self._battle_avatar_cache)>64:self._battle_avatar_cache.pop(next(iter(self._battle_avatar_cache)))
+        return data
+
     async def rendered_battle(self,battle):
         embed=self.battle_embed(battle);avatar_data=None
         if battle.state in {"won","caught"} or (battle.state=="active" and battle.battle_kind=="gym"):
             user=self.bot.get_user(battle.user_id)
             if user:
-                try:avatar_data=await user.display_avatar.with_size(128).read()
-                except (discord.HTTPException,OSError):log.debug("Trainer avatar unavailable for battle card",exc_info=True)
+                avatar_data=await self.battle_trainer_avatar(user)
         try:
             image=await self.renderer.battle(battle,avatar_data=avatar_data);filename=self.battle_attachment_name(battle)
             embed.set_image(url=f"attachment://{filename}")
@@ -1228,7 +1243,12 @@ class Pokemon(commands.Cog):
             else:
                 # Retire the previous turn's image instead of showing stale health.
                 await interaction.response.edit_message(embed=self.battle_embed(battle),attachments=[],view=view)
-                embed,files=await render
+                try:embed,files=await asyncio.wait_for(render,timeout=BATTLE_RENDER_LIMIT)
+                except asyncio.TimeoutError:
+                    # The saved text/controls already describe the current turn. Do
+                    # not hold the action locks or delay follow-up notices for art.
+                    log.debug("Battle artwork exceeded its delivery deadline")
+                    return
                 await interaction.edit_original_response(embed=embed,attachments=files)
         finally:
             if not render.done():render.cancel()
@@ -1445,6 +1465,7 @@ class Pokemon(commands.Cog):
                 seen={int(value) for value in conf.get("pokedex_seen",[])}
                 caught_ids={int(value) for value in conf.get("pokedex_caught",[])}
                 first_registration=first_pokedex_registration(conf,pokemon.species_id)
+                if first_registration:battle.result=(battle.result or "")+" New Pokedex entry! This is your first catch of this species."
                 seen.add(pokemon.species_id);caught_ids.add(pokemon.species_id)
                 conf["pokedex_seen"]=sorted(seen);conf["pokedex_caught"]=sorted(caught_ids)
                 rewards=self.record_battle_result(conf,battle)
