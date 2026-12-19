@@ -12,6 +12,7 @@ import discord
 from discord.ext import tasks
 from redbot.core import Config,bank,commands
 from redbot.core.data_manager import cog_data_path
+from .news import PokemonNews,weekend_status,event_description,initial_state
 from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
 from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page,mart_page
@@ -31,7 +32,7 @@ BATTLE_RENDER_GRACE=0.5
 BATTLE_RENDER_LIMIT=5.0
 TRAINER_AVATAR_TIMEOUT=1.0
 CONFIG_IDENTIFIER=813604927242
-GUILD={"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
+GUILD={"announcement_channel_id":None,"announcement_state":{},"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
 USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"starter_species":None,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","league":{},"badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
 HM_MOVES={"cut","fly","surf","strength","flash","rock_smash","waterfall","dive"}
 MACHINE_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["machine"]})
@@ -64,7 +65,7 @@ def bag_entries(conf,page=0):
     pages=max(1,(len(entries)+BAG_PAGE_SIZE-1)//BAG_PAGE_SIZE);page=max(0,min(pages-1,page))
     return entries[page*BAG_PAGE_SIZE:(page+1)*BAG_PAGE_SIZE],page,pages
 
-GLOBAL={"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2,3,4,5],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
+GLOBAL={"shiny_weekend_enabled":False,"pokemon_news_sequence":0,"pokemon_news_queue":[],"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2,3,4,5],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
 BOX_SIZE=30
 MAX_BOXES=8
 PARTY_SIZE=6
@@ -140,8 +141,8 @@ def encounter_level(levels,offset=0):
     strongest=max((max(1,min(100,int(value))) for value in levels),default=1)
     return scaled_wild_level(strongest,offset)
 
-def encounter_shiny(rng):
-    return rng.randrange(4096)==0
+def encounter_shiny(rng,odds=4096):
+    return rng.randrange(odds)==0
 
 
 def encounter_needs_level_migration(raw):
@@ -371,9 +372,9 @@ def repair_underleveled_evolution_moves(raw):
     pokemon.move_pp={key:min(MOVES[key].pp,max(0,int(old_pp.get(key,MOVES[key].pp)))) for key in pokemon.moves}
     return pokemon.raw()
 
-class Pokemon(commands.Cog):
+class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.49";__author__="SickProdigy"
+    __version__="1.5.0";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -402,6 +403,7 @@ class Pokemon(commands.Cog):
                 self.bot.add_view(TradeLobbyView(self,int(key),raw),message_id=int(raw["message_id"]))
             elif raw.get("state")=="offered" and raw.get("message_id"):
                 self.bot.add_view(TradeView(self,int(key),int(raw["offerer_id"]),int(raw["recipient_id"])),message_id=int(raw["message_id"]))
+        self.pokemon_news_loop.start()
     async def recover_league_encounter(self,key,raw):
         snapshot=raw.get("battle") or {}
         if snapshot.get("effects",{}).get("league_route") not in LEAGUE_ROUTES:return raw
@@ -422,7 +424,7 @@ class Pokemon(commands.Cog):
         return raw
 
     def cog_unload(self):
-        self.cleanup_loop.cancel();self.bot.loop.create_task(self.renderer.close())
+        self.pokemon_news_loop.cancel();self.cleanup_loop.cancel();self.bot.loop.create_task(self.renderer.close())
     @tasks.loop(seconds=60)
     async def cleanup_loop(self):
         now=datetime.now(timezone.utc);await self.expire_trades(now)
@@ -872,7 +874,7 @@ class Pokemon(commands.Cog):
         rng=random.SystemRandom();biome=str(conf.get("channel_biomes",{}).get(str(channel.id),"mixed")).casefold()
         if biome not in BIOMES:biome="mixed"
         chosen=rng.choices(pool,weights=[spawn_weight(item,policy["rarity_profile"],biome) for item in pool],k=1)[0]
-        sid=chosen.id;gender=encounter_gender(chosen,rng);shiny=True if force_shiny else encounter_shiny(rng);backdrop=rng.randrange(len(ENCOUNTER_BACKDROPS))
+        sid=chosen.id;gender=encounter_gender(chosen,rng);shiny=True if force_shiny else encounter_shiny(rng,weekend_status(policy.get("shiny_weekend_enabled",False))["odds"]);backdrop=rng.randrange(len(ENCOUNTER_BACKDROPS))
         display=("Shiny " if shiny else "")+SPECIES[sid].name;embed=discord.Embed(title=f"A wild {display} appeared!",description="Press **Encounter** to battle it.",color=discord.Color.green());embed.set_footer(text=f"Biome: {biome.title()}")
         delivery=self.encounter_delivery(channel,conf) if automatic else {"allowed_mentions":discord.AllowedMentions.none()}
         try:
@@ -2710,6 +2712,35 @@ class Pokemon(commands.Cog):
         """Configure bot-wide Pokemon policy and owner overrides."""
         await ctx.send_help()
 
+    @pokemon.command(name="events",aliases=["event"])
+    async def pokemon_events(self,ctx):
+        """Show Shiny Weekend timing and current shiny odds."""
+        await ctx.send(event_description(weekend_status(await self.config.shiny_weekend_enabled())))
+
+    @pokemon_owner_set.command(name="shinyweekend")
+    async def shiny_weekend_setting(self,ctx,enabled:bool=None):
+        """Enable or disable the recurring bot-wide 4x Shiny Weekend."""
+        if enabled is not None:
+            try:weekend_status(enabled)
+            except ZoneInfoNotFoundError:
+                await ctx.send("Eastern timezone data is unavailable. Install system tzdata before enabling Shiny Weekend.");return
+            await self.config.shiny_weekend_enabled.set(enabled)
+        await ctx.send(event_description(weekend_status(await self.config.shiny_weekend_enabled())))
+
+    @pokemon_owner_set.command(name="announce")
+    async def pokemon_announce(self,ctx,*,message:str):
+        """Queue an update for subscribed servers on this bot (latest 20 retained)."""
+        message=message.strip()
+        if not message or len(message)>1500:
+            await ctx.send("Use an announcement between 1 and 1,500 characters.");return
+        async with self.lock("pokemon-news-queue"):
+            queue=await self.config.pokemon_news_queue()
+            sequence=max([await self.config.pokemon_news_sequence()]+[post["id"] for post in queue])+1
+            queue.append({"id":sequence,"message":message})
+            await self.config.pokemon_news_queue.set(queue[-20:])
+            await self.config.pokemon_news_sequence.set(sequence)
+        await ctx.send("Pokémon update queued for subscribed servers. Delivery normally starts within a minute.")
+
     async def _preview_card(self,ctx,scene,species_name=None):
         conf=await self.config.user(ctx.author).all();owned=[OwnedPokemon.from_raw(raw) for raw in conf.get("collection",[])]
         if not owned:
@@ -2767,6 +2798,31 @@ class Pokemon(commands.Cog):
         Server administrators control channels, enable/disable, and slower local pacing. Bot-owner-only subcommands control global fairness and availability.
         """
         await ctx.send_help()
+    @pokemon_set.group(name="announcements",invoke_without_command=True)
+    async def announcement_settings(self,ctx):
+        """Choose a channel for event notices and Pokémon cog updates."""
+        channel_id=await self.config.guild(ctx.guild).announcement_channel_id()
+        await ctx.send(f"Pokémon announcements: <#{channel_id}>." if channel_id else "Pokémon announcements are off. Use `pokeset announcements channel #channel` to subscribe, or `pokeset announcements disable` to unsubscribe.")
+
+    @announcement_settings.command(name="channel")
+    async def announcement_channel(self,ctx,channel:discord.TextChannel):
+        """Subscribe this server to future event and cog-update notices."""
+        permissions=channel.permissions_for(ctx.guild.me)
+        if channel.guild.id!=ctx.guild.id or not (permissions.view_channel and permissions.send_messages and permissions.embed_links):
+            await ctx.send("Choose a channel in this server where I can view, send messages, and embed links.");return
+        async with self.lock(("pokemon-news",ctx.guild.id)):
+            section=self.config.guild(ctx.guild)
+            await section.announcement_state.set(initial_state(self.__version__,await self.config.all()))
+            await section.announcement_channel_id.set(channel.id)
+        await ctx.send(f"Pokémon announcements will go to {channel.mention}. Only future notices are sent; use `poke events` for the current event.")
+
+    @announcement_settings.command(name="disable")
+    async def announcement_disable(self,ctx):
+        """Stop Pokémon event and update announcements in this server."""
+        async with self.lock(("pokemon-news",ctx.guild.id)):
+            await self.config.guild(ctx.guild).announcement_channel_id.set(None)
+        await ctx.send("Pokémon announcements disabled.")
+
     @pokemon_set.command(name="channel")
     async def set_channel(self,ctx,channel:discord.TextChannel):
         """Enable wild encounters in a channel."""

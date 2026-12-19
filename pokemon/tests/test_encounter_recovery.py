@@ -175,7 +175,9 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
             cog.catalog = SimpleNamespace(load=Mock())
             cog._migrate = AsyncMock()
             cog.recover_trades = AsyncMock()
+            cog.pokemon_news_loop = SimpleNamespace(start=Mock())
             await cog.cog_load()
+            cog.pokemon_news_loop.start.assert_called_once()
             if state == "expired":
                 self.assertNotIn(1, cog.battles)
                 cog.bot.add_view.assert_not_called()

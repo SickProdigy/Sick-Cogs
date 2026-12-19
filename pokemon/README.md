@@ -234,3 +234,25 @@ reads, image verification, atomic writes and cache pruning run in worker threads
 Concurrent cache fills use separate temporary files. These measures reduce rendering
 and storage delays within the cog; Discord or host-wide event-loop stalls can still
 increase observed delivery time. Collection, catch, XP and battle rules are unchanged.
+
+### Shiny Weekend and announcements (1.5.0)
+
+The bot owner enables the recurring event with `[p]pokemonownerset shinyweekend true`.
+Friday 5 PM through Monday midnight in America/New_York (Sunday night), new wild
+encounters have 4× shiny odds: 1/1,024 instead of 1/4,096. Daylight saving time is
+observed. The feature defaults off. `[p]poke events` shows current odds and timing.
+Existing encounters retain their original shiny roll; Eggs and starters are unaffected.
+
+Server managers subscribe with `[p]pokeset announcements channel #pokemon-news`
+and unsubscribe with `[p]pokeset announcements disable`. The bot needs View Channel,
+Send Messages, and Embed Links there. Subscription starts with future notices only.
+Start/end notices and bundled cog-version notes are checked every minute in a separate
+background task. Failed sends retain their markers for retry; reloads do not normally
+repeat delivered notices. A crash between sending and saving can repeat a notice.
+Events missed entirely while offline are not replayed. No mentions are allowed.
+
+`[p]pokemonownerset announce Your update here` queues an owner-written announcement
+for opted-in servers on this bot instance. The latest 20 posts are retained; up to
+three queued posts per server are delivered each minute. Independent bot installations
+receive bundled version notes when upgraded; they do not share a remote news feed.
+No channel is subscribed and no production event is enabled automatically.
