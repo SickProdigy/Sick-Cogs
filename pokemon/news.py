@@ -1,14 +1,14 @@
 """Eastern-time shiny events and opt-in, restart-persistent announcements."""
 import asyncio
 import logging
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import discord
 from discord.ext import tasks
 
 log = logging.getLogger("red.sick-cogs.Pokemon.news")
-RELEASE_NOTES = {"1.5.0": "Shiny Weekend adds 4× shiny odds from Friday 5 PM through Sunday night (U.S. Eastern). Servers can subscribe to event and Pokémon update announcements."}
+RELEASE_NOTES = {"1.5.1": "Schedule a seven-day Shiny Holiday centered on a chosen date with 8× wild shiny odds (1/512), automatic expiry, and server announcement notices.", "1.5.0": "Shiny Weekend adds 4× shiny odds from Friday 5 PM through Sunday night (U.S. Eastern). Servers can subscribe to event and Pokémon update announcements."}
 
 
 def weekend_status(enabled=False, now=None):
@@ -27,16 +27,51 @@ def weekend_status(enabled=False, now=None):
             "odds": 1024 if active else 4096, "start": start, "end": end}
 
 
+def holiday_window(holiday_date):
+    """Seven Eastern calendar days centered on an ISO holiday date."""
+    day = date.fromisoformat(holiday_date)
+    if day.isoformat() != holiday_date:
+        raise ValueError("Use YYYY-MM-DD")
+    zone = ZoneInfo("America/New_York")
+    return (datetime.combine(day - timedelta(days=3), time(), zone),
+            datetime.combine(day + timedelta(days=4), time(), zone))
+
+
+def shiny_status(policy, now=None):
+    now = now or datetime.now(timezone.utc)
+    holiday = policy.get("shiny_holiday_date")
+    if holiday:
+        start, end = holiday_window(holiday)
+        if start <= now < end:
+            return {"active": True, "event": "holiday:" + holiday, "odds": 512,
+                    "holiday": holiday, "start": start, "end": end}
+    status = weekend_status(policy.get("shiny_weekend_enabled", False), now)
+    if holiday and now < start:
+        status["upcoming_holiday"] = (holiday, start, end)
+    return status
+
+
 def event_description(status):
+    if status.get("holiday"):
+        return ("**Shiny Holiday is live!** Shiny odds are **8× higher: 1/512**. "
+                f"Ends <t:{int(status['end'].timestamp())}:F>.\n"
+                "The holiday bonus replaces the weekend bonus; they do not stack.")
     if "start" not in status:
-        return "Shiny Weekend is disabled. Normal shiny odds: **1/4,096**."
-    boundary = status["end"] if status["active"] else status["start"]
-    return ("**Shiny Weekend is live!** Shiny odds are **4× higher: 1/1,024**. Ends " if status["active"] else
-            "Normal shiny odds: **1/4,096**. Next Shiny Weekend starts ") + f"<t:{int(boundary.timestamp())}:F>.\nEvery Friday at 5 PM through Monday at midnight, U.S. Eastern (daylight saving observed)."
+        text = "Shiny Weekend is disabled. Normal shiny odds: **1/4,096**."
+    else:
+        boundary = status["end"] if status["active"] else status["start"]
+        text = (("**Shiny Weekend is live!** Shiny odds are **4× higher: 1/1,024**. Ends " if status["active"] else
+                 "Normal shiny odds: **1/4,096**. Next Shiny Weekend starts ") +
+                f"<t:{int(boundary.timestamp())}:F>.\nEvery Friday at 5 PM through Monday at midnight, U.S. Eastern (daylight saving observed).")
+    if status.get("upcoming_holiday"):
+        holiday, start, end = status["upcoming_holiday"]
+        text += (f"\nScheduled Shiny Holiday ({holiday}): **8× odds, 1/512**, "
+                 f"<t:{int(start.timestamp())}:F> to <t:{int(end.timestamp())}:F>.")
+    return text
 
 
 def initial_state(version, policy, now=None):
-    return {"version": version, "event": weekend_status(policy.get("shiny_weekend_enabled", False), now)["event"],
+    return {"version": version, "event": shiny_status(policy, now)["event"],
             "cursor": max([policy.get("pokemon_news_sequence", 0)] + [post["id"] for post in policy.get("pokemon_news_queue", [])])}
 
 
@@ -57,11 +92,20 @@ class PokemonNews:
             if not state:
                 await section.announcement_state.set(initial_state(self.__version__, policy, now))
                 return
-            status = weekend_status(policy.get("shiny_weekend_enabled", False), now)
+            status = shiny_status(policy, now)
             notices = []
             if state.get("event") != status["event"]:
-                text = event_description(status) if status["active"] else "Shiny Weekend has ended. New wild encounters return to normal **1/4,096** shiny odds. Existing encounters keep their original shiny result."
-                notices.append(("Shiny Weekend", text, "event", status["event"]))
+                was_holiday = str(state.get("event") or "").startswith("holiday:")
+                title = "Shiny Holiday" if status.get("holiday") or was_holiday else "Shiny Weekend"
+                if status.get("holiday"):
+                    text = event_description(status)
+                elif was_holiday:
+                    text = "Shiny Holiday has ended. " + event_description(status)
+                elif status["active"]:
+                    text = event_description(status)
+                else:
+                    text = "Shiny Weekend has ended. New wild encounters return to normal **1/4,096** shiny odds. Existing encounters keep their original shiny result."
+                notices.append((title, text, "event", status["event"]))
             if state.get("version") != self.__version__:
                 notices.append((f"Pokémon update · {self.__version__}", RELEASE_NOTES.get(self.__version__, "The Pokémon cog has been updated. Use the Pokémon help command to explore its commands."), "version", self.__version__))
             for post in [p for p in policy.get("pokemon_news_queue", []) if p["id"] > state.get("cursor", 0)][:3]:

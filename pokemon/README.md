@@ -256,3 +256,18 @@ for opted-in servers on this bot instance. The latest 20 posts are retained; up 
 three queued posts per server are delivered each minute. Independent bot installations
 receive bundled version notes when upgraded; they do not share a remote news feed.
 No channel is subscribed and no production event is enabled automatically.
+
+### Shiny Holiday (1.5.1)
+
+`[p]pokemonownerset shinyholiday true 2026-12-25` schedules seven Eastern
+calendar days centered on Christmas: December 22–28, ending automatically at
+midnight starting December 29. Choose any holiday using `YYYY-MM-DD`; only one
+holiday window is configured at a time, and scheduling replaces the previous one.
+The owner-only setting applies to all new wild encounters on the bot, with **8×
+shiny odds (1/512)**. It replaces rather than stacks with Shiny Weekend. Outside
+that week, the normal weekend schedule or 1/4,096 odds resumes automatically.
+No holiday is enabled by default. Use `[p]poke events` for active/upcoming timing,
+`[p]pokemonownerset shinyholiday` for status, or `shinyholiday false` to cancel.
+Subscribed announcement channels receive start/end notices, including the actual
+odds after the holiday ends. Existing encounters, Eggs, and starters keep their
+original shiny results. Expired windows are inert and are not repeated yearly.
