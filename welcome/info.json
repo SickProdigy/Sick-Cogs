@@ -1,25 +1,33 @@
 {
-    "author": ["SickProdigy", "TrustyJAID"],
-    "description": "Welcome new users to the server or say goodbye when they leave.",
+    "author": [
+        "SickProdigy",
+        "TrustyJAID"
+    ],
+    "description": "Welcome members with text, classic embeds or composed avatar cards and a guided setup.",
     "disabled": false,
-    "end_user_data_statement": "This cog does not persistently store data or metadata about users.",
+    "end_user_data_statement": "This cog stores guild welcome settings and the last greeting/goodbye message IDs. Member avatars and names are processed transiently to render cards and are not retained as separate image files. Custom background images may be cached temporarily in memory.",
     "hidden": false,
-    "install_msg": "Use `[p]welcomeset` to see what options are available.",
+    "install_msg": "Use `[p]welcomeset setup` to choose a channel, message and presentation, preview, then save or enable greetings. Existing advanced commands remain available.",
     "min_bot_version": "3.5.0",
     "min_python_version": [
         3,
-        7,
-        2
+        11,
+        0
     ],
     "name": "Welcome",
-    "permissions": ["embed_links"],
+    "permissions": [
+        "embed_links",
+        "attach_files"
+    ],
     "required_cogs": {},
-    "requirements": [],
+    "requirements": [
+        "Pillow>=13.0.0,<14"
+    ],
     "short": "Welcome new users to the server",
     "tags": [
         "welcome",
         "utility"
     ],
     "type": "COG",
-    "version": "2.6.1"
+    "version": "2.7.0"
 }

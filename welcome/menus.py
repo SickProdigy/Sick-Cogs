@@ -69,7 +69,7 @@ class WelcomePages(menus.ListPageSource):
             grouped = await config.guild(view.ctx.guild).GROUPED()
             members = view.ctx.author if not grouped else [view.ctx.author, view.ctx.me]
             if await config.guild(view.ctx.guild).EMBED():
-                return await view.cog.make_embed(members, view.ctx.guild, raw_text, is_welcome)
+                return await view.cog.message_payload(members, view.ctx.guild, raw_text, is_welcome, target=view.ctx.channel)
             else:
                 return await view.cog.convert_parms(members, view.ctx.guild, raw_text, is_welcome)
         display_text = raw_text
@@ -564,6 +564,10 @@ class BaseMenu(discord.ui.View):
         page = await self._source.get_page(page_number)
         self.current_page = self.source.pages.index(page)
         kwargs = await self._get_kwargs_from_page(page)
+        # Message.edit accepts new files through attachments, unlike channel.send.
+        kwargs['attachments'] = [kwargs.pop('file')] if 'file' in kwargs else []
+        if 'embed' in kwargs:
+            kwargs['content'] = None
 
         if interaction is None or interaction.response.is_done():
             await self.message.edit(**kwargs, view=self)
