@@ -12,7 +12,7 @@ import discord
 from discord.ext import tasks
 from redbot.core import Config,bank,commands
 from redbot.core.data_manager import cog_data_path
-from .news import PokemonNews,weekend_status,event_description,initial_state
+from .news import PokemonNews,weekend_status,shiny_status,event_description,initial_state
 from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
 from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page,mart_page
@@ -65,7 +65,7 @@ def bag_entries(conf,page=0):
     pages=max(1,(len(entries)+BAG_PAGE_SIZE-1)//BAG_PAGE_SIZE);page=max(0,min(pages-1,page))
     return entries[page*BAG_PAGE_SIZE:(page+1)*BAG_PAGE_SIZE],page,pages
 
-GLOBAL={"shiny_weekend_enabled":False,"pokemon_news_sequence":0,"pokemon_news_queue":[],"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2,3,4,5],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
+GLOBAL={"shiny_holiday_enabled":False,"shiny_weekend_enabled":False,"pokemon_news_sequence":0,"pokemon_news_queue":[],"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2,3,4,5],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
 BOX_SIZE=30
 MAX_BOXES=8
 PARTY_SIZE=6
@@ -374,7 +374,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.5.0";__author__="SickProdigy"
+    __version__="1.5.1";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -874,7 +874,7 @@ class Pokemon(PokemonNews,commands.Cog):
         rng=random.SystemRandom();biome=str(conf.get("channel_biomes",{}).get(str(channel.id),"mixed")).casefold()
         if biome not in BIOMES:biome="mixed"
         chosen=rng.choices(pool,weights=[spawn_weight(item,policy["rarity_profile"],biome) for item in pool],k=1)[0]
-        sid=chosen.id;gender=encounter_gender(chosen,rng);shiny=True if force_shiny else encounter_shiny(rng,weekend_status(policy.get("shiny_weekend_enabled",False))["odds"]);backdrop=rng.randrange(len(ENCOUNTER_BACKDROPS))
+        sid=chosen.id;gender=encounter_gender(chosen,rng);shiny=True if force_shiny else encounter_shiny(rng,shiny_status(policy)["odds"]);backdrop=rng.randrange(len(ENCOUNTER_BACKDROPS))
         display=("Shiny " if shiny else "")+SPECIES[sid].name;embed=discord.Embed(title=f"A wild {display} appeared!",description="Press **Encounter** to battle it.",color=discord.Color.green());embed.set_footer(text=f"Biome: {biome.title()}")
         delivery=self.encounter_delivery(channel,conf) if automatic else {"allowed_mentions":discord.AllowedMentions.none()}
         try:
@@ -2714,8 +2714,8 @@ class Pokemon(PokemonNews,commands.Cog):
 
     @pokemon.command(name="events",aliases=["event"])
     async def pokemon_events(self,ctx):
-        """Show Shiny Weekend timing and current shiny odds."""
-        await ctx.send(event_description(weekend_status(await self.config.shiny_weekend_enabled())))
+        """Show holiday/weekend timing and current shiny odds."""
+        await ctx.send(event_description(shiny_status(await self.config.all())))
 
     @pokemon_owner_set.command(name="shinyweekend")
     async def shiny_weekend_setting(self,ctx,enabled:bool=None):
@@ -2725,7 +2725,27 @@ class Pokemon(PokemonNews,commands.Cog):
             except ZoneInfoNotFoundError:
                 await ctx.send("Eastern timezone data is unavailable. Install system tzdata before enabling Shiny Weekend.");return
             await self.config.shiny_weekend_enabled.set(enabled)
-        await ctx.send(event_description(weekend_status(await self.config.shiny_weekend_enabled())))
+        prefix=f"Bot-wide Shiny Weekend {'enabled' if enabled else 'disabled'}. " if enabled is not None else ""
+        await ctx.send(prefix+event_description(shiny_status(await self.config.all())))
+
+    @pokemon_owner_set.command(name="shinyholiday")
+    async def shiny_holiday_setting(self,ctx,enabled:bool=None):
+        """Enable automatic annual U.S. holiday weeks with 8x shiny odds.
+
+        True enables the recurring calendar; false disables it. No dates needed.
+        Includes the 11 recurring federal holidays plus Valentine's Day, Easter,
+        and Halloween. Each lasts three days before, the holiday, and three days
+        after in U.S. Eastern. Touching weeks join into one continuous event.
+        Holiday odds replace weekend odds bot-wide. Starts and ends automatically;
+        omit the argument for status, or use poke events for the next holiday.
+        """
+        if enabled is not None:
+            try:shiny_status({"shiny_holiday_enabled":enabled})
+            except ZoneInfoNotFoundError:
+                await ctx.send("Eastern timezone data is unavailable. Install system tzdata before enabling Shiny Holiday.");return
+            await self.config.shiny_holiday_enabled.set(enabled)
+        prefix=f"Bot-wide automatic U.S. Shiny Holidays {'enabled' if enabled else 'disabled'}. " if enabled is not None else ""
+        await ctx.send(prefix+event_description(shiny_status(await self.config.all())))
 
     @pokemon_owner_set.command(name="announce")
     async def pokemon_announce(self,ctx,*,message:str):

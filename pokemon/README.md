@@ -256,3 +256,29 @@ for opted-in servers on this bot instance. The latest 20 posts are retained; up 
 three queued posts per server are delivered each minute. Independent bot installations
 receive bundled version notes when upgraded; they do not share a remote news feed.
 No channel is subscribed and no production event is enabled automatically.
+
+### Automatic U.S. Shiny Holidays (1.5.1)
+
+Enable once with `[p]pokemonownerset shinyholiday true`. No dates are needed:
+the built-in calendar repeats yearly, including movable holidays. It covers New
+Year's Day, Martin Luther King Jr. Day, Valentine's Day, Presidents Day, Easter,
+Memorial Day, Juneteenth, Independence Day, Labor Day, Columbus Day / Indigenous
+Peoples' Day, Halloween, Veterans Day, Thanksgiving, and Christmas Day.
+
+Each event runs from midnight three days before the holiday through midnight
+four days after it (seven calendar days, holiday in the middle), in America/New_York
+with daylight saving observed. Actual holiday dates are used, rather than substitute
+weekday days off. Touching/overlapping windows join into one continuous event, so
+Christmas and New Year's run December 22 through January 4, ending January 5.
+
+New wild encounters get **8× shiny odds (1/512)** during holiday weeks, replacing
+rather than stacking with Shiny Weekend. Outside them, the weekend schedule or
+normal 1/4,096 odds resumes. `[p]poke events` shows current odds, holiday names,
+and the next holiday window. `[p]pokemonownerset shinyholiday false` disables the
+calendar. It defaults off. Announcement subscribers get automatic start/end notices;
+existing encounters, Eggs, and starters keep their original shiny results.
+
+Calendar rules follow [OPM's recurring federal holiday dates](https://www.opm.gov/frequently-asked-questions/pay-and-leave-faq/pay-administration/what-are-federal-holidays/)
+and [USNO's Gregorian Easter calculation](https://aa.usno.navy.mil/faq/easter).
+Valentine's Day and Halloween are additional game events. Dates are computed locally;
+no external holiday service, annual setup, or new dependency is required.
