@@ -12,7 +12,7 @@ import discord
 from discord.ext import tasks
 from redbot.core import Config,bank,commands
 from redbot.core.data_manager import cog_data_path
-from .news import PokemonNews,weekend_status,shiny_status,holiday_window,event_description,initial_state
+from .news import PokemonNews,weekend_status,shiny_status,event_description,initial_state
 from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
 from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page,mart_page
@@ -65,7 +65,7 @@ def bag_entries(conf,page=0):
     pages=max(1,(len(entries)+BAG_PAGE_SIZE-1)//BAG_PAGE_SIZE);page=max(0,min(pages-1,page))
     return entries[page*BAG_PAGE_SIZE:(page+1)*BAG_PAGE_SIZE],page,pages
 
-GLOBAL={"shiny_holiday_date":None,"shiny_weekend_enabled":False,"pokemon_news_sequence":0,"pokemon_news_queue":[],"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2,3,4,5],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
+GLOBAL={"shiny_holiday_enabled":False,"shiny_weekend_enabled":False,"pokemon_news_sequence":0,"pokemon_news_queue":[],"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2,3,4,5],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
 BOX_SIZE=30
 MAX_BOXES=8
 PARTY_SIZE=6
@@ -2729,31 +2729,23 @@ class Pokemon(PokemonNews,commands.Cog):
         await ctx.send(prefix+event_description(shiny_status(await self.config.all())))
 
     @pokemon_owner_set.command(name="shinyholiday")
-    async def shiny_holiday_setting(self,ctx,enabled:bool=None,holiday_date:str=None):
-        """Schedule 8x shiny odds for seven days centered on YYYY-MM-DD.
+    async def shiny_holiday_setting(self,ctx,enabled:bool=None):
+        """Enable automatic annual U.S. holiday weeks with 8x shiny odds.
 
-        Use shinyholiday true 2026-12-25 for December 22-28 in U.S. Eastern.
-        Ends automatically at midnight starting December 29. False cancels;
-        omit arguments for status. Holiday odds replace weekend odds bot-wide.
+        True enables the recurring calendar; false disables it. No dates needed.
+        Includes the 11 recurring federal holidays plus Valentine's Day, Easter,
+        and Halloween. Each lasts three days before, the holiday, and three days
+        after in U.S. Eastern. Touching weeks join into one continuous event.
+        Holiday odds replace weekend odds bot-wide. Starts and ends automatically;
+        omit the argument for status, or use poke events for the next holiday.
         """
-        if enabled is True:
-            if not holiday_date:
-                await ctx.send("Choose a holiday date: `pokemonownerset shinyholiday true YYYY-MM-DD`. The event covers three days before, the holiday, and three days after in U.S. Eastern.");return
-            try:
-                start,end=holiday_window(holiday_date)
-            except (ValueError,OverflowError):
-                await ctx.send("Use a valid holiday date in YYYY-MM-DD format.");return
+        if enabled is not None:
+            try:shiny_status({"shiny_holiday_enabled":enabled})
             except ZoneInfoNotFoundError:
-                await ctx.send("Eastern timezone data is unavailable. Install system tzdata before scheduling Shiny Holiday.");return
-            if datetime.now(timezone.utc)>=end:
-                await ctx.send("That holiday week has already ended. Choose a current or future holiday date.");return
-            await self.config.shiny_holiday_date.set(holiday_date)
-            await ctx.send(f"Bot-wide Shiny Holiday scheduled: **8× odds (1/512)** from <t:{int(start.timestamp())}:F> until <t:{int(end.timestamp())}:F>. It ends automatically and replaces the weekend bonus.")
-        elif enabled is False:
-            await self.config.shiny_holiday_date.set(None)
-            await ctx.send("Bot-wide Shiny Holiday cancelled. " + event_description(shiny_status(await self.config.all())))
-        else:
-            await ctx.send(event_description(shiny_status(await self.config.all())))
+                await ctx.send("Eastern timezone data is unavailable. Install system tzdata before enabling Shiny Holiday.");return
+            await self.config.shiny_holiday_enabled.set(enabled)
+        prefix=f"Bot-wide automatic U.S. Shiny Holidays {'enabled' if enabled else 'disabled'}. " if enabled is not None else ""
+        await ctx.send(prefix+event_description(shiny_status(await self.config.all())))
 
     @pokemon_owner_set.command(name="announce")
     async def pokemon_announce(self,ctx,*,message:str):

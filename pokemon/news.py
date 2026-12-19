@@ -2,13 +2,14 @@
 import asyncio
 import logging
 from datetime import date, datetime, time, timedelta, timezone
+from functools import lru_cache
 from zoneinfo import ZoneInfo
 
 import discord
 from discord.ext import tasks
 
 log = logging.getLogger("red.sick-cogs.Pokemon.news")
-RELEASE_NOTES = {"1.5.1": "Schedule a seven-day Shiny Holiday centered on a chosen date with 8× wild shiny odds (1/512), automatic expiry, and server announcement notices.", "1.5.0": "Shiny Weekend adds 4× shiny odds from Friday 5 PM through Sunday night (U.S. Eastern). Servers can subscribe to event and Pokémon update announcements."}
+RELEASE_NOTES = {"1.5.1": "Enable automatic annual U.S. Shiny Holiday weeks with 8× wild shiny odds (1/512), automatic start/end, and server announcement notices.", "1.5.0": "Shiny Weekend adds 4× shiny odds from Friday 5 PM through Sunday night (U.S. Eastern). Servers can subscribe to event and Pokémon update announcements."}
 
 
 def weekend_status(enabled=False, now=None):
@@ -27,33 +28,96 @@ def weekend_status(enabled=False, now=None):
             "odds": 1024 if active else 4096, "start": start, "end": end}
 
 
-def holiday_window(holiday_date):
-    """Seven Eastern calendar days centered on an ISO holiday date."""
-    day = date.fromisoformat(holiday_date)
-    if day.isoformat() != holiday_date:
-        raise ValueError("Use YYYY-MM-DD")
+def nth_weekday(year, month, weekday, occurrence):
+    first = date(year, month, 1)
+    return first + timedelta(days=(weekday - first.weekday()) % 7 + 7 * (occurrence - 1))
+
+
+def easter_sunday(year):
+    """Gregorian Easter using the Oudin algorithm published by USNO."""
+    century = year // 100
+    golden = year % 19
+    correction = int((century - 17) / 25)
+    epact = (century - century // 4 - (century - correction) // 3 + 19 * golden + 15) % 30
+    epact -= (epact // 28) * (1 - (epact // 28) * (29 // (epact + 1)) * ((21 - golden) // 11))
+    weekday = (year + year // 4 + epact + 2 - century + century // 4) % 7
+    offset = epact - weekday
+    month = 3 + (offset + 40) // 44
+    return date(year, month, offset + 28 - 31 * (month // 4))
+
+
+@lru_cache(maxsize=8)
+def us_holidays(year):
+    """Recurring federal holidays plus three popular U.S. celebrations.
+
+    Use actual holiday dates, not substitute federal employee days off.
+    Federal rules: https://www.opm.gov/frequently-asked-questions/pay-and-leave-faq/pay-administration/what-are-federal-holidays/
+    Easter: https://aa.usno.navy.mil/faq/easter
+    """
+    last_may = date(year, 5, 31)
+    return tuple(sorted((
+        (date(year, 1, 1), "New Year's Day"),
+        (nth_weekday(year, 1, 0, 3), "Martin Luther King Jr. Day"),
+        (date(year, 2, 14), "Valentine's Day"),
+        (nth_weekday(year, 2, 0, 3), "Presidents Day"),
+        (easter_sunday(year), "Easter"),
+        (last_may - timedelta(days=last_may.weekday()), "Memorial Day"),
+        (date(year, 6, 19), "Juneteenth"),
+        (date(year, 7, 4), "Independence Day"),
+        (nth_weekday(year, 9, 0, 1), "Labor Day"),
+        (nth_weekday(year, 10, 0, 2), "Columbus Day / Indigenous Peoples' Day"),
+        (date(year, 10, 31), "Halloween"),
+        (date(year, 11, 11), "Veterans Day"),
+        (nth_weekday(year, 11, 3, 4), "Thanksgiving"),
+        (date(year, 12, 25), "Christmas Day"),
+    )))
+
+
+def holiday_window(day):
+    """Seven Eastern calendar days centered on a holiday."""
     zone = ZoneInfo("America/New_York")
     return (datetime.combine(day - timedelta(days=3), time(), zone),
             datetime.combine(day + timedelta(days=4), time(), zone))
 
 
+@lru_cache(maxsize=8)
+def holiday_periods(year):
+    """Merge touching holiday weeks, including Christmas into New Year."""
+    windows = sorted(((*holiday_window(day), name) for y in range(year - 1, year + 2)
+                      for day, name in us_holidays(y)), key=lambda window: window[0])
+    merged = []
+    for start, end, name in windows:
+        if merged and start <= merged[-1][1]:
+            previous_start, previous_end, names = merged[-1]
+            merged[-1] = (previous_start, max(previous_end, end), names + (name,))
+        else:
+            merged.append((start, end, (name,)))
+    return tuple(merged)
+
+
 def shiny_status(policy, now=None):
     now = now or datetime.now(timezone.utc)
-    holiday = policy.get("shiny_holiday_date")
-    if holiday:
-        start, end = holiday_window(holiday)
-        if start <= now < end:
-            return {"active": True, "event": "holiday:" + holiday, "odds": 512,
-                    "holiday": holiday, "start": start, "end": end}
+    holiday_enabled = policy.get("shiny_holiday_enabled", False)
+    upcoming = None
+    if holiday_enabled:
+        local = now.astimezone(ZoneInfo("America/New_York"))
+        for start, end, names in holiday_periods(local.year):
+            if start <= now < end:
+                return {"active": True, "event": "holiday:" + start.date().isoformat(), "odds": 512,
+                        "holiday": ", ".join(names), "start": start, "end": end}
+            if now < start:
+                upcoming = (", ".join(names), start, end)
+                break
     status = weekend_status(policy.get("shiny_weekend_enabled", False), now)
-    if holiday and now < start:
-        status["upcoming_holiday"] = (holiday, start, end)
+    status["holiday_enabled"] = holiday_enabled
+    if upcoming:
+        status["upcoming_holiday"] = upcoming
     return status
 
 
 def event_description(status):
     if status.get("holiday"):
-        return ("**Shiny Holiday is live!** Shiny odds are **8× higher: 1/512**. "
+        return (f"**Shiny Holiday is live: {status['holiday']}!** Shiny odds are **8× higher: 1/512**. "
                 f"Ends <t:{int(status['end'].timestamp())}:F>.\n"
                 "The holiday bonus replaces the weekend bonus; they do not stack.")
     if "start" not in status:
@@ -65,8 +129,10 @@ def event_description(status):
                 f"<t:{int(boundary.timestamp())}:F>.\nEvery Friday at 5 PM through Monday at midnight, U.S. Eastern (daylight saving observed).")
     if status.get("upcoming_holiday"):
         holiday, start, end = status["upcoming_holiday"]
-        text += (f"\nScheduled Shiny Holiday ({holiday}): **8× odds, 1/512**, "
+        text += (f"\nNext automatic Shiny Holiday ({holiday}): **8× odds, 1/512**, "
                  f"<t:{int(start.timestamp())}:F> to <t:{int(end.timestamp())}:F>.")
+    if not status.get("holiday_enabled"):
+        text += "\nAutomatic U.S. Shiny Holidays are disabled."
     return text
 
 
