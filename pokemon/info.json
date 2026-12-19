@@ -4,7 +4,7 @@
   ],
   "description": "A nostalgic catching RPG with 649 Pokemon, cumulative server region limits, 40 regional Gyms, persistent badges, trading, and retro battle scenes.",
   "disabled": false,
-  "end_user_data_statement": "This cog stores Discord user IDs, globally owned Pokemon, party selections, inventory counts, persistent Pokemon health/status, friendship, held items, saved special-move effects, IVs/EVs/natures/abilities, Pay Day Mart credit, Day Care parents and pre-rolled Eggs with hatching progress, badges, original starter choice, selected Gym region, League runs/team reservations and Hall of Fame records, healing-item counts, catch provenance, Pokedex and trainer-card display preferences, active battles, restart-safe trade journals, and guild/channel spawn and Pokemon Center configuration. User deletion removes the requesting user\u2019s collection and active encounters, cancels pending trade offers, and preserves any already-completed transfer.",
+  "end_user_data_statement": "This cog stores Discord user IDs, globally owned Pokemon, party selections, inventory counts, persistent Pokemon health/status, friendship, held items, saved special-move effects, IVs/EVs/natures/abilities, Pay Day Mart credit, Day Care parents and pre-rolled Eggs with hatching progress, badges, original starter choice, selected Gym region, League runs/team reservations and Hall of Fame records, healing-item counts, catch provenance, Pokedex and trainer-card display preferences, active battles, restart-safe trade journals, and guild/channel spawn and Pokemon Center configuration. User deletion removes the requesting user\u2019s collection and active encounters, cancels pending trade offers, and preserves any already-completed transfer. Stores opt-in announcement channel IDs, delivery markers, and the latest 20 bot-owner Pok\u00e9mon announcements.",
   "hidden": false,
   "install_msg": "Configure an opt-in channel with `[p]pokemonset channel #channel`, then choose a starter with `[p]pokemon starter bulbasaur`. This is an unofficial noncommercial game.",
   "min_bot_version": "3.5.0",
@@ -29,5 +29,5 @@
     "battles"
   ],
   "type": "COG",
-  "version": "1.4.49"
+  "version": "1.5.0"
 }
