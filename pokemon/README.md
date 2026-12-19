@@ -218,3 +218,19 @@ All fifteen starter choices begin in Kanto. Story campaigns unlock in order: Kan
 Shop stock is independent of Gym progress. Poké Balls, Great Balls, Ultra Balls, Potions and Revives are available for configured credits from zero badges, and the other departments retain their stock and prices. Catching-focused trainers can buy better balls and recover their party without winning Gyms. Select an item, then press Buy repeatedly for one unit per click, or use the existing bulk command. Credit, Pay Day, quantity and refund checks still apply. Badge-based shop locks were considered and removed before release; Gym badges continue to unlock later story campaigns. No new badge supply rewards are introduced by this change.
 
 Server generation/region settings still control only wild encounters: an all-generation server can spawn newer species, and those Pokémon may battle Kanto Gyms. Existing Pokémon, items, badges and League history are preserved. Already-owned or rewarded supplies remain usable regardless of purchase unlocks. Out-of-order badges earned before this change remain saved and count when earlier gaps are filled. A saved campaign selection beyond the unlocked story frontier displays/starts the earliest unfinished campaign without rewriting that selection or the badges. Already-running battles settle normally; an existing Johto League run can finish even if its profile predates the Kanto prerequisite. No profile reset or bulk data migration is performed.
+
+### Battle delivery latency (1.4.49)
+
+New-species catches include a **New Pokedex entry** notice in the saved battle result,
+so the initial text update identifies a first catch before the separate registration
+artwork is ready. Slow battle artwork still clears the previous image and publishes
+current HP/state/controls after the existing half-second grace. Artwork gets at most
+five further seconds; a timeout keeps the authoritative text and releases the turn
+instead of holding action locks indefinitely for optional images.
+
+Gym/result trainer avatars have a one-second fetch budget and a bounded five-minute
+memory cache, with short negative caching when unavailable. Sprite/item/cover cache
+reads, image verification, atomic writes and cache pruning run in worker threads.
+Concurrent cache fills use separate temporary files. These measures reduce rendering
+and storage delays within the cog; Discord or host-wide event-loop stalls can still
+increase observed delivery time. Collection, catch, XP and battle rules are unchanged.

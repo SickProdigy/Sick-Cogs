@@ -4,6 +4,7 @@ import asyncio
 import io
 import random
 import textwrap
+import tempfile
 from pathlib import Path
 from urllib.parse import quote,urlparse
 
@@ -97,11 +98,30 @@ class BattleRenderer:
             )
         return self.session
 
+    @staticmethod
+    def _cached_bytes(path,limit):
+        try:
+            if 0<path.stat().st_size<=limit:return path.read_bytes()
+        except OSError:pass
+        return None
+
+    @staticmethod
+    def _cache_image(path,data):
+        with Image.open(io.BytesIO(data)) as image:image.verify()
+        path.parent.mkdir(parents=True,exist_ok=True)
+        temporary=None
+        try:
+            with tempfile.NamedTemporaryFile(dir=path.parent,suffix='.tmp',delete=False) as stream:
+                temporary=Path(stream.name);stream.write(data)
+            temporary.replace(path)
+        finally:
+            if temporary is not None:temporary.unlink(missing_ok=True)
+
     async def get_sprite(self, species_id: int, *, back=False, shiny=False):
         variant = f"{species_id}-{'back' if back else 'front'}-{'shiny' if shiny else 'normal'}.png"
         path = self.cache_dir / variant
-        if path.exists() and 0 < path.stat().st_size <= MAX_SPRITE_BYTES:
-            return path.read_bytes()
+        cached=await asyncio.to_thread(self._cached_bytes,path,MAX_SPRITE_BYTES)
+        if cached is not None:return cached
         url = sprite(species_id, back=back, shiny=shiny)
         if (urlparse(url).hostname or "").casefold() != SPRITE_HOST:
             raise RenderError("Sprite provider host is not allowed.")
@@ -117,15 +137,8 @@ class BattleRenderer:
             raise RenderError("Sprite download failed.") from exc
         if not 0 < len(data) <= MAX_SPRITE_BYTES:
             raise RenderError("Sprite file size is invalid.")
-        try:
-            with Image.open(io.BytesIO(data)) as image:
-                image.verify()
-        except Exception as exc:
-            raise RenderError("Sprite image is invalid.") from exc
-        self.cache_dir.mkdir(parents=True, exist_ok=True)
-        temporary = path.with_suffix(".tmp")
-        temporary.write_bytes(data)
-        temporary.replace(path)
+        try:await asyncio.to_thread(self._cache_image,path,data)
+        except Exception as exc:raise RenderError("Sprite image could not be cached.") from exc
         await self._prune()
         return data
 
@@ -134,7 +147,8 @@ class BattleRenderer:
         name=ITEM_SPRITES.get(str(key))
         if name is None:raise RenderError("Unknown Mart item sprite.")
         path=self.cache_dir/f"item-{name}.png"
-        if path.exists() and 0<path.stat().st_size<=MAX_SPRITE_BYTES:return path.read_bytes()
+        cached=await asyncio.to_thread(self._cached_bytes,path,MAX_SPRITE_BYTES)
+        if cached is not None:return cached
         url=f"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/{name}.png"
         session=await self._session()
         try:
@@ -144,15 +158,15 @@ class BattleRenderer:
                 data=await response.read()
         except (aiohttp.ClientError,asyncio.TimeoutError) as exc:raise RenderError("Item sprite download failed.") from exc
         if not 0<len(data)<=MAX_SPRITE_BYTES:raise RenderError("Item sprite file size is invalid.")
-        try:
-            with Image.open(io.BytesIO(data)) as image:image.verify()
-        except Exception as exc:raise RenderError("Item sprite is invalid.") from exc
-        self.cache_dir.mkdir(parents=True,exist_ok=True);temporary=path.with_suffix(".tmp");temporary.write_bytes(data);temporary.replace(path);await self._prune();return data
+        try:await asyncio.to_thread(self._cache_image,path,data)
+        except Exception as exc:raise RenderError("Item sprite could not be cached.") from exc
+        await self._prune();return data
 
     async def get_cover(self,entry):
         label,repo,path=entry;key=label.casefold().replace(" ","-").replace("!","").replace("/","-").replace(",","").replace("’","")
         cached=self.cache_dir/f"cover-{key}.img"
-        if cached.exists() and 0<cached.stat().st_size<=MAX_COVER_BYTES:return cached.read_bytes()
+        data=await asyncio.to_thread(self._cached_bytes,cached,MAX_COVER_BYTES)
+        if data is not None:return data
         url=path if repo is None else f"https://raw.githubusercontent.com/libretro-thumbnails/{repo}/master/Named_Boxarts/{quote(path)}"
         host=(urlparse(url).hostname or "").casefold()
         if host not in {"raw.githubusercontent.com","upload.wikimedia.org"}:raise RenderError("Cover-art provider host is not allowed.")
@@ -164,22 +178,21 @@ class BattleRenderer:
                 data=await response.read()
         except (aiohttp.ClientError,asyncio.TimeoutError) as exc:raise RenderError("Cover-art download failed.") from exc
         if not 0<len(data)<=MAX_COVER_BYTES:raise RenderError("Cover-art file size is invalid.")
-        try:
-            with Image.open(io.BytesIO(data)) as image:image.verify()
-        except Exception as exc:raise RenderError("Cover-art image is invalid.") from exc
-        self.cache_dir.mkdir(parents=True,exist_ok=True);temporary=cached.with_suffix(".tmp");temporary.write_bytes(data);temporary.replace(cached);return data
+        try:await asyncio.to_thread(self._cache_image,cached,data)
+        except Exception as exc:raise RenderError("Cover-art image could not be cached.") from exc
+        return data
 
     async def _prune(self):
-        files = sorted(
-            self.cache_dir.glob("*.png"),
-            key=lambda item: item.stat().st_mtime,
-            reverse=True,
-        )
-        for path in files[500:]:
-            try:
-                path.unlink()
-            except OSError:
-                pass
+        await asyncio.to_thread(self._prune_sync)
+
+    def _prune_sync(self):
+        files=[]
+        for path in self.cache_dir.glob('*.png'):
+            try:files.append((path.stat().st_mtime,path))
+            except OSError:continue
+        for _,path in sorted(files,reverse=True)[500:]:
+            try:path.unlink()
+            except OSError:pass
 
     async def _render(self, callback, *args):
         async with self.render_slots:
