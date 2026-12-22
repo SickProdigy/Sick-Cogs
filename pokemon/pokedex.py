@@ -1,7 +1,7 @@
 import math
 from dataclasses import dataclass,field
 import discord
-from .data import SPECIES,generation_for,sprite
+from .data import SPECIES,generation_for
 PAGE_SIZE=15
 STYLE_DEFAULT="retro"
 FENCE=chr(96)*3
@@ -73,7 +73,6 @@ class RetroStyle(PokedexStyle):
         state=self.status(session,item.id);name=item.name.upper() if state!="unseen" else "???";mark={"caught":"CAUGHT","seen":"SEEN","unseen":"UNKNOWN"}[state]
         box=["+----------------------+",f"| #{item.id:03d} {name[:14]:<14} |",f"| {mark:<20} |","+----------------------+"]
         embed=discord.Embed(title="POKEDEX DATA",description="\n".join([FENCE,*box,FENCE,*self.details(session,item)]),color=discord.Color.red())
-        if state!="unseen":embed.set_thumbnail(url=sprite(item.id))
         embed.set_footer(text=f"Generation {session.generation} · Entry #{item.id:03d}");return embed
 
 class CompactStyle(PokedexStyle):
@@ -88,7 +87,6 @@ class CompactStyle(PokedexStyle):
     def detail_embed(self,session,item):
         state=self.status(session,item.id);name=item.name if state!="unseen" else "Unknown Pokemon"
         embed=discord.Embed(title=f"#{item.id:03d} | {name}",description="\n".join(self.details(session,item)),color=discord.Color.blurple())
-        if state!="unseen":embed.set_thumbnail(url=sprite(item.id))
         embed.set_footer(text=f"Generation {session.generation} · Entry #{item.id:03d}");return embed
 
 POKEDEX_STYLES={x.key:x for x in (RetroStyle(),CompactStyle())}
@@ -146,7 +144,10 @@ class PokedexView(discord.ui.View):
         self.filter.label=f"Filter: {self.session.filter_name.title()}"
         for item in (self.previous,self.details,self.next,self.search,self.filter):self.add_item(item)
         self.add_item(GenerationSelect(self));self.add_item(EntrySelect(self))
-    async def refresh(self,interaction):await interaction.response.edit_message(embed=render_pokedex(self.session),view=self)
+    async def refresh(self,interaction):
+        await interaction.response.defer()
+        embed, files = await self.cog.pokedex_card(self.session)
+        await interaction.edit_original_response(embed=embed,attachments=files,view=self)
     @discord.ui.button(label="Previous",style=discord.ButtonStyle.secondary,row=0)
     async def previous(self,interaction,button):
         self.session.page-=1;self.session.selected_id=None;self.rebuild();await self.refresh(interaction)
