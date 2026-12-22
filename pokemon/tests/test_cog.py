@@ -1,3 +1,4 @@
+import random
 import asyncio
 import io
 import discord
@@ -11,9 +12,9 @@ from unittest.mock import AsyncMock, patch
 
 from pokemon.catalog import PokemonCatalog
 from pokemon.data import SPECIES
-from pokemon.gyms import COMPLETED_GYMS,KANTO_GYMS,JOHTO_GYMS,REGION_GYMS,badge_case,gym_status_embed,next_gym,trainer_profile_embed
+from pokemon.gyms import COMPLETED_GYMS,KANTO_GYMS,JOHTO_GYMS,REGION_GYMS,selected_area,gym_status_embed,next_gym,trainer_profile_embed
 from pokemon.models import Battle,OwnedPokemon,pokemon_max_hp
-from pokemon.pokemon import BIOMES, GLOBAL, GUILD, USER, MART_ITEMS, PACE, SPAWN_PROFILES, STONE_EVOLUTIONS, TRADE_EVOLUTIONS, Pokemon, active_guild_encounters, effective_center_cooldown, effective_concurrency, effective_encounter_timeout, effective_timer_minutes, jittered_spawn_due, activity_weight, authentic_moves_raw, available_species, biome_weight, bounded_pace, effective_generations, encounter_gender, encounter_is_expired, encounter_shiny, encounter_level, encounter_needs_level_migration, encounter_returns_after_timeout, first_pokedex_registration, format_quiet_clock, parse_quiet_clock, quiet_hours_active, grant_mart_item, mart_item_key, mart_prices, mart_purchase, migrate_ball_items, migrated_pokedex_stats, minimum_spawn_level, pace_for_settings, pokemon_needs_center, rarity_tier, scaled_wild_level, spawn_weight, repair_underleveled_evolution_moves, store_caught_pokemon, vip_pack_values
+from pokemon.pokemon import BIOMES, GLOBAL, GUILD, USER, MART_ITEMS, PACE, SPAWN_PROFILES, STONE_EVOLUTIONS, TRADE_EVOLUTIONS, Pokemon, active_guild_encounters, effective_center_cooldown, effective_concurrency, effective_encounter_timeout, effective_timer_minutes, jittered_spawn_due, activity_weight, authentic_moves_raw, available_species, biome_weight, bounded_pace, effective_generations, encounter_gender, encounter_is_expired, encounter_shiny, encounter_needs_level_migration, encounter_returns_after_timeout, first_pokedex_registration, format_quiet_clock, parse_quiet_clock, quiet_hours_active, grant_mart_item, mart_item_key, mart_prices, mart_purchase, migrate_ball_items, migrated_pokedex_stats, minimum_spawn_level, pace_for_settings, pokemon_needs_center, rarity_tier, scaled_wild_level, spawn_weight, repair_underleveled_evolution_moves, store_caught_pokemon, vip_pack_values
 from pokemon.pokedex import POKEDEX_STYLES, PokedexSession, PokedexView, generation_entries, render_pokedex, resolve_style
 from pokemon.tests.test_models import battle
 from pokemon.views import BagView, BattleView, EncounterView, CollectionBrowserView, FieldBagView, FieldMedicineView, FieldStoneView, FieldEvolutionResultView, ReleasePokemonView, FightView, PartyPlacementView, PartyView, StarterView, MainMenuView, TradeView, TradeLobbyView, TradeCollectionView, GymChallengeView
@@ -123,11 +124,16 @@ class CogPolicyTests(unittest.TestCase):
     def test_activity_weight_is_bounded(self):
         self.assertEqual([activity_weight(n) for n in (0, 1, 2, 8)], [1, 1, 2, 3])
 
-    def test_spawn_level_uses_strongest_recent_trainer_with_cap(self):
-        self.assertEqual(encounter_level([]),1)
-        self.assertEqual(encounter_level([4,20,10]),20)
-        self.assertEqual(encounter_level([4,20,10],4),24)
-        self.assertEqual(encounter_level([-4,200],4),100)
+    def test_regional_area_unlocks_and_revisits(self):
+        badges = []
+        for region, leaders in REGION_GYMS.items():
+            conf = {"gym_region": region, "badges": badges}
+            self.assertEqual((selected_area(conf).low, selected_area(conf).high), (2, 5))
+            for gym, low in zip(leaders, (6, 12, 12, 20, 20, 34, 34, 48)):
+                badges.append(gym.key)
+                self.assertEqual(selected_area(conf).low, low)
+            conf["wild_areas"] = {region: "Opening Route"}
+            self.assertEqual(selected_area(conf).low, 2)
 
     def test_spawn_gender_obeys_species_ratio(self):
         female_rng=SimpleNamespace(randrange=lambda maximum:0)
@@ -354,12 +360,12 @@ class GymProgressionTests(unittest.TestCase):
         self.assertIn("Misty",profile.footer.text);self.assertNotIn("Locked",profile.footer.text)
         self.assertEqual([field.name for field in profile.fields],["Badge Case · 1/40","Pokedex","Collection","Partner"])
         self.assertFalse(profile.fields[1].inline);self.assertFalse(profile.fields[2].inline)
-        self.assertEqual(badge_case(["boulder"]).count("◻️"),7)
+        self.assertIn("Next badge: Cascade Badge",profile.fields[0].value)
         status=gym_status_embed(user,conf,"!poke gym challenge","attachment://gym-leader-misty.png")
         self.assertEqual(status.fields[1].value,"Misty · Cerulean City");self.assertNotIn("Poke Balls",status.fields[1].value);self.assertNotIn("Staryu",status.fields[1].value);self.assertNotIn("Starmie",status.fields[1].value);self.assertIn("!poke gym challenge",status.footer.text)
         self.assertEqual(status.thumbnail.url,"attachment://gym-leader-misty.png")
         locked=gym_status_embed(user,{**conf,"badges":["boulder","cascade"]},"!poke gym challenge")
-        self.assertEqual(locked.fields[1].value,"Lt. Surge · Vermilion City");self.assertNotIn("Locked",locked.fields[1].name)
+        self.assertEqual(locked.fields[2].value,"Thunder Badge");self.assertEqual(locked.fields[1].value,"Lt. Surge · Vermilion City");self.assertNotIn("Locked",locked.fields[1].name)
 
 
 class PokedexTests(unittest.TestCase):
@@ -504,12 +510,11 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         message=SimpleNamespace(guild=SimpleNamespace(id=42),channel=SimpleNamespace(id=10),author=SimpleNamespace(id=7,bot=False),content="hello trainers")
 
         await cog.record_activity(message)
-        with patch("pokemon.pokemon.random.SystemRandom.choice",return_value=0):
-            level=await cog.spawn_level(42)
+        region, area = await cog.spawn_area(10, random.Random(1))
 
-        self.assertEqual(level,6)
+        self.assertEqual((region, area.low, area.high), ("kanto", 2, 5))
         self.assertEqual(cog.activity,{})
-        self.assertIn(7,cog.recent_trainers[42])
+        self.assertIn(7,cog.recent_trainers[10])
 
     async def test_completed_member_commands_count_as_activity_without_repeat_farming(self):
         conf={"enabled":True,"spawn_mode":"activity","channels":[10],"active_encounter":None,"threshold_min":8,"threshold_max":15,"threshold":12,"spawn_cooldown":120,"last_spawn_at":None,"activity":0}
@@ -622,6 +627,46 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         interaction.edit_original_response.assert_awaited_once()
         self.assertNotIn("message_sync_pending",encounters.value["9"]);self.assertEqual(encounters.value["9"]["state"],"battle")
 
+    async def test_overdue_encounter_rejects_claim_before_cleanup(self):
+        encounters = StoredEncounters()
+        encounters.value = {"9": {"state": "open", "expires_at": "2020-01-01T00:00:00+00:00"}}
+        cog = Pokemon.__new__(Pokemon)
+        cog.locks, cog.battles = {}, {}
+        cog.config = SimpleNamespace(encounters=encounters)
+        reply = AsyncMock()
+        actor = SimpleNamespace(user=SimpleNamespace(id=42), response=SimpleNamespace(send_message=reply))
+        await cog.claim(actor, 9)
+        reply.assert_awaited_once_with("This encounter timed out.", ephemeral=True)
+        self.assertFalse(cog.battles)
+        self.assertTrue(encounter_is_expired(encounters.value["9"], datetime.now(timezone.utc)))
+
+    async def test_two_trainers_claim_same_encounter_once(self):
+        encounters = StoredEncounters()
+        encounters.value = {"9": {"state": "open", "species_id": 79, "level": 1, "level_locked": True,
+                                  "guild_id": 1, "channel_id": 55, "message_id": 99,
+                                  "expires_at": (datetime.now(timezone.utc)+timedelta(minutes=5)).isoformat()}}
+        cog = Pokemon.__new__(Pokemon)
+        cog.locks, cog.battles = {}, {}
+        profiles, actors = {}, []
+        for uid in (41, 42):
+            lead = OwnedPokemon.create(str(uid), 25, 7, seed=1)
+            profiles[uid] = StoredSection(dict(USER, collection=[lead.raw()], party=[lead.instance_id], pokedex_stats={}))
+            actors.append(SimpleNamespace(user=SimpleNamespace(id=uid), response=SimpleNamespace(
+                defer=AsyncMock(), send_message=AsyncMock()), edit_original_response=AsyncMock()))
+        cog.config = SimpleNamespace(user=lambda actor: profiles[actor.id], encounters=encounters,
+                                     guild_from_id=lambda _: SimpleNamespace(battle_timeout=StoredValue(900)))
+        cog.rendered_battle = AsyncMock(return_value=(discord.Embed(title="Battle"), []))
+        await asyncio.gather(*(cog.claim(actor, 9) for actor in actors))
+        winner = encounters.value["9"]["battle"]["user_id"]
+        self.assertEqual(cog.battles[9].user_id, winner)
+        for actor in actors:
+            if actor.user.id == winner:
+                actor.edit_original_response.assert_awaited_once()
+            else:
+                actor.response.send_message.assert_awaited_once_with("This encounter was already claimed.", ephemeral=True)
+                self.assertFalse(profiles[actor.user.id].value["pokedex_stats"])
+        cog.rendered_battle.assert_awaited_once()
+
     async def test_collection_sort_and_party_replacement_hide_instance_ids(self):
         PokemonCatalog(Path(__file__).parents[1] / "gen1.json").load()
         tentacool=OwnedPokemon.create("catch-22",72,5,seed=2);charmander=OwnedPokemon.create("377af4fb",4,1,seed=1)
@@ -650,10 +695,10 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Tentacool",message);self.assertIn("Charmander",message);self.assertNotIn("catch-22",message)
         moving=PartyPlacementView(cog,42,"catch-22",section.value["party"],{"catch-22":tentacool.raw(),"377af4fb":charmander.raw()})
         self.assertEqual([item.label for item in moving.children],["Move to 2: Charmander · Lv.1","Remove from party to release"]);self.assertTrue(moving.children[-1].disabled)
-        source_message=SimpleNamespace(edit=AsyncMock());choice_response=SimpleNamespace(send_message=AsyncMock());choice=SimpleNamespace(user=SimpleNamespace(id=42),message=source_message,response=choice_response)
+        source_message=SimpleNamespace(edit=AsyncMock());choice_response=SimpleNamespace(edit_message=AsyncMock());choice=SimpleNamespace(user=SimpleNamespace(id=42),message=source_message,response=choice_response)
         await cog.collection_party_choice(choice,"catch-22")
-        self.assertEqual(choice_response.send_message.await_args.args[0],"Manage **Tentacool · Lv.5**. Choose a party position or release it.")
-        self.assertEqual([item.label for item in choice_response.send_message.await_args.kwargs["view"].children],["Move to 2: Charmander · Lv.1","Remove from party to release"])
+        self.assertEqual(choice_response.edit_message.await_args.kwargs["content"],"Manage **Tentacool · Lv.5**. Choose a party position or release it.")
+        self.assertEqual([item.label for item in choice_response.edit_message.await_args.kwargs["view"].children],["Move to 2: Charmander · Lv.1","Remove from party to release","Back to collection"])
         cleanup_response=SimpleNamespace(defer=AsyncMock(),edit_message=AsyncMock());cleanup=SimpleNamespace(user=SimpleNamespace(id=42),response=cleanup_response,edit_original_response=AsyncMock())
         cog.rendered_collection=AsyncMock(return_value=(discord.Embed(title="Updated collection"),[],2,3,[]))
         await cog.place_collection_pokemon(cleanup,"catch-22","377af4fb",source_message,page=2,sort="level_desc")
@@ -976,7 +1021,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         record={"trade_id":8,"state":"offered","offerer_id":10,"recipient_id":20,"offered_id":"kadabra","requested_id":"machoke"};trades=StoredValue({"8":record});sections={10:offerer,20:recipient};cog=Pokemon.__new__(Pokemon);cog.locks={};cog.battles={};cog.config=SimpleNamespace(trades=trades,user_from_id=lambda uid:sections[uid])
         settled=await cog.settle_trade(8);received_offer=OwnedPokemon.from_raw(recipient.value["collection"][0]);received_request=OwnedPokemon.from_raw(offerer.value["collection"][0])
         self.assertEqual((received_offer.species_id,received_offer.level,received_offer.moves),(65,16,kadabra_moves));self.assertEqual((received_request.species_id,received_request.level,received_request.moves),(68,28,machoke_moves));self.assertEqual(len(settled["evolutions"]),2);self.assertIn(65,recipient.value["pokedex_caught"]);self.assertIn(68,offerer.value["pokedex_caught"]);self.assertIsNone(await cog.settle_trade(8))
-        self.assertEqual(TRADE_EVOLUTIONS,{64:65,67:68,75:76,93:94})
+        self.assertEqual(TRADE_EVOLUTIONS,{64:65,67:68,75:76,93:94,525:526,533:534})
 
     async def test_trade_evolution_sends_generated_reveal_card(self):
         evolved=OwnedPokemon.create("kadabra",65,16,seed=2).raw();sections={10:StoredSection({"collection":[]}),20:StoredSection({"collection":[evolved]})};cog=Pokemon.__new__(Pokemon);cog.config=SimpleNamespace(user_from_id=lambda uid:sections[uid]);cog.rendered_progression=AsyncMock(return_value=(discord.Embed(title="Kadabra evolved!"),[]))
@@ -1107,7 +1152,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         ctx=SimpleNamespace(author=SimpleNamespace(id=42),clean_prefix="!",send=AsyncMock())
         await Pokemon.gym.callback(cog,ctx)
         sent=ctx.send.await_args.kwargs;self.assertIn("!poke gym challenge",sent["embed"].footer.text);self.assertEqual(sent["view"].challenge.label,"Challenge Brock")
-        self.assertEqual(sent["embed"].thumbnail.url,"attachment://gym-leader-boulder.png");self.assertEqual(sent["files"][0].filename,"gym-leader-boulder.png");sent["files"][0].close()
+        self.assertEqual(sent["embed"].thumbnail.url,"attachment://gym-leader-boulder.png");self.assertEqual(sent["files"][0].filename,"gym-leader-boulder.png");self.assertEqual(sent["embed"].image.url,"attachment://gym-badges.png");self.assertEqual(sent["files"][1].filename,"gym-badges.png");sent["files"][0].close();sent["files"][1].close()
 
     async def test_unfinished_next_gym_is_locked_in_ui_and_authoritative_path(self):
         conf={"badges":["boulder","cascade"],"collection":[],"party":[]};section=StoredSection(conf)
@@ -1116,8 +1161,35 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         cog.guild_encounters=AsyncMock(return_value={})
         ctx=SimpleNamespace(author=SimpleNamespace(id=42),guild=SimpleNamespace(id=1),channel=SimpleNamespace(id=2),clean_prefix="!",send=AsyncMock())
         with patch("pokemon.pokemon.COMPLETED_GYMS",{"boulder","cascade"}),patch("pokemon.gyms.COMPLETED_GYMS",{"boulder","cascade"}):
-            await Pokemon.gym.callback(cog,ctx);self.assertIsNone(ctx.send.await_args.kwargs["view"]);self.assertIn("Locked",ctx.send.await_args.kwargs["embed"].fields[1].name)
+            await Pokemon.gym.callback(cog,ctx);self.assertNotIn(ctx.send.await_args.kwargs["view"].challenge, ctx.send.await_args.kwargs["view"].children);self.assertIn("Locked",ctx.send.await_args.kwargs["embed"].fields[1].name)
             ctx.send.reset_mock();await cog.start_gym_challenge(ctx.author,ctx.guild,ctx.channel,ctx.send);self.assertIn("under development",ctx.send.await_args.args[0])
+
+    async def test_enter_johto_refreshes_gym_and_preserves_team(self):
+        user = SimpleNamespace(id=42)
+        team = [{"instance_id":"lead", "level":60}]
+        section = StoredSection({"badges":[g.key for g in KANTO_GYMS], "collection":team, "party":["lead"]})
+        cog = Pokemon.__new__(Pokemon)
+        cog.config = SimpleNamespace(user=lambda _:section)
+        cog.battles, cog.locks = {}, {}
+        view = GymChallengeView(cog, user.id, None, section.value)
+        enter = next(button for button in view.children if getattr(button, "label", "") == "Enter Johto")
+        interaction = SimpleNamespace(user=user, channel_id=10, response=SimpleNamespace(defer=AsyncMock()), edit_original_response=AsyncMock())
+        await enter.callback(interaction)
+        updated = interaction.edit_original_response.await_args.kwargs
+        self.assertEqual(updated["view"].challenge.label, "Challenge Falkner")
+        self.assertEqual(section.value["gym_region"], "johto")
+        self.assertEqual((section.value["collection"], section.value["party"]), (team, ["lead"]))
+        self.assertEqual(selected_area(section.value).high, 5)
+        for file in updated["attachments"]:
+            file.close()
+        for kind, value, expected in (("region","hoenn","johto"), ("area","Summit","johto"), ("region","kanto","kanto")):
+            _, error = await cog.update_journey(user, kind, value, expected)
+            self.assertTrue(error)
+        await cog.update_journey(user, "region", "kanto")
+        await cog.update_journey(user, "area", "Opening Route")
+        self.assertEqual(selected_area(section.value).high, 5)
+        await cog.update_journey(user, "area", "auto")
+        self.assertEqual(selected_area(section.value).high, 65)
 
     async def test_gym_challenge_view_is_trainer_scoped(self):
         view=GymChallengeView(SimpleNamespace(),42,"Brock")

@@ -12,25 +12,28 @@ import discord
 from discord.ext import tasks
 from redbot.core import Config,bank,commands
 from redbot.core.data_manager import cog_data_path
+from .news import PokemonNews,weekend_status,shiny_status,event_description,initial_state
 from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
 from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page,mart_page
 from .regions import REGIONS,region_generations,generation_selection_label
-from .data import EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CONTENT,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
+from .data import EVOLUTIONS,MOVE_EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CONTENT,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
 from .daycare import MAX_EGGS,daycare_state,breeding_pair,advance_daycare
-from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,evolution_hint
-from .gyms import COMPLETED_GYMS,GYMS,REGION_GYMS,story_badges,story_region,campaign_unlocked,campaign_lock_message,earned_badges,gym_portrait_key,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
+from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,PAIRED_TRADES,TRADE_EVOLUTIONS,STONE_EVOLUTIONS,stone_target,evolution_hint,level_evolution
+from .gyms import COMPLETED_GYMS,GYMS,REGION_GYMS,selected_area,unlocked_areas,story_badges,story_region,campaign_unlocked,campaign_lock_message,earned_badges,gym_portrait_key,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
 from .pokedex import POKEDEX_STYLES,PokedexSession,PokedexView,render_pokedex,resolve_style
 from .league import TRAINERS,TRAINER_LOADOUTS,LEAGUE_ROUTES,LEAGUE_TRAINERS,league_state,league_unlocked,clear_league_run,settle_league
 from .renderer import BattleRenderer,ENCOUNTER_BACKDROPS,RenderError
-from .views import STARTERS,LeagueChallengeView,HeldItemView,BagView,BattleView,CollectionBrowserView,EncounterView,FieldBagView,FieldMedicineView,FieldStoneView,FieldEvolutionResultView,FightView,MedicineView,MoveLearnView,PartyPlacementView,PartyView,StarterView,MainMenuView,TradeView,TradeLobbyView,TradeSelectionView,GymChallengeView,TradeCollectionView,ReleasePokemonView,MartView,CommandDirectoryView
+from .views import STARTERS,LeagueChallengeView,HeldItemView,BagView,BattleView,CollectionBrowserView,CollectionReturnView,EncounterView,FieldBagView,FieldMedicineView,FieldStoneView,FieldEvolutionResultView,FightView,MedicineView,MoveLearnView,PartyPlacementView,PartyView,StarterView,MainMenuView,TradeView,TradeLobbyView,TradeSelectionView,GymChallengeView,TradeCollectionView,ReleasePokemonView,MartView,CommandDirectoryView
 
 log=logging.getLogger("red.sick-cogs.Pokemon")
 BATTLE_RENDER_GRACE=0.5
+BATTLE_RENDER_LIMIT=5.0
+TRAINER_AVATAR_TIMEOUT=1.0
 CONFIG_IDENTIFIER=813604927242
-GUILD={"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
-USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"starter_species":None,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","league":{},"badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
+GUILD={"announcement_channel_id":None,"announcement_state":{},"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
+USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"starter_species":None,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","wild_areas":{},"league":{},"badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
 HM_MOVES={"cut","fly","surf","strength","flash","rock_smash","waterfall","dive"}
 MACHINE_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["machine"]})
 TUTOR_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["tutor"]})
@@ -46,6 +49,7 @@ MART_ITEMS={
     "leaf_stone":("Leaf Stone","leaf_stone",5000),
     "moon_stone":("Moon Stone","moon_stone",25000),
     "sun_stone":("Sun Stone","sun_stone",5000),
+    **{key:(key.replace("_"," ").title(),key,5000) for key in ("dawn_stone","dusk_stone","shiny_stone")},
     **{key:(label,key,100 if key.endswith("_berry") else 5000) for key,label in HELD_ITEMS.items()},
     **{("hm_" if key in HM_MOVES else "tm_")+key:(("HM " if key in HM_MOVES else "TM ")+MOVES[key].name,("hm_" if key in HM_MOVES else "tm_")+key,5000 if key in HM_MOVES else 1000) for key in MACHINE_MOVES},
     **{"tutor_"+key:("Tutor "+MOVES[key].name,"tutor_"+key,1000) for key in TUTOR_MOVES},
@@ -62,7 +66,7 @@ def bag_entries(conf,page=0):
     pages=max(1,(len(entries)+BAG_PAGE_SIZE-1)//BAG_PAGE_SIZE);page=max(0,min(pages-1,page))
     return entries[page*BAG_PAGE_SIZE:(page+1)*BAG_PAGE_SIZE],page,pages
 
-GLOBAL={"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2,3,4,5],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
+GLOBAL={"shiny_holiday_enabled":False,"shiny_weekend_enabled":False,"pokemon_news_sequence":0,"pokemon_news_queue":[],"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2,3,4,5],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
 BOX_SIZE=30
 MAX_BOXES=8
 PARTY_SIZE=6
@@ -73,15 +77,6 @@ VIP_MAX_COLLECTION=VIP_STORAGE_CAPACITY+PARTY_SIZE
 VIP_CACHE_SECONDS=300
 CENTER_TREATMENT_SECONDS=5
 TRADE_TIMEOUT_SECONDS=900
-TRADE_EVOLUTIONS={64:65,67:68,75:76,93:94}
-STONE_EVOLUTIONS={
-    "fire_stone":{37:38,58:59,133:136},
-    "water_stone":{61:62,90:91,120:121,133:134},
-    "thunder_stone":{25:26,133:135},
-    "leaf_stone":{44:45,70:71,102:103},
-    "moon_stone":{30:31,33:34,35:36,39:40},
-    "sun_stone":{44:182,191:192},
-}
 SERVER_TIMER_MINUTES=(1,10080)
 DEFAULT_SERVER_TIMER_MINUTES=30
 OWNER_TIMER_MINUTES=(1,10080)
@@ -134,12 +129,8 @@ def scaled_wild_level(player_level,offset):
 def activity_weight(active_users):
     return 1+min(2,max(0,active_users-1))
 
-def encounter_level(levels,offset=0):
-    strongest=max((max(1,min(100,int(value))) for value in levels),default=1)
-    return scaled_wild_level(strongest,offset)
-
-def encounter_shiny(rng):
-    return rng.randrange(4096)==0
+def encounter_shiny(rng,odds=4096):
+    return rng.randrange(odds)==0
 
 
 def encounter_needs_level_migration(raw):
@@ -221,6 +212,7 @@ def store_caught_pokemon(conf,pokemon,capacity):
 
 def mart_item_key(value):
     key="".join(character for character in unicodedata.normalize("NFKD",str(value).casefold()) if not unicodedata.combining(character)).replace("-","_").replace(" ","_")
+    if key+"_stone" in STONE_EVOLUTIONS:return key+"_stone"
     return MART_ALIASES.get(key,key) if MART_ALIASES.get(key,key) in MART_ITEMS else None
 
 def mart_purchase(value):
@@ -251,9 +243,12 @@ def evolve_owned_raw(raw,target_species):
     if abilities:pokemon.ability=abilities[0]
     return pokemon.raw(),{"instance_id":pokemon.instance_id,"from":source,"to":pokemon.species_id}
 
-def trade_evolve_raw(raw):
+def trade_evolve_raw(raw, partner=None):
     source=int(raw.get("species_id",0));item=raw.get("held_item","")
     item_target=HELD_TRADE_EVOLUTIONS.get((source,item));target=None if item=="everstone" else item_target or TRADE_EVOLUTIONS.get(source)
+    pair = PAIRED_TRADES.get(source)
+    if pair and partner and int(partner["species_id"]) == pair[0] and "everstone" not in (item, partner.get("held_item")):
+        target = pair[1]
     result,event=evolve_owned_raw(raw,target) if target else (dict(raw),None)
     result["friendship"]=70
     if item_target:result["held_item"]=""
@@ -361,17 +356,18 @@ def authentic_moves_raw(raw):
 
 def repair_underleveled_evolution_moves(raw):
     pokemon=OwnedPokemon.from_raw(raw)
-    if move_source_species(pokemon.species_id,pokemon.level)==pokemon.species_id:return raw
     legacy="-gba-modern-" not in pokemon.catalog_version and pokemon.species_id<=251
+    source = move_source_species(pokemon.species_id, pokemon.level, legacy=legacy)
+    if source == pokemon.species_id:return raw
     direct=legacy_moves_for_level if legacy else direct_moves_for_level
     if tuple(pokemon.moves)!=direct(pokemon.species_id,pokemon.level):return raw
-    old_pp=dict(pokemon.move_pp);pokemon.moves=direct(move_source_species(pokemon.species_id,pokemon.level),pokemon.level)
+    old_pp=dict(pokemon.move_pp);pokemon.moves=direct(source,pokemon.level)
     pokemon.move_pp={key:min(MOVES[key].pp,max(0,int(old_pp.get(key,MOVES[key].pp)))) for key in pokemon.moves}
     return pokemon.raw()
 
-class Pokemon(commands.Cog):
+class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.4.48";__author__="SickProdigy"
+    __version__="1.5.9";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -400,6 +396,7 @@ class Pokemon(commands.Cog):
                 self.bot.add_view(TradeLobbyView(self,int(key),raw),message_id=int(raw["message_id"]))
             elif raw.get("state")=="offered" and raw.get("message_id"):
                 self.bot.add_view(TradeView(self,int(key),int(raw["offerer_id"]),int(raw["recipient_id"])),message_id=int(raw["message_id"]))
+        self.pokemon_news_loop.start()
     async def recover_league_encounter(self,key,raw):
         snapshot=raw.get("battle") or {}
         if snapshot.get("effects",{}).get("league_route") not in LEAGUE_ROUTES:return raw
@@ -420,7 +417,7 @@ class Pokemon(commands.Cog):
         return raw
 
     def cog_unload(self):
-        self.cleanup_loop.cancel();self.bot.loop.create_task(self.renderer.close())
+        self.pokemon_news_loop.cancel();self.cleanup_loop.cancel();self.bot.loop.create_task(self.renderer.close())
     @tasks.loop(seconds=60)
     async def cleanup_loop(self):
         now=datetime.now(timezone.utc);await self.expire_trades(now)
@@ -764,7 +761,8 @@ class Pokemon(commands.Cog):
                         if event:evolutions.append(event);register_owned_species(recipient,evolved)
                     offerer,recipient=self.gift_collections_after(offerer,recipient,incoming)
                 else:
-                    offered,offered_event=trade_evolve_raw(record["offered_pokemon"]);requested,requested_event=trade_evolve_raw(record["requested_pokemon"])
+                    offered,offered_event=trade_evolve_raw(record["offered_pokemon"], record["requested_pokemon"])
+                    requested,requested_event=trade_evolve_raw(record["requested_pokemon"], record["offered_pokemon"])
                     if requested_event:evolutions.append(requested_event);register_owned_species(offerer,requested)
                     if offered_event:evolutions.append(offered_event);register_owned_species(recipient,offered)
                     offerer=self.trade_collection_after(offerer,record["offered_id"],requested);recipient=self.trade_collection_after(recipient,record["requested_id"],offered)
@@ -810,12 +808,7 @@ class Pokemon(commands.Cog):
         conf=await self.config.guild(message.guild).all()
         if not conf["enabled"] or message.channel.id not in conf["channels"]:return
         now=time.monotonic()
-        trainers=getattr(self,"recent_trainers",None)
-        if trainers is None:self.recent_trainers={};trainers=self.recent_trainers
-        guild_trainers=trainers.setdefault(message.guild.id,{})
-        guild_trainers[message.author.id]=now
-        for user_id,last_seen in list(guild_trainers.items()):
-            if now-last_seen>RECENT_TRAINER_SECONDS:guild_trainers.pop(user_id,None)
+        self.remember_area_trainer(message.channel.id, message.author.id, now)
         if conf.get("spawn_mode","timed")!="activity":return
         policy=await self.config.all()
         if not effective_generations(conf.get("generations",[1]),policy.get("allowed_generations",[1])):return
@@ -840,16 +833,21 @@ class Pokemon(commands.Cog):
             limit=effective_concurrency(conf,policy)
             if len(active)>=limit or message.channel.id in {int(raw.get("channel_id",0)) for raw in active.values()}:return
             await self.spawn(message.channel)
-    async def spawn_level(self,guild_id):
-        levels=[]
-        now=time.monotonic();trainers=getattr(self,"recent_trainers",{}).get(guild_id,{})
-        recent=[user_id for user_id,last_seen in trainers.items() if now-last_seen<=RECENT_TRAINER_SECONDS]
-        for user_id in recent[:12]:
-            data=await self.config.user_from_id(int(user_id)).all()
-            collection=data.get("collection",[])
-            if collection:levels.append(max(int(item.get("level",1)) for item in collection))
-        offset=random.SystemRandom().choice((-2,-1,0,0,1,1,2,2,3,4))
-        return encounter_level(levels,offset)
+    def remember_area_trainer(self, channel_id, user_id, now):
+        if not hasattr(self, "recent_trainers"):
+            self.recent_trainers = {}
+        trainers = self.recent_trainers.setdefault(channel_id, {})
+        trainers[user_id] = now
+        for trainer, seen in list(trainers.items()):
+            if now - seen > RECENT_TRAINER_SECONDS:
+                del trainers[trainer]
+
+    async def spawn_area(self, channel_id, rng):
+        now = time.monotonic()
+        trainers = getattr(self, "recent_trainers", {}).get(channel_id, {})
+        recent = [trainer for trainer, seen in trainers.items() if now - seen <= RECENT_TRAINER_SECONDS]
+        conf = await self.config.user_from_id(rng.choice(recent)).all() if recent else {}
+        return gym_region(conf), selected_area(conf)
 
     def encounter_delivery(self,channel,conf,now=None):
         if quiet_hours_active(conf,now):return {"silent":True,"allowed_mentions":discord.AllowedMentions.none()}
@@ -865,13 +863,16 @@ class Pokemon(commands.Cog):
             eid=await self.config.next_encounter();await self.config.next_encounter.set(eid+1)
         conf=await self.config.guild(channel.guild).all();policy=await self.config.all()
         generations=effective_generations(conf["generations"],policy["allowed_generations"])
-        level=await self.spawn_level(channel.guild.id);pool=available_species(generations,policy["allow_special_species"],level)
+        rng = random.SystemRandom()
+        region, area = await self.spawn_area(channel.id, rng)
+        level = rng.randint(area.low, area.high)
+        pool=available_species(generations,policy["allow_special_species"],level)
         if not pool:raise RuntimeError("No Pokemon are available under the bot-wide encounter policy.")
-        rng=random.SystemRandom();biome=str(conf.get("channel_biomes",{}).get(str(channel.id),"mixed")).casefold()
+        biome=str(conf.get("channel_biomes",{}).get(str(channel.id),"mixed")).casefold()
         if biome not in BIOMES:biome="mixed"
         chosen=rng.choices(pool,weights=[spawn_weight(item,policy["rarity_profile"],biome) for item in pool],k=1)[0]
-        sid=chosen.id;gender=encounter_gender(chosen,rng);shiny=True if force_shiny else encounter_shiny(rng);backdrop=rng.randrange(len(ENCOUNTER_BACKDROPS))
-        display=("Shiny " if shiny else "")+SPECIES[sid].name;embed=discord.Embed(title=f"A wild {display} appeared!",description="Press **Encounter** to battle it.",color=discord.Color.green());embed.set_footer(text=f"Biome: {biome.title()}")
+        sid=chosen.id;gender=encounter_gender(chosen,rng);shiny=True if force_shiny else encounter_shiny(rng,shiny_status(policy)["odds"]);backdrop=rng.randrange(len(ENCOUNTER_BACKDROPS))
+        display=("Shiny " if shiny else "")+SPECIES[sid].name;embed=discord.Embed(title=f"A wild {display} appeared!",description="Press **Encounter** to battle it.",color=discord.Color.green());embed.set_footer(text=f"{region.title()} · {area.name} · Lv. {level} · {biome.title()}")
         delivery=self.encounter_delivery(channel,conf) if automatic else {"allowed_mentions":discord.AllowedMentions.none()}
         try:
             image=await self.renderer.encounter(sid,level,gender,backdrop,shiny=shiny);file=discord.File(image,filename="encounter.png");embed.set_image(url="attachment://encounter.png")
@@ -879,7 +880,7 @@ class Pokemon(commands.Cog):
         except RenderError:
             log.exception("Encounter rendering failed");embed.set_image(url=sprite(sid,shiny=shiny));msg=await channel.send(embed=embed,view=EncounterView(self,eid),**delivery)
         encounter_timeout=effective_encounter_timeout(conf,policy)
-        raw={"state":"open","species_id":sid,"level":level,"gender":gender,"shiny":shiny,"backdrop":backdrop,"level_locked":True,"guild_id":channel.guild.id,"channel_id":channel.id,"message_id":msg.id,"created_at":datetime.now(timezone.utc).isoformat(),"expires_at":(datetime.now(timezone.utc)+timedelta(seconds=encounter_timeout)).isoformat(),"encounter_timeout":encounter_timeout,"biome":biome}
+        raw={"state":"open","species_id":sid,"level":level,"gender":gender,"shiny":shiny,"backdrop":backdrop,"level_locked":True,"guild_id":channel.guild.id,"channel_id":channel.id,"message_id":msg.id,"created_at":datetime.now(timezone.utc).isoformat(),"expires_at":(datetime.now(timezone.utc)+timedelta(seconds=encounter_timeout)).isoformat(),"encounter_timeout":encounter_timeout,"biome":biome,"landmark":area.landmark}
         await self.put_encounter(eid,raw)
         self.activity[channel.guild.id]=0
         await self.config.guild(channel.guild).activity.set(0)
@@ -894,6 +895,9 @@ class Pokemon(commands.Cog):
                 await i.response.send_message("Finish your active encounter first.",ephemeral=True);return
             encounters=await self.config.encounters();raw=encounters.get(str(eid))
             if not raw or raw.get("state")!="open":await i.response.send_message("This encounter was already claimed.",ephemeral=True);return
+            if encounter_is_expired(raw, datetime.now(timezone.utc)):
+                await i.response.send_message("This encounter timed out.", ephemeral=True)
+                return
             user=await self.config.user(i.user).all()
             if any(item.get("in_league") for item in user.get("collection",[])):
                 await i.response.send_message("Finish or abandon your League run before another battle.",ephemeral=True);return
@@ -921,6 +925,9 @@ class Pokemon(commands.Cog):
             if not any((item.current_hp if item.current_hp is not None else pokemon_max_hp(item))>0 for item in party):
                 await i.response.send_message("Your party has fainted. Visit a Pokemon Center or use a Revive.",ephemeral=True);return
             wild=SPECIES[raw["species_id"]];content_generation=generation_for(int(raw["species_id"]));catalog_version=CATALOG_VERSIONS.for_generation(content_generation,bundled=content_generation<=2).key;battle=Battle(eid,i.user.id,raw["guild_id"],raw["channel_id"],raw["message_id"],owned,raw["species_id"],raw["level"],Battle.stat(owned,"hp"),wild.hp+raw["level"]*2,seed=random.SystemRandom().randrange(1,2**31),wild_gender=raw.get("gender","unknown"),content_generation=content_generation,catalog_version=catalog_version,wild_shiny=bool(raw.get("shiny",False)),trainer_name=str(getattr(i.user,"display_name",getattr(i.user,"name","Trainer")))[:24]);battle.initialize_party(party);battle.wild_hp=battle.wild_max_hp
+            battle.effects["landmark"] = raw.get("landmark")
+            if any(member.species_id == 290 for member in party):
+                battle.effects["collection_capacity"] = await self.vip_capacity(i.user.id)
             battle_seconds=await self.config.guild_from_id(int(raw["guild_id"])).battle_timeout()
             raw["state"]="battle";raw["expires_at"]=(datetime.now(timezone.utc)+timedelta(seconds=battle_seconds)).isoformat();raw["battle"]=battle.raw();raw["message_sync_pending"]=True;raw.pop("message_sync_attempts",None);raw.pop("message_sync_retry_at",None);encounters[str(eid)]=raw;await self.config.encounters.set(encounters);self.battles[eid]=battle
             await i.response.defer()
@@ -933,13 +940,26 @@ class Pokemon(commands.Cog):
         return (f"battle-{int(battle.encounter_id)}-{int(battle.action_count)}-{battle.state}-"
                 f"{int(player.species_id)}-{int(battle.wild_species_id)}.png")
 
+    async def battle_trainer_avatar(self,user):
+        """Bound optional avatar I/O and reuse it across Gym turns/results."""
+        if not hasattr(self,'_battle_avatar_cache'):self._battle_avatar_cache={}
+        asset=user.display_avatar.with_size(128);key=(getattr(user,'id',id(user)),str(getattr(asset,'url',asset)))
+        cached=self._battle_avatar_cache.get(key);now=time.monotonic()
+        if cached and cached[0]>now:return cached[1]
+        try:
+            data=await asyncio.wait_for(asset.read(),timeout=TRAINER_AVATAR_TIMEOUT)
+            if data is not None and len(data)>512*1024:data=None
+        except (discord.HTTPException,OSError,asyncio.TimeoutError):data=None
+        self._battle_avatar_cache[key]=(time.monotonic()+(300 if data else 10),data)
+        while len(self._battle_avatar_cache)>64:self._battle_avatar_cache.pop(next(iter(self._battle_avatar_cache)))
+        return data
+
     async def rendered_battle(self,battle):
         embed=self.battle_embed(battle);avatar_data=None
         if battle.state in {"won","caught"} or (battle.state=="active" and battle.battle_kind=="gym"):
             user=self.bot.get_user(battle.user_id)
             if user:
-                try:avatar_data=await user.display_avatar.with_size(128).read()
-                except (discord.HTTPException,OSError):log.debug("Trainer avatar unavailable for battle card",exc_info=True)
+                avatar_data=await self.battle_trainer_avatar(user)
         try:
             image=await self.renderer.battle(battle,avatar_data=avatar_data);filename=self.battle_attachment_name(battle)
             embed.set_image(url=f"attachment://{filename}")
@@ -1114,9 +1134,9 @@ class Pokemon(commands.Cog):
             await interaction.response.send_message(embed=embed,files=files,view=view,ephemeral=True);return
         if section=="daycare":await interaction.response.send_message(embed=await self.daycare_status_embed(user),ephemeral=True);return
         if section=="gym":
-            upcoming=next_gym(conf.get("badges",[]),gym_region(conf),context=conf);view=GymChallengeView(self,user.id,upcoming.leader) if upcoming and upcoming.key in COMPLETED_GYMS else None
-            leader_url,leader_files=self.gym_leader_attachment(upcoming)
-            await interaction.response.send_message(embed=gym_status_embed(user,conf,leader_image_url=leader_url),files=leader_files,view=view,ephemeral=True);return
+            embed, files, view = await self.gym_status_card(user, conf)
+            await interaction.response.send_message(embed=embed, files=files, view=view, ephemeral=True)
+            return
         if section=="trade":
             await interaction.response.send_message("Start an interactive trade with `poke trade`, or use `poke trade @trainer <your collection number> <their collection number>` for an exact numbered offer. Use `poke trade collection @trainer` to view their collection numbers.",ephemeral=True);return
         if section=="mart":
@@ -1164,9 +1184,24 @@ class Pokemon(commands.Cog):
             if learned:
                 known=list(pokemon.moves);index=known.index(forgotten);known[index]=new_move;pokemon.moves=tuple(known)
                 pokemon.move_pp.pop(forgotten,None);pokemon.move_pp[new_move]=MOVES[new_move].pp
+            evolved_from = None
+            rule = MOVE_EVOLUTIONS.get(pokemon.species_id)
+            if learned and not tuition and rule and rule["move"] == new_move:
+                target = level_evolution(pokemon)
+                if target:
+                    evolved_from = pokemon.evolve_on_level(target)
+                    register_owned_species(conf, pokemon.raw())
             pokemon.pending_moves.remove(new_move);pokemon.pending_sources.pop(new_move,None)
             conf["collection"]=[pokemon.raw() if item.get("instance_id")==identity else item for item in conf["collection"]]
             await self.config.user(interaction.user).set(conf)
+        if evolved_from:
+            embed, files = await self.rendered_progression(pokemon, evolved_from=evolved_from)
+            await interaction.response.edit_message(embed=embed, attachments=files, view=None)
+            if pokemon.pending_moves:
+                next_move = pokemon.pending_moves[0]
+                embed, files = await self.rendered_progression(pokemon, move_key=next_move, pending=True)
+                await interaction.followup.send(embed=embed, files=files, view=MoveLearnView(self, interaction.user.id, pokemon, next_move))
+            return
         if pokemon.pending_moves:
             next_move=pokemon.pending_moves[0];embed,files=await self.rendered_progression(pokemon,move_key=next_move,pending=True)
             await interaction.response.edit_message(embed=embed,attachments=files,view=MoveLearnView(self,interaction.user.id,pokemon,next_move));return
@@ -1228,7 +1263,12 @@ class Pokemon(commands.Cog):
             else:
                 # Retire the previous turn's image instead of showing stale health.
                 await interaction.response.edit_message(embed=self.battle_embed(battle),attachments=[],view=view)
-                embed,files=await render
+                try:embed,files=await asyncio.wait_for(render,timeout=BATTLE_RENDER_LIMIT)
+                except asyncio.TimeoutError:
+                    # The saved text/controls already describe the current turn. Do
+                    # not hold the action locks or delay follow-up notices for art.
+                    log.debug("Battle artwork exceeded its delivery deadline")
+                    return
                 await interaction.edit_original_response(embed=embed,attachments=files)
         finally:
             if not render.done():render.cancel()
@@ -1266,6 +1306,8 @@ class Pokemon(commands.Cog):
         updates[battle.player.instance_id]=battle.persistent_party_raw(battle.player)
         for raw in conf["collection"]:
             if raw["instance_id"] in updates:
+                if raw["species_id"] != updates[raw["instance_id"]]["species_id"]:
+                    register_owned_species(conf, updates[raw["instance_id"]])
                 for key in ("in_daycare","in_league"):updates[raw["instance_id"]][key]=bool(raw.get(key,False))
         conf["collection"]=[updates.get(raw["instance_id"],raw) for raw in conf["collection"]]
 
@@ -1330,7 +1372,19 @@ class Pokemon(commands.Cog):
             elif battle.state=="caught":entry["caught"]+=1
             elif battle.state in {"lost","ran","expired"}:entry["escaped"]+=1
         recorded.append(key);conf["recorded_battles"]=recorded[-500:]
-        rewards=self.grant_achievement_rewards(conf)+self.grant_daily_research(conf)+advance_daycare(conf,battle)
+        rewards = []
+        for shell in battle.effects.get("shedinja", []):
+            if (len(conf["party"]) >= PARTY_SIZE or len(conf["collection"]) >= battle.effects.get("collection_capacity", MAX_COLLECTION)
+                    or self.ball_inventory(conf, "poke_ball") < 1):
+                break
+            if any(member["instance_id"] == shell["instance_id"] for member in conf["collection"]):
+                continue
+            self.consume_ball(conf, "poke_ball")
+            conf["collection"].append(dict(shell))
+            conf["party"].append(shell["instance_id"])
+            register_owned_species(conf, shell)
+            rewards.append("Shedinja joined your party in a Poké Ball")
+        rewards += self.grant_achievement_rewards(conf)+self.grant_daily_research(conf)+advance_daycare(conf,battle)
         league_message=settle_league(conf,battle)
         if league_message:rewards.append(league_message)
         if battle.state in {"won","caught"} and battle.effects.get("pay_day"):
@@ -1445,6 +1499,7 @@ class Pokemon(commands.Cog):
                 seen={int(value) for value in conf.get("pokedex_seen",[])}
                 caught_ids={int(value) for value in conf.get("pokedex_caught",[])}
                 first_registration=first_pokedex_registration(conf,pokemon.species_id)
+                if first_registration:battle.result=(battle.result or "")+" New Pokedex entry! This is your first catch of this species."
                 seen.add(pokemon.species_id);caught_ids.add(pokemon.species_id)
                 conf["pokedex_seen"]=sorted(seen);conf["pokedex_caught"]=sorted(caught_ids)
                 rewards=self.record_battle_result(conf,battle)
@@ -1621,7 +1676,7 @@ class Pokemon(commands.Cog):
         if self.trainer_in_active_battle(ctx.author.id):await ctx.send("Finish your active battle before releasing a Pokemon.");return
         await ctx.send(f"Release **{name} · Lv.{raw['level']}** permanently? This cannot be undone.",view=ReleasePokemonView(self,ctx.author.id,identity,name))
 
-    async def begin_collection_release(self,interaction,identity,source_message=None):
+    async def begin_collection_release(self,interaction,identity,source_message=None,page=None,sort="name_asc"):
         conf=await self.config.user(interaction.user).all();owned={raw.get("instance_id"):raw for raw in conf.get("collection",[])};raw=owned.get(identity)
         if raw is None:await interaction.response.edit_message(content="That Pokemon is no longer available.",view=None);return
         name=raw.get("nickname") or SPECIES[raw["species_id"]].name
@@ -1629,9 +1684,9 @@ class Pokemon(commands.Cog):
         if identity in conf.get("party",[]):await interaction.response.edit_message(content=f"Remove **{name}** from your party before releasing it.",view=None);return
         if (raw.get("in_daycare") or raw.get("in_league")) or self.trade_reserved(await self.config.trades(),identity):await interaction.response.edit_message(content=f"**{name}** is reserved in a League run, Day Care, or a pending trade or gift.",view=None);return
         if self.trainer_in_active_battle(interaction.user.id):await interaction.response.edit_message(content="Finish your active battle before releasing a Pokemon.",view=None);return
-        await interaction.response.edit_message(content=f"Release **{name} · Lv.{raw['level']}** permanently? This cannot be undone.",view=ReleasePokemonView(self,interaction.user.id,identity,name,source_message))
+        await interaction.response.edit_message(content=f"Release **{name} · Lv.{raw['level']}** permanently? This cannot be undone.",view=ReleasePokemonView(self,interaction.user.id,identity,name,source_message,page,sort))
 
-    async def release_collection_pokemon(self,interaction,identity,name,source_message=None):
+    async def release_collection_pokemon(self,interaction,identity,name,source_message=None,page=None,sort="name_asc"):
         async with self.lock(("user",interaction.user.id)):
             conf=await self.config.user(interaction.user).all();owned={raw.get("instance_id"):raw for raw in conf.get("collection",[])}
             if identity not in owned:await interaction.response.edit_message(content="That Pokemon is no longer available.",view=None);return
@@ -1639,18 +1694,32 @@ class Pokemon(commands.Cog):
             if self.trainer_in_active_battle(interaction.user.id):await interaction.response.send_message("Finish your active battle first.",ephemeral=True);return
             if (owned[identity].get("in_daycare") or owned[identity].get("in_league")) or self.trade_reserved(await self.config.trades(),identity):await interaction.response.send_message("That Pokemon is reserved in a League run, Day Care, or a pending trade or gift.",ephemeral=True);return
             conf["collection"]=[raw for raw in conf["collection"] if raw.get("instance_id")!=identity];await self.config.user(interaction.user).set(conf)
+        if page is not None:
+            await self.refresh_collection_panel(interaction,page,sort,f"**{name}** was released. The collection slot is now free.")
+            return
         await interaction.response.edit_message(content=f"**{name}** was released. The collection slot is now free.",view=None)
         if source_message is not None:
             try:await source_message.delete()
             except (discord.Forbidden,discord.NotFound,discord.HTTPException):pass
 
+    async def refresh_collection_panel(self,interaction,page=1,sort="name_asc",message=None):
+        """Refresh the clicked collection panel through its interaction webhook."""
+        await interaction.response.defer()
+        await interaction.edit_original_response(content=message or "Loading your collection…",embed=None,attachments=[],view=None)
+        try:
+            embed,files,page,pages,items=await asyncio.wait_for(self.rendered_collection(interaction.user,page,sort=sort),timeout=10)
+        except (RenderError,OSError,asyncio.TimeoutError):
+            await interaction.edit_original_response(content=(message+"\n" if message else "")+"Collection preview is temporarily unavailable. Use Back to collection to try again.",embed=None,attachments=[],view=CollectionReturnView(self,interaction.user.id,page,sort))
+            return
+        await interaction.edit_original_response(content=message,embed=embed,attachments=files,view=CollectionBrowserView(self,interaction.user.id,page,pages,items,sort))
+
     async def collection_party_choice(self,interaction,identity,page=1,sort="name_asc"):
         conf=await self.config.user(interaction.user).all();owned={raw["instance_id"]:raw for raw in conf.get("collection",[])};raw=owned.get(identity)
         if not raw:await interaction.response.send_message("That Pokemon is no longer in your collection.",ephemeral=True);return
         name=raw.get("nickname") or SPECIES[raw["species_id"]].name
-        await interaction.response.send_message(f"Manage **{name} · Lv.{raw['level']}**. Choose a party position or release it.",view=PartyPlacementView(self,interaction.user.id,identity,list(conf.get("party",[])),owned,getattr(interaction,"message",None),page,sort),ephemeral=True)
+        await interaction.response.edit_message(content=f"Manage **{name} · Lv.{raw['level']}**. Choose a party position or release it.",embed=None,attachments=[],view=PartyPlacementView(self,interaction.user.id,identity,list(conf.get("party",[])),owned,page=page,sort=sort,inline=True))
 
-    async def place_collection_pokemon(self,interaction,identity,target=None,source_message=None,page=1,sort="name_asc"):
+    async def place_collection_pokemon(self,interaction,identity,target=None,source_message=None,page=1,sort="name_asc",inline=False):
         async with self.lock(("user",interaction.user.id)):
             conf=await self.config.user(interaction.user).all();owned={raw["instance_id"]:raw for raw in conf.get("collection",[])}
             if identity not in owned:await interaction.response.edit_message(content="That Pokemon is no longer in your collection.",view=None);return
@@ -1671,6 +1740,9 @@ class Pokemon(commands.Cog):
                     party[source],party[slot]=party[slot],party[source];message=f"Moved **{name}** to party slot {slot+1}; **{displaced}** moved to slot {source+1}."
             else:await interaction.response.edit_message(content="That party slot is no longer available.",view=None);return
             conf["party"]=party;await self.config.user(interaction.user).set(conf)
+        if inline:
+            await self.refresh_collection_panel(interaction,page,sort,message)
+            return
         if source_message is not None:
             await interaction.response.defer()
             try:
@@ -2136,7 +2208,7 @@ class Pokemon(commands.Cog):
             if self.trainer_in_active_battle(user.id):return False,"Finish your active battle before changing held items."
             section=self.config.user(user);conf=await section.all();raw=self.find_owned(conf,identifier)
             if not raw:return False,"Choose a party slot or unique Pokemon name."
-            if raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved in a League run, Day Care, or a pending trade or gift."
+            if raw.get("in_league") or raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved in a League run, Day Care, or a pending trade or gift."
             old=raw.get("held_item","");items=conf.setdefault("items",{})
             if old==item_key:return False,"That Pokemon already holds this item."
             if item_key is None and not old:return False,"That Pokemon is not holding an item."
@@ -2225,11 +2297,11 @@ class Pokemon(commands.Cog):
 
     @staticmethod
     def field_stone_targets(conf,item_key):
-        evolutions=STONE_EVOLUTIONS.get(item_key,{});owned={raw["instance_id"]:raw for raw in conf.get("collection",[])};targets=[]
+        owned={raw["instance_id"]:raw for raw in conf.get("collection",[])};targets=[]
         for slot,identity in enumerate(conf.get("party",[])[:6],1):
             raw=owned.get(identity)
             if not raw:continue
-            target=evolutions.get(int(raw.get("species_id",0)))
+            target=stone_target(item_key, raw)
             if target:
                 pokemon=OwnedPokemon.from_raw(raw);targets.append((slot,identity,pokemon.nickname or SPECIES[pokemon.species_id].name,pokemon.level,SPECIES[target].name))
         return targets
@@ -2275,14 +2347,14 @@ class Pokemon(commands.Cog):
         await self.show_field_bag(interaction,message)
 
     async def apply_evolution_stone(self,user,item_key,identifier):
-        if item_key not in STONE_EVOLUTIONS:return False,"Choose fire, water, thunder, leaf, moon, or sun stone.",None,None
-        if self.trainer_in_active_battle(user.id):return False,"Finish your active battle before evolving a Pokemon.",None,None
+        if item_key not in STONE_EVOLUTIONS:return False,"Choose an evolution stone from the Poke Mart.",None,None
         async with self.lock(("user",user.id)):
+            if self.trainer_in_active_battle(user.id):return False,"Finish your active battle before evolving a Pokemon.",None,None
             conf=await self.config.user(user).all();raw=self.find_owned(conf,identifier)
             if not raw:return False,"Choose a party slot or unique Pokemon name.",None,None
-            target=STONE_EVOLUTIONS[item_key].get(int(raw.get("species_id",0)));name=raw.get("nickname") or SPECIES[raw["species_id"]].name
+            target=stone_target(item_key, raw);name=raw.get("nickname") or SPECIES[raw["species_id"]].name
             if not target:return False,f"{name} cannot evolve with a {MART_ITEMS[item_key][0]}.",None,None
-            if raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved in a League run, Day Care, or a pending trade or gift.",None,None
+            if raw.get("in_league") or raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved in a League run, Day Care, or a pending trade or gift.",None,None
             items=conf.setdefault("items",{})
             if int(items.get(item_key,0))<1:return False,f"You have no {MART_ITEMS[item_key][0]}s.",None,None
             items[item_key]=int(items.get(item_key,0))-1;evolved,event=evolve_owned_raw(raw,target);raw.update(evolved);register_owned_species(conf,evolved);conf["items"]=items;await self.config.user(user).set(conf)
@@ -2536,12 +2608,66 @@ class Pokemon(commands.Cog):
         if not state['hall_of_fame']:embed.add_field(name="No entries yet",value="Defeat the complete League team sequence.",inline=False)
         await ctx.send(embed=embed)
 
+    async def gym_status_card(self, user, conf, command=None):
+        region = gym_region(conf)
+        badges = earned_badges(conf.get("badges", []))
+        upcoming = next_gym(badges, region, context=conf)
+        leader_url, files = self.gym_leader_attachment(upcoming)
+        embed = gym_status_embed(user, conf, command or "poke gym challenge", leader_url)
+        if command is None and upcoming and upcoming.key in COMPLETED_GYMS:
+            embed.set_footer(text=f"Press Challenge {upcoming.leader} when your party is ready.")
+        try:
+            strip = await asyncio.to_thread(BattleRenderer.gym_badge_strip, region, badges, upcoming.key if upcoming else None)
+            files.append(discord.File(strip, filename="gym-badges.png"))
+            embed.set_image(url="attachment://gym-badges.png")
+        except (OSError, ValueError):
+            log.exception("Unable to render Gym badge strip")
+        area = selected_area(conf)
+        embed.add_field(name="Wild encounter area", value=f"{area.name} · Lv. {area.low}–{area.high}", inline=False)
+        leader = upcoming.leader if upcoming and upcoming.key in COMPLETED_GYMS else None
+        view = GymChallengeView(self, user.id, leader, conf)
+        return embed, files, view
+
+    async def update_journey(self, user, kind, value, expected_region=None):
+        async with self.lock(("user", user.id)):
+            section = self.config.user(user)
+            conf = await section.all()
+            if expected_region is not None and gym_region(conf) != expected_region:
+                return conf, "Your region changed. The Gym menu has been refreshed."
+            if any(b.user_id == user.id and b.state == "active" for b in self.battles.values()):
+                return conf, "Finish your active battle first."
+            if kind == "region":
+                if not campaign_unlocked(conf, value):
+                    return conf, campaign_lock_message(conf, value)
+                conf["gym_region"] = value
+            else:
+                if value != "auto" and value not in {area.name for area in unlocked_areas(conf)}:
+                    return conf, "That area is still locked."
+                choices = conf.setdefault("wild_areas", {})
+                if value == "auto":
+                    choices.pop(gym_region(conf), None)
+                else:
+                    choices[gym_region(conf)] = value
+            await section.set(conf)
+            return conf, None
+
+    async def change_journey(self, interaction, region, kind, value):
+        await interaction.response.defer()
+        conf, error = await self.update_journey(interaction.user, kind, value, region)
+        if not error and interaction.channel_id:
+            self.remember_area_trainer(interaction.channel_id, interaction.user.id, time.monotonic())
+        embed, files, view = await self.gym_status_card(interaction.user, conf)
+        await interaction.edit_original_response(embed=embed, attachments=files, view=view)
+        if error:
+            await interaction.followup.send(error, ephemeral=True)
+
     @pokemon.group(name="gym",invoke_without_command=True)
     async def gym(self,ctx):
         """View your selected region’s Gym progress."""
-        conf=await self.config.user(ctx.author).all();upcoming=next_gym(conf.get("badges",[]),gym_region(conf),context=conf)
-        command=f"{getattr(ctx,'clean_prefix','[p]')}poke gym challenge";leader_url,leader_files=self.gym_leader_attachment(upcoming)
-        await ctx.send(embed=gym_status_embed(ctx.author,conf,command,leader_url),files=leader_files,view=GymChallengeView(self,ctx.author.id,upcoming.leader) if upcoming and upcoming.key in COMPLETED_GYMS else None)
+        conf = await self.config.user(ctx.author).all()
+        command = f"{getattr(ctx, 'clean_prefix', '[p]')}poke gym challenge"
+        embed, files, view = await self.gym_status_card(ctx.author, conf, command)
+        await ctx.send(embed=embed, files=files, view=view)
 
     @gym.command(name="region")
     async def gym_region_command(self,ctx,region:str=None):
@@ -2562,12 +2688,10 @@ class Pokemon(commands.Cog):
         region=region.casefold()
         if region not in REGION_GYMS:
             await ctx.send("Choose kanto, johto, hoenn, sinnoh, or unova.");return
-        async with self.lock(("user",ctx.author.id)):
-            if any(b.user_id==ctx.author.id and b.state=="active" for b in self.battles.values()):
-                await ctx.send("Finish your active battle first.");return
-            section=self.config.user(ctx.author);conf=await section.all()
-            if not campaign_unlocked(conf,region):await ctx.send(campaign_lock_message(conf,region));return
-            conf["gym_region"]=region;await section.set(conf)
+        _, error = await self.update_journey(ctx.author, "region", region)
+        if error:
+            await ctx.send(error)
+            return
         await ctx.send(f"Your Gym campaign is now **{region.title()}**. All regional badges and your party are preserved.")
 
     @gym.command(name="challenge")
@@ -2632,6 +2756,8 @@ class Pokemon(commands.Cog):
             lead=party[0];first_species,first_level=gym.team[0]
             battle=Battle(eid,user.id,guild.id,channel.id,0,lead,first_species,first_level,Battle.stat(lead,"hp"),1,seed=random.SystemRandom().randrange(1,2**31),battle_kind="gym",gym_key=gym.key,content_generation=REGIONS[gym.region],catalog_version=CATALOG_VERSIONS.for_generation(REGIONS[gym.region],bundled=True).key,trainer_name=str(getattr(user,"display_name",getattr(user,"name","Trainer")))[:24])
             battle.initialize_party(party);battle.initialize_opponents(gym.team,TRAINER_LOADOUTS.get(gym.key));battle.effects["gym_portrait"]=gym_portrait_key(gym)
+            if any(member.species_id == 290 for member in party):
+                battle.effects["collection_capacity"] = await self.vip_capacity(user.id)
             if league_route:battle.effects["league_route"]=league_route
             seen={int(value) for value in conf.get("pokedex_seen",[])};seen.add(first_species);conf["pokedex_seen"]=sorted(seen);self.pokedex_stat(conf,first_species)["seen"]+=1;await self.config.user(user).set(conf)
             self.battles[eid]=battle
@@ -2688,6 +2814,55 @@ class Pokemon(commands.Cog):
     async def pokemon_owner_set(self,ctx):
         """Configure bot-wide Pokemon policy and owner overrides."""
         await ctx.send_help()
+
+    @pokemon.command(name="events",aliases=["event"])
+    async def pokemon_events(self,ctx):
+        """Show holiday/weekend timing and current shiny odds."""
+        await ctx.send(event_description(shiny_status(await self.config.all())))
+
+    @pokemon_owner_set.command(name="shinyweekend")
+    async def shiny_weekend_setting(self,ctx,enabled:bool=None):
+        """Enable or disable the recurring bot-wide 4x Shiny Weekend."""
+        if enabled is not None:
+            try:weekend_status(enabled)
+            except ZoneInfoNotFoundError:
+                await ctx.send("Eastern timezone data is unavailable. Install system tzdata before enabling Shiny Weekend.");return
+            await self.config.shiny_weekend_enabled.set(enabled)
+        prefix=f"Bot-wide Shiny Weekend {'enabled' if enabled else 'disabled'}. " if enabled is not None else ""
+        await ctx.send(prefix+event_description(shiny_status(await self.config.all())))
+
+    @pokemon_owner_set.command(name="shinyholiday")
+    async def shiny_holiday_setting(self,ctx,enabled:bool=None):
+        """Enable automatic annual U.S. holiday weeks with 8x shiny odds.
+
+        True enables the recurring calendar; false disables it. No dates needed.
+        Includes the 11 recurring federal holidays plus Valentine's Day, Easter,
+        and Halloween. Each lasts three days before, the holiday, and three days
+        after in U.S. Eastern. Touching weeks join into one continuous event.
+        Holiday odds replace weekend odds bot-wide. Starts and ends automatically;
+        omit the argument for status, or use poke events for the next holiday.
+        """
+        if enabled is not None:
+            try:shiny_status({"shiny_holiday_enabled":enabled})
+            except ZoneInfoNotFoundError:
+                await ctx.send("Eastern timezone data is unavailable. Install system tzdata before enabling Shiny Holiday.");return
+            await self.config.shiny_holiday_enabled.set(enabled)
+        prefix=f"Bot-wide automatic U.S. Shiny Holidays {'enabled' if enabled else 'disabled'}. " if enabled is not None else ""
+        await ctx.send(prefix+event_description(shiny_status(await self.config.all())))
+
+    @pokemon_owner_set.command(name="announce")
+    async def pokemon_announce(self,ctx,*,message:str):
+        """Queue an update for subscribed servers on this bot (latest 20 retained)."""
+        message=message.strip()
+        if not message or len(message)>1500:
+            await ctx.send("Use an announcement between 1 and 1,500 characters.");return
+        async with self.lock("pokemon-news-queue"):
+            queue=await self.config.pokemon_news_queue()
+            sequence=max([await self.config.pokemon_news_sequence()]+[post["id"] for post in queue])+1
+            queue.append({"id":sequence,"message":message})
+            await self.config.pokemon_news_queue.set(queue[-20:])
+            await self.config.pokemon_news_sequence.set(sequence)
+        await ctx.send("Pokémon update queued for subscribed servers. Delivery normally starts within a minute.")
 
     async def _preview_card(self,ctx,scene,species_name=None):
         conf=await self.config.user(ctx.author).all();owned=[OwnedPokemon.from_raw(raw) for raw in conf.get("collection",[])]
@@ -2746,6 +2921,31 @@ class Pokemon(commands.Cog):
         Server administrators control channels, enable/disable, and slower local pacing. Bot-owner-only subcommands control global fairness and availability.
         """
         await ctx.send_help()
+    @pokemon_set.group(name="announcements",invoke_without_command=True)
+    async def announcement_settings(self,ctx):
+        """Choose a channel for event notices and Pokémon cog updates."""
+        channel_id=await self.config.guild(ctx.guild).announcement_channel_id()
+        await ctx.send(f"Pokémon announcements: <#{channel_id}>." if channel_id else "Pokémon announcements are off. Use `pokeset announcements channel #channel` to subscribe, or `pokeset announcements disable` to unsubscribe.")
+
+    @announcement_settings.command(name="channel")
+    async def announcement_channel(self,ctx,channel:discord.TextChannel):
+        """Subscribe this server to future event and cog-update notices."""
+        permissions=channel.permissions_for(ctx.guild.me)
+        if channel.guild.id!=ctx.guild.id or not (permissions.view_channel and permissions.send_messages and permissions.embed_links):
+            await ctx.send("Choose a channel in this server where I can view, send messages, and embed links.");return
+        async with self.lock(("pokemon-news",ctx.guild.id)):
+            section=self.config.guild(ctx.guild)
+            await section.announcement_state.set(initial_state(self.__version__,await self.config.all()))
+            await section.announcement_channel_id.set(channel.id)
+        await ctx.send(f"Pokémon announcements will go to {channel.mention}. Only future notices are sent; use `poke events` for the current event.")
+
+    @announcement_settings.command(name="disable")
+    async def announcement_disable(self,ctx):
+        """Stop Pokémon event and update announcements in this server."""
+        async with self.lock(("pokemon-news",ctx.guild.id)):
+            await self.config.guild(ctx.guild).announcement_channel_id.set(None)
+        await ctx.send("Pokémon announcements disabled.")
+
     @pokemon_set.command(name="channel")
     async def set_channel(self,ctx,channel:discord.TextChannel):
         """Enable wild encounters in a channel."""
@@ -3355,6 +3555,9 @@ class Pokemon(commands.Cog):
             for raw in trades.values():
                 if raw.get("state") in {"lobby","review","offered","settling"} and user_id in {int(value) for value in (raw.get("offerer_id"),raw.get("recipient_id")) if value is not None}:raw["state"]="cancelled_deleted_user";cancelled.append(dict(raw))
             await self.config.trades.set(trades);await self.config.user_from_id(user_id).clear()
+            avatars=getattr(self,'_battle_avatar_cache',{})
+            for key in list(avatars):
+                if key[0]==user_id:avatars.pop(key,None)
             encounters=await self.config.encounters()
             for key in list(encounters):
                 raw=encounters[key]

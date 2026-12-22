@@ -1,7 +1,8 @@
 import discord
 
 from .data import MOVES, SPECIES
-from .evolution import HELD_ITEMS
+from .evolution import HELD_ITEMS, STONE_EVOLUTIONS
+from .gyms import REGION_GYMS, campaign_unlocked, gym_region, unlocked_areas
 from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page
 
 
@@ -88,9 +89,51 @@ class CommandDirectoryView(discord.ui.View):
         await interaction.response.send_message('This command guide belongs to another trainer.',ephemeral=True);return False
 
 
+class JourneySelect(discord.ui.Select):
+    def __init__(self, kind, options, placeholder):
+        super().__init__(options=options, placeholder=placeholder)
+        self.kind = kind
+
+    async def callback(self, interaction):
+        await self.view.change(interaction, self.kind, self.values[0])
+
+
+class TravelButton(discord.ui.Button):
+    def __init__(self, region):
+        super().__init__(label=f"Enter {region.title()}", style=discord.ButtonStyle.success)
+        self.region = region
+
+    async def callback(self, interaction):
+        await self.view.change(interaction, "region", self.region)
+
+
 class GymChallengeView(discord.ui.View):
-    def __init__(self,cog,user_id,leader):
-        super().__init__(timeout=180);self.cog=cog;self.user_id=user_id;self.challenge.label=f"Challenge {leader}"[:80]
+    def __init__(self, cog, user_id, leader, conf=None):
+        super().__init__(timeout=180)
+        self.cog = cog
+        self.user_id = user_id
+        if leader:
+            self.challenge.label = f"Challenge {leader}"[:80]
+        else:
+            self.remove_item(self.challenge)
+        if conf is None:
+            return
+        self.region = gym_region(conf)
+        regions = [key for key in REGION_GYMS if campaign_unlocked(conf, key)]
+        index = regions.index(self.region)
+        if index + 1 < len(regions):
+            self.add_item(TravelButton(regions[index + 1]))
+        if len(regions) > 1:
+            options = [discord.SelectOption(label=key.title(), value=key, default=key == self.region) for key in regions]
+            self.add_item(JourneySelect("region", options, "Travel to an unlocked region"))
+        saved = conf.get("wild_areas", {}).get(self.region)
+        areas = unlocked_areas(conf)
+        options = [discord.SelectOption(label="Follow newest unlocked area", value="auto", default=saved not in {a.name for a in areas})]
+        options.extend(discord.SelectOption(label=f"{a.name} · Lv. {a.low}–{a.high}", value=a.name, default=saved == a.name) for a in areas)
+        self.add_item(JourneySelect("area", options, "Choose a wild encounter area"))
+
+    async def change(self, interaction, kind, value):
+        await self.cog.change_journey(interaction, self.region, kind, value)
 
     async def interaction_check(self,interaction):
         if interaction.user.id==self.user_id:return True
@@ -101,15 +144,19 @@ class GymChallengeView(discord.ui.View):
 
 
 class ReleasePokemonView(discord.ui.View):
-    def __init__(self,cog,user_id,identity,name,source_message=None):
-        super().__init__(timeout=120);self.cog=cog;self.user_id=user_id;self.identity=identity;self.name=name;self.source_message=source_message
+    def __init__(self,cog,user_id,identity,name,source_message=None,page=None,sort="name_asc"):
+        super().__init__(timeout=120);self.cog=cog;self.user_id=user_id;self.identity=identity;self.name=name;self.source_message=source_message;self.page=page;self.sort=sort
     async def interaction_check(self,interaction):
         if interaction.user.id==self.user_id:return True
         await interaction.response.send_message("This release confirmation belongs to another trainer.",ephemeral=True);return False
     @discord.ui.button(label="Release Pokemon",emoji="🕊️",style=discord.ButtonStyle.danger)
-    async def confirm(self,interaction,button):await self.cog.release_collection_pokemon(interaction,self.identity,self.name,self.source_message)
+    async def confirm(self,interaction,button):
+        if self.page is None:await self.cog.release_collection_pokemon(interaction,self.identity,self.name,self.source_message)
+        else:await self.cog.release_collection_pokemon(interaction,self.identity,self.name,self.source_message,page=self.page,sort=self.sort)
     @discord.ui.button(label="Keep Pokemon",style=discord.ButtonStyle.secondary)
-    async def cancel(self,interaction,button):await interaction.response.edit_message(content=f"**{self.name}** was kept.",view=None)
+    async def cancel(self,interaction,button):
+        if self.page is None:await interaction.response.edit_message(content=f"**{self.name}** was kept.",view=None)
+        else:await self.cog.refresh_collection_panel(interaction,self.page,self.sort,f"**{self.name}** was kept.")
 
 
 class TradeCollectionView(discord.ui.View):
@@ -264,9 +311,9 @@ class FieldMedicineButton(discord.ui.Button):
     async def callback(self,interaction):await self.cog.open_field_medicine(interaction,self.item_key)
 
 class FieldStoneButton(discord.ui.Button):
-    EMOJIS={"fire_stone":"🔥","water_stone":"💧","thunder_stone":"⚡","leaf_stone":"🍃","moon_stone":"🌙","sun_stone":"☀️"}
+    EMOJIS={"fire_stone":"🔥","water_stone":"💧","thunder_stone":"⚡","leaf_stone":"🍃","moon_stone":"🌙","sun_stone":"☀️","dawn_stone":"🌅","dusk_stone":"🌆","shiny_stone":"✨"}
     def __init__(self,cog,user_id,item_key,label,count):
-        super().__init__(label=f"{label} x{count}",emoji=self.EMOJIS[item_key],style=discord.ButtonStyle.primary,disabled=count<1,row=2 if item_key=="sun_stone" else 1)
+        super().__init__(label=f"{label} x{count}",emoji=self.EMOJIS[item_key],style=discord.ButtonStyle.primary,disabled=count<1,row=1 if item_key in ("fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone") else 2)
         self.cog=cog;self.user_id=user_id;self.item_key=item_key
     async def callback(self,interaction):await self.cog.open_field_stone(interaction,self.item_key)
 
@@ -316,7 +363,7 @@ class FieldBagView(discord.ui.View):
         entries,page,pages=bag_entries(conf,page);keys=[key for key,_,_ in entries]
         for key,label,emoji in (("potion","Potion","🧪"),("revive","Revive","✨")):
             if key in keys:self.add_item(FieldMedicineButton(cog,user_id,key,label,emoji,int(items.get(key,0))))
-        for key in ("fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone","sun_stone"):
+        for key in STONE_EVOLUTIONS:
             if key in keys:self.add_item(FieldStoneButton(cog,user_id,key,key.replace("_"," ").title(),int(items.get(key,0))))
         held=[key for key in keys if key in HELD_ITEMS]
         if len(held)>5:self.add_item(InventoryHeldSelect(cog,held,items))
@@ -409,7 +456,7 @@ class CollectionBrowserView(discord.ui.View):
     async def refresh(self,interaction,page,sort=None):
         sort=sort or self.sort
         embed,files,page,pages,items=await self.cog.rendered_collection(interaction.user,page,sort=sort)
-        await interaction.response.edit_message(embed=embed,attachments=files,view=CollectionBrowserView(self.cog,self.user_id,page,pages,items,sort))
+        await interaction.response.edit_message(content=None,embed=embed,attachments=files,view=CollectionBrowserView(self.cog,self.user_id,page,pages,items,sort))
     @discord.ui.button(label="Previous",style=discord.ButtonStyle.secondary,row=2)
     async def previous(self,interaction,button):await self.refresh(interaction,self.page-1)
     @discord.ui.button(label="Next",style=discord.ButtonStyle.secondary,row=2)
@@ -419,33 +466,48 @@ class CollectionBrowserView(discord.ui.View):
         await interaction.response.edit_message(content="Collection closed.",embed=None,attachments=[],view=None)
         self.stop()
 
+class CollectionReturnView(discord.ui.View):
+    def __init__(self,cog,user_id,page,sort):
+        super().__init__(timeout=180);self.cog=cog;self.user_id=user_id;self.page=page;self.sort=sort
+    async def interaction_check(self,interaction):
+        if interaction.user.id==self.user_id:return True
+        await interaction.response.send_message("This collection belongs to another trainer.",ephemeral=True);return False
+    @discord.ui.button(label="Back to collection",style=discord.ButtonStyle.secondary)
+    async def back(self,interaction,button):
+        await self.cog.refresh_collection_panel(interaction,self.page,self.sort)
+
 class PartyPlacementButton(discord.ui.Button):
-    def __init__(self,cog,user_id,identity,target,label,row,source_message=None,page=1,sort="name_asc"):
+    def __init__(self,cog,user_id,identity,target,label,row,source_message=None,page=1,sort="name_asc",inline=False):
         super().__init__(label=label,style=discord.ButtonStyle.success if target is None else discord.ButtonStyle.primary,row=row)
-        self.cog=cog;self.user_id=user_id;self.identity=identity;self.target=target;self.source_message=source_message;self.page=page;self.sort=sort
+        self.cog=cog;self.user_id=user_id;self.identity=identity;self.target=target;self.source_message=source_message;self.page=page;self.sort=sort;self.inline=inline
     async def callback(self,interaction):
-        await self.cog.place_collection_pokemon(interaction,self.identity,self.target,self.source_message,page=self.page,sort=self.sort)
+        await self.cog.place_collection_pokemon(interaction,self.identity,self.target,self.source_message,page=self.page,sort=self.sort,inline=self.inline)
 
 class PartyPlacementView(discord.ui.View):
-    def __init__(self,cog,user_id,identity,party,owned,source_message=None,page=1,sort="name_asc"):
-        super().__init__(timeout=120);self.user_id=user_id
+    def __init__(self,cog,user_id,identity,party,owned,source_message=None,page=1,sort="name_asc",inline=False):
+        super().__init__(timeout=120);self.user_id=user_id;self.page=page;self.sort=sort;self.inline=inline
         moving=identity in party
-        if not moving and len(party)<6:self.add_item(PartyPlacementButton(cog,user_id,identity,None,"Add to open slot",0,source_message,page,sort))
+        if not moving and len(party)<6:self.add_item(PartyPlacementButton(cog,user_id,identity,None,"Add to open slot",0,source_message,page,sort,inline))
         for index,target in enumerate(party):
             raw=owned.get(target);name=(raw.get("nickname") or SPECIES[raw["species_id"]].name) if raw else "Empty";level=f" · Lv.{raw['level']}" if raw else ""
             if target==identity:continue
             action="Move to" if moving else "Replace"
             label=f"{action} {index+1}: {name}{level}"
-            self.add_item(PartyPlacementButton(cog,user_id,identity,target,label[:80],1+index//3,source_message,page,sort))
+            self.add_item(PartyPlacementButton(cog,user_id,identity,target,label[:80],1+index//3,source_message,page,sort,inline))
         release=discord.ui.Button(label="Remove from party to release" if moving else "Release Pokemon",emoji="🕊️",style=discord.ButtonStyle.danger,row=4,disabled=moving)
         release.callback=self.release
         self.add_item(release)
         self.cog=cog;self.identity=identity;self.source_message=source_message
+        if inline:
+            back=discord.ui.Button(label="Back to collection",style=discord.ButtonStyle.secondary,row=3)
+            back.callback=self.back;self.add_item(back)
+    async def back(self,interaction):
+        await self.cog.refresh_collection_panel(interaction,self.page,self.sort)
     async def interaction_check(self,interaction):
         if interaction.user.id==self.user_id:return True
         await interaction.response.send_message("This party choice belongs to another trainer.",ephemeral=True);return False
     async def release(self,interaction):
-        await self.cog.begin_collection_release(interaction,self.identity,self.source_message)
+        await self.cog.begin_collection_release(interaction,self.identity,self.source_message,page=self.page if self.inline else None,sort=self.sort)
 
 
 class MoveForgetSelect(discord.ui.Select):
@@ -564,9 +626,17 @@ class FightView(BattleMenu):
 
 class PartyButton(discord.ui.Button):
     def __init__(self, cog, encounter_id, index, pokemon, hp, current):
+        label = f"{index + 1}. {SPECIES[pokemon.species_id].name} · Lv. {pokemon.level} · {hp} HP"
+        style = discord.ButtonStyle.primary
+        if hp <= 0:
+            label += " · Fainted"
+            style = discord.ButtonStyle.danger
+        elif current:
+            label += " · Active"
+            style = discord.ButtonStyle.secondary
         super().__init__(
-            label=f"{index + 1}. {SPECIES[pokemon.species_id].name} · Lv. {pokemon.level} · {hp} HP",
-            style=discord.ButtonStyle.primary,
+            label=label,
+            style=style,
             custom_id=f"pokemon:{encounter_id}:party:{index}",
             row=index // 2,
             disabled=current or hp <= 0,
@@ -587,7 +657,8 @@ class PartyView(BattleMenu):
         battle = cog.battles.get(encounter_id)
         if battle:
             for index, pokemon in enumerate(battle.party[:6]):
-                hp = battle.party_hp.get(pokemon.instance_id, 0)
+                current = pokemon.instance_id == battle.player.instance_id
+                hp = battle.player_hp if current else battle.party_hp.get(pokemon.instance_id, 0)
                 self.add_item(
                     PartyButton(
                         cog,
@@ -595,7 +666,7 @@ class PartyView(BattleMenu):
                         index,
                         pokemon,
                         hp,
-                        pokemon.instance_id == battle.player.instance_id,
+                        current,
                     )
                 )
         self.add_item(BackButton(cog, encounter_id, row=3))

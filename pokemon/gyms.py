@@ -102,6 +102,52 @@ def gym_region(conf):
     return value if campaign_unlocked(conf,value) else story_region(conf)
 
 
+@dataclass(frozen=True)
+class WildArea:
+    name: str
+    badges: int
+    low: int
+    high: int
+    landmark: str = ""
+
+
+WILD_AREAS = (
+    WildArea("Opening Route", 0, 2, 5),
+    WildArea("Woodland Trail", 1, 6, 12),
+    WildArea("River Path", 2, 12, 20),
+    WildArea("Mountain Pass", 4, 20, 34),
+    WildArea("Highlands", 6, 34, 48),
+    WildArea("Summit", 8, 48, 65),
+)
+
+
+REGIONAL_LANDMARKS = {
+    "sinnoh": (
+        WildArea("Eterna Forest · Moss Rock", 1, 6, 12, "moss"),
+        WildArea("Mt. Coronet", 4, 20, 34, "magnetic"),
+        WildArea("Route 217 · Ice Rock", 6, 34, 48, "ice"),
+    ),
+    "unova": (
+        WildArea("Pinwheel Forest · Moss Rock", 1, 6, 12, "moss"),
+        WildArea("Chargestone Cave", 4, 20, 34, "magnetic"),
+        WildArea("Twist Mountain · Ice Rock", 6, 34, 48, "ice"),
+    ),
+}
+
+
+def unlocked_areas(conf):
+    region = gym_region(conf)
+    badges = set(story_badges(conf))
+    count = sum(gym.key in badges for gym in REGION_GYMS[region])
+    return [area for area in (*REGIONAL_LANDMARKS.get(region, ()), *WILD_AREAS) if area.badges <= count]
+
+
+def selected_area(conf):
+    areas = unlocked_areas(conf)
+    choice = conf.get("wild_areas", {}).get(gym_region(conf))
+    return next((area for area in areas if area.name == choice), areas[-1])
+
+
 def gym_leader_path(key):
     filename=GYM_LEADER_ASSETS.get(str(key))
     path=Path(__file__).with_name("assets")/"gym_leaders"/filename if filename else None
@@ -147,17 +193,10 @@ def gym_by_key(value):
     return None
 
 
-def badge_case(raw,region="kanto"):
-    badges=set(earned_badges(raw))
-    return " ".join(gym.symbol if gym.key in badges else "◻️" for gym in REGION_GYMS[region])
-
-
 def gym_status_embed(user,conf,challenge_command="[p]poke gym challenge",leader_image_url=None):
     region=gym_region(conf);badges=[key for key in earned_badges(conf.get("badges",[])) if GYMS[key].region==region];upcoming=next_gym(badges,region,context=conf)
     embed=discord.Embed(title=f"{region.title()} Gym Challenge",color=discord.Color.gold())
     if leader_image_url:embed.set_thumbnail(url=leader_image_url)
-    names=", ".join(GYMS[key].badge for key in badges) or "No badges earned yet."
-    embed.description=badge_case(badges,region)+"\n"+names
     embed.add_field(name="Badges",value=f"{len(badges)}/{len(REGION_GYMS[region])}",inline=True)
     if upcoming:
         if upcoming.key in COMPLETED_GYMS:
@@ -167,9 +206,11 @@ def gym_status_embed(user,conf,challenge_command="[p]poke gym challenge",leader_
     else:
         embed.add_field(name="Journey",value=f"All eight {region.title()} badges earned.",inline=True)
         order=list(REGION_GYMS);following=order[order.index(region)+1] if order.index(region)+1<len(order) else None
-        travel=f" Next: poke gym region {following}." if following else " All five Gym campaigns complete."
+        travel=f" Press Enter {following.title()} to continue." if following else " All five Gym campaigns complete."
         league=f" League: poke league {region}." if region in {"kanto","johto"} else " This region’s League is a later stage."
         embed.set_footer(text=f"You completed the {region.title()} Gym challenge."+travel+league)
+    if upcoming:
+        embed.add_field(name="Next badge",value=upcoming.badge,inline=True)
     return embed
 
 
@@ -182,8 +223,12 @@ def trainer_profile_embed(user,conf,max_collection):
     if conf.get("vip"):embed.description="💎 SickGaming VIP Trainer · Expanded storage and monthly supplies"
     avatar=getattr(getattr(user,"display_avatar",None),"url",None)
     if avatar:embed.set_thumbnail(url=avatar)
-    badge_names=", ".join(GYMS[key].badge for key in badges) or "No badges earned yet."
-    embed.add_field(name=f"Badge Case · {len(badges)}/{len(GYMS)}",value="\n".join(badge_case(badges,region)+" "+region.title() for region in REGION_GYMS)+"\n"+badge_names,inline=False)
+    region = gym_region(conf)
+    upcoming = next_gym(badges, region, context=conf)
+    progress = f"{region.title()} · {sum(gym.key in badges for gym in REGION_GYMS[region])}/8"
+    if upcoming:
+        progress += f" · Next badge: {upcoming.badge}"
+    embed.add_field(name=f"Badge Case · {len(badges)}/{len(GYMS)}",value=progress,inline=False)
     embed.add_field(name="Pokedex",value=f"{len(conf.get('pokedex_seen',[]))} seen · {len(conf.get('pokedex_caught',[]))} caught",inline=False)
     embed.add_field(name="Collection",value=f"{len(conf.get('collection',[]))}/{max_collection} Pokemon · {len(conf.get('party',[]))}/6 in party",inline=False)
     if lead:
@@ -196,6 +241,5 @@ def trainer_profile_embed(user,conf,max_collection):
         embed.add_field(name="Partner",value="Choose a starter to begin your journey.",inline=False)
     titles=[f"{key.replace('_',' ').title()}: {value.get('wins',0)}" for key,value in conf.get("league",{}).items() if value.get("wins",0)]
     if titles:embed.add_field(name="League victories",value=" · ".join(titles),inline=False)
-    upcoming=next_gym(badges,gym_region(conf),context=conf)
     embed.set_footer(text=f"Story {len(story_badges(conf))}/40 · "+(f"Next: {upcoming.leader} in {upcoming.city}" if upcoming and upcoming.key in COMPLETED_GYMS else f"Next: {upcoming.leader} · Locked while under development" if upcoming else f"{gym_region(conf).title()} Gym challenge complete"))
     return embed

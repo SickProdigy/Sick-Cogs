@@ -4,6 +4,7 @@ import asyncio
 import io
 import random
 import textwrap
+import tempfile
 from pathlib import Path
 from urllib.parse import quote,urlparse
 
@@ -19,12 +20,19 @@ from .gyms import gym_region
 from .navigation import MENU_PAGES,menu_page
 
 SPRITE_HOST = "raw.githubusercontent.com"
-ITEM_SPRITES={key:key.replace("_","-") for key in ("poke_ball","great_ball","ultra_ball","potion","revive","fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone","sun_stone","metal_coat","kings_rock","dragon_scale","upgrade")}
+ITEM_SPRITES={key:key.replace("_","-") for key in ("poke_ball","great_ball","ultra_ball","potion","revive","fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone","sun_stone","dawn_stone","dusk_stone","shiny_stone","metal_coat","kings_rock","dragon_scale","upgrade")}
 ITEM_SPRITES["upgrade"]="up-grade"
 MAX_SPRITE_BYTES = 2 * 1024 * 1024
 MAX_RENDER_BYTES = 8 * 1024 * 1024
 MAX_COVER_BYTES = 6 * 1024 * 1024
 GYM_LEADER_SPRITES={key:Path(__file__).with_name("assets")/"gym_leaders"/filename for key,filename in GYM_LEADER_ASSETS.items()}
+# Midtones for the monochrome Kanto sheet. Preserve its outlines and highlights.
+KANTO_BADGE_COLORS = {
+    "boulder": "#90805e", "cascade": "#249bd0", "thunder": "#e7a820",
+    "rainbow": "#d95794", "soul": "#b45195", "marsh": "#dfa637",
+    "volcano": "#d95535", "earth": "#519557",
+}
+
 KANTO_BADGE_SPRITES=Path(__file__).with_name("assets")/"badges-frlg.png"
 JOHTO_BADGE_SPRITES=Path(__file__).with_name("assets")/"badges-crystal.png"
 KANTO_COVERS = (
@@ -97,11 +105,30 @@ class BattleRenderer:
             )
         return self.session
 
+    @staticmethod
+    def _cached_bytes(path,limit):
+        try:
+            if 0<path.stat().st_size<=limit:return path.read_bytes()
+        except OSError:pass
+        return None
+
+    @staticmethod
+    def _cache_image(path,data):
+        with Image.open(io.BytesIO(data)) as image:image.verify()
+        path.parent.mkdir(parents=True,exist_ok=True)
+        temporary=None
+        try:
+            with tempfile.NamedTemporaryFile(dir=path.parent,suffix='.tmp',delete=False) as stream:
+                temporary=Path(stream.name);stream.write(data)
+            temporary.replace(path)
+        finally:
+            if temporary is not None:temporary.unlink(missing_ok=True)
+
     async def get_sprite(self, species_id: int, *, back=False, shiny=False):
         variant = f"{species_id}-{'back' if back else 'front'}-{'shiny' if shiny else 'normal'}.png"
         path = self.cache_dir / variant
-        if path.exists() and 0 < path.stat().st_size <= MAX_SPRITE_BYTES:
-            return path.read_bytes()
+        cached=await asyncio.to_thread(self._cached_bytes,path,MAX_SPRITE_BYTES)
+        if cached is not None:return cached
         url = sprite(species_id, back=back, shiny=shiny)
         if (urlparse(url).hostname or "").casefold() != SPRITE_HOST:
             raise RenderError("Sprite provider host is not allowed.")
@@ -117,15 +144,8 @@ class BattleRenderer:
             raise RenderError("Sprite download failed.") from exc
         if not 0 < len(data) <= MAX_SPRITE_BYTES:
             raise RenderError("Sprite file size is invalid.")
-        try:
-            with Image.open(io.BytesIO(data)) as image:
-                image.verify()
-        except Exception as exc:
-            raise RenderError("Sprite image is invalid.") from exc
-        self.cache_dir.mkdir(parents=True, exist_ok=True)
-        temporary = path.with_suffix(".tmp")
-        temporary.write_bytes(data)
-        temporary.replace(path)
+        try:await asyncio.to_thread(self._cache_image,path,data)
+        except Exception as exc:raise RenderError("Sprite image could not be cached.") from exc
         await self._prune()
         return data
 
@@ -134,7 +154,8 @@ class BattleRenderer:
         name=ITEM_SPRITES.get(str(key))
         if name is None:raise RenderError("Unknown Mart item sprite.")
         path=self.cache_dir/f"item-{name}.png"
-        if path.exists() and 0<path.stat().st_size<=MAX_SPRITE_BYTES:return path.read_bytes()
+        cached=await asyncio.to_thread(self._cached_bytes,path,MAX_SPRITE_BYTES)
+        if cached is not None:return cached
         url=f"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/{name}.png"
         session=await self._session()
         try:
@@ -144,15 +165,15 @@ class BattleRenderer:
                 data=await response.read()
         except (aiohttp.ClientError,asyncio.TimeoutError) as exc:raise RenderError("Item sprite download failed.") from exc
         if not 0<len(data)<=MAX_SPRITE_BYTES:raise RenderError("Item sprite file size is invalid.")
-        try:
-            with Image.open(io.BytesIO(data)) as image:image.verify()
-        except Exception as exc:raise RenderError("Item sprite is invalid.") from exc
-        self.cache_dir.mkdir(parents=True,exist_ok=True);temporary=path.with_suffix(".tmp");temporary.write_bytes(data);temporary.replace(path);await self._prune();return data
+        try:await asyncio.to_thread(self._cache_image,path,data)
+        except Exception as exc:raise RenderError("Item sprite could not be cached.") from exc
+        await self._prune();return data
 
     async def get_cover(self,entry):
         label,repo,path=entry;key=label.casefold().replace(" ","-").replace("!","").replace("/","-").replace(",","").replace("’","")
         cached=self.cache_dir/f"cover-{key}.img"
-        if cached.exists() and 0<cached.stat().st_size<=MAX_COVER_BYTES:return cached.read_bytes()
+        data=await asyncio.to_thread(self._cached_bytes,cached,MAX_COVER_BYTES)
+        if data is not None:return data
         url=path if repo is None else f"https://raw.githubusercontent.com/libretro-thumbnails/{repo}/master/Named_Boxarts/{quote(path)}"
         host=(urlparse(url).hostname or "").casefold()
         if host not in {"raw.githubusercontent.com","upload.wikimedia.org"}:raise RenderError("Cover-art provider host is not allowed.")
@@ -164,22 +185,21 @@ class BattleRenderer:
                 data=await response.read()
         except (aiohttp.ClientError,asyncio.TimeoutError) as exc:raise RenderError("Cover-art download failed.") from exc
         if not 0<len(data)<=MAX_COVER_BYTES:raise RenderError("Cover-art file size is invalid.")
-        try:
-            with Image.open(io.BytesIO(data)) as image:image.verify()
-        except Exception as exc:raise RenderError("Cover-art image is invalid.") from exc
-        self.cache_dir.mkdir(parents=True,exist_ok=True);temporary=cached.with_suffix(".tmp");temporary.write_bytes(data);temporary.replace(cached);return data
+        try:await asyncio.to_thread(self._cache_image,cached,data)
+        except Exception as exc:raise RenderError("Cover-art image could not be cached.") from exc
+        return data
 
     async def _prune(self):
-        files = sorted(
-            self.cache_dir.glob("*.png"),
-            key=lambda item: item.stat().st_mtime,
-            reverse=True,
-        )
-        for path in files[500:]:
-            try:
-                path.unlink()
-            except OSError:
-                pass
+        await asyncio.to_thread(self._prune_sync)
+
+    def _prune_sync(self):
+        files=[]
+        for path in self.cache_dir.glob('*.png'):
+            try:files.append((path.stat().st_mtime,path))
+            except OSError:continue
+        for _,path in sorted(files,reverse=True)[500:]:
+            try:path.unlink()
+            except OSError:pass
 
     async def _render(self, callback, *args):
         async with self.render_slots:
@@ -488,12 +508,12 @@ class BattleRenderer:
             draw.ellipse((x-22,y-22,x+22,y+22),fill=(201,177,97),outline=(42,70,58),width=3)
             draw.text((x,y),{"metal_coat":"M","kings_rock":"K","dragon_scale":"D","upgrade":"U"}.get(key,"".join(word[0] for word in key.split("_")[:2]).upper()),fill=(42,70,58),font=ImageFont.load_default(size=24),anchor="mm")
         else:
-            palettes={"fire_stone":((126,48,31),(226,78,39),(255,177,72)),"water_stone":((34,78,142),(52,132,211),(151,219,255)),"thunder_stone":((156,111,18),(239,190,32),(255,242,116)),"leaf_stone":((42,104,53),(72,154,70),(166,218,111)),"moon_stone":((69,58,111),(125,104,170),(206,190,232)),"sun_stone":((167,72,15),(241,142,34),(255,225,110))};dark,base,glow=palettes[key]
+            palettes={"fire_stone":((126,48,31),(226,78,39),(255,177,72)),"water_stone":((34,78,142),(52,132,211),(151,219,255)),"thunder_stone":((156,111,18),(239,190,32),(255,242,116)),"leaf_stone":((42,104,53),(72,154,70),(166,218,111)),"moon_stone":((69,58,111),(125,104,170),(206,190,232)),"sun_stone":((167,72,15),(241,142,34),(255,225,110)),"dawn_stone":((51,116,115),(93,197,186),(157,245,230)),"dusk_stone":((60,39,88),(114,74,153),(164,117,202)),"shiny_stone":((129,109,42),(217,189,88),(255,238,182))};dark,base,glow=palettes[key]
             layers=(((0,-29),(22,-8),(17,23),(-17,23),(-22,-8)),((0,-23),(17,-6),(13,18),(-13,18),(-17,-6)),((-2,-17),(11,-5),(8,10),(-8,10),(-11,-5)))
             for points,color in zip(layers,(dark,base,glow)):
                 polygon=[(x+dx,y+dy) for dx,dy in points];draw.polygon(polygon,fill=color)
             outer=[(x+dx,y+dy) for dx,dy in layers[0]];draw.line(outer+[outer[0]],fill=(42,70,58),width=3)
-            spots={"fire_stone":[(-8,-5,4),(8,7,3)],"water_stone":[(-7,5,4),(8,-8,3),(10,10,2)],"thunder_stone":[(-9,9,3),(9,-8,3)],"leaf_stone":[(-9,-4,3),(9,8,3)],"moon_stone":[(-8,-5,5),(8,8,4),(7,-12,2)],"sun_stone":[(-10,-8,3),(10,-8,3),(0,10,5)]}[key]
+            spots={"fire_stone":[(-8,-5,4),(8,7,3)],"water_stone":[(-7,5,4),(8,-8,3),(10,10,2)],"thunder_stone":[(-9,9,3),(9,-8,3)],"leaf_stone":[(-9,-4,3),(9,8,3)],"moon_stone":[(-8,-5,5),(8,8,4),(7,-12,2)],"sun_stone":[(-10,-8,3),(10,-8,3),(0,10,5)]}.get(key,[(0,0,4)])
             for dx,dy,radius in spots:draw.ellipse((x+dx-radius,y+dy-radius,x+dx+radius,y+dy+radius),fill=dark,outline=base,width=1)
             if key=="fire_stone":draw.line((x-5,y+14,x+3,y+2,x-2,y-7,x+8,y-17),fill=(255,232,139),width=3)
             elif key=="water_stone":
@@ -618,7 +638,33 @@ class BattleRenderer:
         tile=sheet.crop((0,index*16,16,index*16+16) if gym.region=="johto" else (index*16,0,index*16+16,16))
         background=tile.getpixel((0,0))[:3]
         tile.putdata([(*pixel[:3],0 if pixel[:3]==background else pixel[3]) for pixel in tile.get_flattened_data()])
+        if key in KANTO_BADGE_COLORS:
+            alpha = tile.getchannel("A")
+            tile = ImageOps.colorize(tile.convert("L"), "#181d26", "#fffbed",
+                                     mid=KANTO_BADGE_COLORS[key], midpoint=180).convert("RGBA")
+            tile.putalpha(alpha)
         return tile.resize((size,size),Image.Resampling.NEAREST)
+
+    @classmethod
+    def _badge_slot(cls, key, size, earned):
+        icon = cls._badge_icon(key, size)
+        if earned:
+            return icon
+        silhouette = Image.new("RGBA", icon.size, (111, 119, 119))
+        silhouette.putalpha(icon.getchannel("A").point(lambda alpha: alpha // 2))
+        return silhouette
+
+    @classmethod
+    def gym_badge_strip(cls, region, badges, next_key):
+        canvas = Image.new("RGB", (480, 66), (238, 242, 235))
+        draw = ImageDraw.Draw(canvas)
+        for index, gym in enumerate(REGION_GYMS[region]):
+            x = index * 60
+            if gym.key == next_key:
+                draw.rounded_rectangle((x+2, 3, x+57, 62), radius=8, outline=(55, 108, 80), width=3)
+            icon = cls._badge_slot(gym.key, 44, gym.key in badges)
+            canvas.paste(icon, (x+8, 11), icon)
+        return cls._save(canvas)
 
     def _gym_victory_sync(self,battle,participant_data,avatar_data=None):
         labels={key:gym.badge for key,gym in TRAINERS.items()}
@@ -836,9 +882,7 @@ class BattleRenderer:
         draw.text((40,453),'PREVIOUS / NEXT TO BROWSE',fill=ink,font=ImageFont.load_default(size=13))
         earned=set(earned_badges(conf.get('badges',[])))
         for index,gym in enumerate(REGION_GYMS[region]):
-            icon=self._badge_icon(gym.key,28)
-            if gym.key not in earned:
-                alpha=icon.getchannel('A');icon=ImageOps.grayscale(icon).convert('RGBA');icon.putalpha(alpha)
+            icon=self._badge_slot(gym.key,28,gym.key in earned)
             canvas.paste(icon,(430+index*40,433),icon)
         return self._save(canvas)
 
@@ -852,16 +896,18 @@ class BattleRenderer:
             vip_font=ImageFont.load_default(size=22);draw.rounded_rectangle((650,48,744,91),12,fill=(214,165,52),outline=ink,width=3);draw.text((675,58),"VIP",fill=ink,font=vip_font)
         earned=set(earned_badges(conf.get("badges",[])))
         draw.text((55,150),f"BADGES  {len(earned)}/{len(GYMS)}",fill=ink,font=ImageFont.load_default(size=20))
+        selected_region = gym_region(conf)
+        next_key = next((gym.key for gym in REGION_GYMS[selected_region] if gym.key not in earned), None)
         for row,(region,gyms) in enumerate(REGION_GYMS.items()):
             y=177+row*36
             draw.text((55,y+8),region.upper(),fill=ink,font=ImageFont.load_default(size=14))
             for index,gym in enumerate(gyms):
                 x=150+index*66
-                try:icon=self._badge_icon(gym.key,32)
+                if region == selected_region and gym.key == next_key:
+                    draw.rounded_rectangle((x-4,y-2,x+35,y+33),radius=5,outline=ink,width=2)
+                try:icon=self._badge_slot(gym.key,32,gym.key in earned)
                 except (OSError,ValueError):
                     color=(214,165,52) if gym.key in earned else (170,174,151);draw.ellipse((x,y,x+30,y+30),fill=color,outline=ink,width=2);continue
-                if gym.key not in earned:
-                    alpha=icon.getchannel("A");gray=ImageOps.grayscale(icon.convert("RGB"));icon=ImageOps.colorize(gray,(93,105,91),(190,198,178)).convert("RGBA");icon.putalpha(alpha)
                 canvas.paste(icon,(x,y),icon)
         draw.text((55,(252+extra)),f"POKEDEX  {len(conf.get('pokedex_caught',[]))} caught / {len(conf.get('pokedex_seen',[]))} seen",fill=ink,font=ImageFont.load_default(size=19))
         draw.text((55,(284+extra)),f"COLLECTION  {len(conf.get('collection',[]))}    PARTY  {len(party)}/6",fill=ink,font=ImageFont.load_default(size=19))

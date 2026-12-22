@@ -6,10 +6,10 @@ from typing import Optional
 
 from .catching import BALLS,attempt_catch
 from .catalog_versions import CATALOG_VERSIONS
-from .data import EVOLUTIONS, MOVES, NATURES, SPECIES, experience_to_next, moves_for_level, moves_for_catalog, generation_for
+from .data import EVOLUTIONS, MOVE_EVOLUTIONS, MOVES, NATURES, SPECIES, experience_to_next, moves_for_level, moves_for_catalog, generation_for
 from .rulesets import resolve_ruleset
 from .effects import BattleEffects
-from .evolution import friendship_gain,level_evolution
+from .evolution import TIMED_HELD,friendship_gain,level_evolution
 from .training import stat_value,grant_effort
 
 
@@ -122,7 +122,21 @@ class OwnedPokemon:
         CATALOG_VERSIONS.get(data["catalog_version"])
         return cls(**data)
 
-    def gain_experience(self, amount: int, *, now=None):
+    def evolve_on_level(self, target):
+        source = self.species_id
+        if source in TIMED_HELD and TIMED_HELD[source][0] == target:
+            self.held_item = ""
+        old_abilities = SPECIES[source].abilities
+        new_abilities = SPECIES[target].abilities
+        if new_abilities and self.ability not in new_abilities:
+            slot = old_abilities.index(self.ability) if self.ability in old_abilities else 0
+            self.ability = new_abilities[slot] if slot < len(new_abilities) else new_abilities[0]
+        self.species_id = target
+        if generation_for(target) > generation_for(source):
+            self.catalog_version = CATALOG_VERSIONS.for_generation(generation_for(target), bundled=target<=649).key
+        return source
+
+    def gain_experience(self, amount: int, *, now=None, party_species=(), landmark=None):
         if int(amount)>0:self.friendship=min(255,self.friendship+(2 if self.held_item=="soothe_bell" else 1))
         self.experience += max(0, int(amount))
         levels = 0
@@ -133,15 +147,18 @@ class OwnedPokemon:
             self.level += 1
             levels += 1
             self.friendship=min(255,self.friendship+friendship_gain(self.friendship)*(3 if self.held_item=="soothe_bell" else 2)//2)
-            target=level_evolution(self,now)
+            target=level_evolution(self,now,party_species=party_species,landmark=landmark)
             if target in SPECIES:
-                evolved_from=self.species_id;self.species_id=target
-                if generation_for(target)>generation_for(evolved_from):self.catalog_version=CATALOG_VERSIONS.for_generation(generation_for(target),bundled=target<=649).key
+                evolved_from=self.evolve_on_level(target)
             for learned_level,move in SPECIES[self.species_id].learnset:
                 if learned_level!=self.level or move in self.moves or move in self.pending_moves:continue
                 if len(self.moves)<4:
                     self.moves=tuple((*self.moves,move));self.move_pp[move]=MOVES[move].pp;learned.append(move)
                 else:self.pending_moves.append(move)
+            if not target and self.species_id in MOVE_EVOLUTIONS:
+                target = level_evolution(self, now)
+                if target:
+                    evolved_from = self.evolve_on_level(target)
         return levels, evolved_from, learned
 
 
@@ -625,6 +642,26 @@ class Battle(BattleEffects):
             divisor=self.rules().residual_divisor(self.wild_status);self.effect_deal(False,max(1,self.wild_max_hp//divisor),direct=False,reason=self.wild_status)
         return self.effect_end_turn()
 
+    def award_party_xp(self, pokemon, amount, party_species):
+        mimic = self.effects.get("mimic", {}).get(pokemon.instance_id)
+        if not mimic:
+            return pokemon.gain_experience(amount, party_species=party_species, landmark=self.effects.get("landmark"))
+
+        # Resolve learning and evolution against the permanent moves, even mid-Gym.
+        copied = mimic["copied"]
+        copied_pp = pokemon.move_pp.pop(copied, MOVES[copied].pp)
+        pokemon.moves = tuple("mimic" if key == copied else key for key in pokemon.moves)
+        pokemon.move_pp["mimic"] = mimic["pp"].get("mimic", MOVES["mimic"].pp)
+        result = pokemon.gain_experience(amount, party_species=party_species, landmark=self.effects.get("landmark"))
+        if copied in pokemon.moves:
+            # The move was genuinely learned. Retain both permanent slots and PP.
+            del self.effects["mimic"][pokemon.instance_id]
+        else:
+            pokemon.moves = tuple(copied if key == "mimic" else key for key in pokemon.moves)
+            pokemon.move_pp.pop("mimic")
+            pokemon.move_pp[copied] = copied_pp
+        return result
+
     def _award_experience(self,amount,accumulate=False):
         amount=max(0,int(amount))
         if accumulate:self.experience_award+=amount
@@ -633,11 +670,20 @@ class Battle(BattleEffects):
         if not eligible or not amount:return ""
         eligible=list({item.instance_id:item for item in [*eligible,*[owned for owned in self.party if owned.held_item=="exp_share" and self.party_hp.get(owned.instance_id,0)>0]]}.values())
         share=max(1,amount//len(eligible));details=[]
+        party_species = {member.species_id for member in self.party}
         for pokemon in eligible:
             previous_name=SPECIES[pokemon.species_id].name;previous_pending=set(pokemon.pending_moves)
             grant_effort(pokemon,self.wild_species_id)
             earned=share*3//2 if pokemon.held_item=="lucky_egg" else share
-            levels,evolved,learned=pokemon.gain_experience(earned);current_name=SPECIES[pokemon.species_id].name
+            levels, evolved, learned = self.award_party_xp(pokemon, earned, party_species)
+            if evolved == 290 and len(self.party) < 6:
+                shell = self.persistent_party_raw(pokemon)
+                shell.update(instance_id=f"shed-{self.encounter_id}-{pokemon.instance_id}", species_id=292,
+                             gender="genderless", ability=SPECIES[292].abilities[0], nickname=None, held_item="",
+                             current_hp=1, status="", status_turns=0, origin="evolution", in_league=False,
+                             pending_moves=[], pending_sources={})
+                self.effects.setdefault("shedinja", []).append(shell)
+            current_name=SPECIES[pokemon.species_id].name
             self.experience_awards[pokemon.instance_id]=self.experience_awards.get(pokemon.instance_id,0)+earned
             event={"instance_id":pokemon.instance_id,"levels":levels,"evolved_from":evolved,"learned_moves":list(learned),"pending_moves":[move for move in pokemon.pending_moves if move not in previous_pending]}
             self.progression_events.append(event)
