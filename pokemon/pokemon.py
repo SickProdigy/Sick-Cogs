@@ -374,7 +374,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.5.3";__author__="SickProdigy"
+    __version__="1.5.4";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -1131,9 +1131,9 @@ class Pokemon(PokemonNews,commands.Cog):
             await interaction.response.send_message(embed=embed,files=files,view=view,ephemeral=True);return
         if section=="daycare":await interaction.response.send_message(embed=await self.daycare_status_embed(user),ephemeral=True);return
         if section=="gym":
-            upcoming=next_gym(conf.get("badges",[]),gym_region(conf),context=conf);view=GymChallengeView(self,user.id,upcoming.leader) if upcoming and upcoming.key in COMPLETED_GYMS else None
-            leader_url,leader_files=self.gym_leader_attachment(upcoming)
-            await interaction.response.send_message(embed=gym_status_embed(user,conf,leader_image_url=leader_url),files=leader_files,view=view,ephemeral=True);return
+            embed, files, view = await self.gym_status_card(user, conf)
+            await interaction.response.send_message(embed=embed, files=files, view=view, ephemeral=True)
+            return
         if section=="trade":
             await interaction.response.send_message("Start an interactive trade with `poke trade`, or use `poke trade @trainer <your collection number> <their collection number>` for an exact numbered offer. Use `poke trade collection @trainer` to view their collection numbers.",ephemeral=True);return
         if section=="mart":
@@ -2576,12 +2576,30 @@ class Pokemon(PokemonNews,commands.Cog):
         if not state['hall_of_fame']:embed.add_field(name="No entries yet",value="Defeat the complete League team sequence.",inline=False)
         await ctx.send(embed=embed)
 
+    async def gym_status_card(self, user, conf, command=None):
+        region = gym_region(conf)
+        badges = earned_badges(conf.get("badges", []))
+        upcoming = next_gym(badges, region, context=conf)
+        leader_url, files = self.gym_leader_attachment(upcoming)
+        embed = gym_status_embed(user, conf, command or "poke gym challenge", leader_url)
+        if command is None and upcoming and upcoming.key in COMPLETED_GYMS:
+            embed.set_footer(text=f"Press Challenge {upcoming.leader} when your party is ready.")
+        try:
+            strip = await asyncio.to_thread(BattleRenderer.gym_badge_strip, region, badges, upcoming.key if upcoming else None)
+            files.append(discord.File(strip, filename="gym-badges.png"))
+            embed.set_image(url="attachment://gym-badges.png")
+        except (OSError, ValueError):
+            log.exception("Unable to render Gym badge strip")
+        view = GymChallengeView(self, user.id, upcoming.leader) if upcoming and upcoming.key in COMPLETED_GYMS else None
+        return embed, files, view
+
     @pokemon.group(name="gym",invoke_without_command=True)
     async def gym(self,ctx):
         """View your selected region’s Gym progress."""
-        conf=await self.config.user(ctx.author).all();upcoming=next_gym(conf.get("badges",[]),gym_region(conf),context=conf)
-        command=f"{getattr(ctx,'clean_prefix','[p]')}poke gym challenge";leader_url,leader_files=self.gym_leader_attachment(upcoming)
-        await ctx.send(embed=gym_status_embed(ctx.author,conf,command,leader_url),files=leader_files,view=GymChallengeView(self,ctx.author.id,upcoming.leader) if upcoming and upcoming.key in COMPLETED_GYMS else None)
+        conf = await self.config.user(ctx.author).all()
+        command = f"{getattr(ctx, 'clean_prefix', '[p]')}poke gym challenge"
+        embed, files, view = await self.gym_status_card(ctx.author, conf, command)
+        await ctx.send(embed=embed, files=files, view=view)
 
     @gym.command(name="region")
     async def gym_region_command(self,ctx,region:str=None):
