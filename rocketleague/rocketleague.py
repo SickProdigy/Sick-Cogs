@@ -43,7 +43,7 @@ STARTGG_TOKEN_NAMESPACE = "startgg"
 CHALLONGE_TOKEN_NAMESPACE = "challonge"
 CHALLONGE_API_URL = "https://api.challonge.com/v2.1/tournaments"
 CHALLONGE_TOKEN_URL = "https://api.challonge.com/oauth/token"
-USER_AGENT = "Sick-Cogs-RocketLeague/1.8.2 (+https://github.com/SickProdigy/Sick-Cogs)"
+USER_AGENT = "Sick-Cogs-RocketLeague/1.8.3 (+https://github.com/SickProdigy/Sick-Cogs)"
 BLAST_FETCH_INTERVAL = 7 * 24 * 60 * 60
 BLAST_HISTORY_MAX_AGE = 365 * 24 * 60 * 60
 BLAST_HISTORY_LIMIT = 100
@@ -73,7 +73,7 @@ class RocketLeague(commands.Cog):
     """
 
     __author__ = ["SickProdigy"]
-    __version__ = "1.8.2"
+    __version__ = "1.8.3"
 
     def __init__(self, bot: Red):
         self.bot = bot
@@ -1450,8 +1450,13 @@ class RocketLeague(commands.Cog):
         merged = []
 
         def add_if_new(value: dict) -> None:
-            if not any(self._confident_event_match(existing, value) for existing in merged):
-                merged.append(value)
+            for existing in merged:
+                if not self._confident_event_match(existing, value):
+                    continue
+                if existing.get("provider") == "blast" and value.get("provider") == "startgg":
+                    existing.setdefault("startgg", value)
+                return
+            merged.append(value)
 
         for tournament in await self._cached_blast():
             add_if_new({
@@ -1608,8 +1613,11 @@ class RocketLeague(commands.Cog):
             facts.append(f"{registered} {entrant_label}")
         elif capacity:
             facts.append(f"Up to {capacity} {entrant_label}")
-        registration_open = source.get("registration_open")
-        registration_closes_at = int(source.get("registration_closes_at") or 0)
+        registration = source.get("startgg") or source
+        registration_open = registration.get("registration_open")
+        registration_closes_at = int(registration.get("registration_closes_at") or 0)
+        if past or (registration_closes_at and registration_closes_at <= time.time()):
+            registration_open = False
         if registration_open is True:
             facts.append("Registration open")
             if registration_closes_at:
@@ -1618,9 +1626,11 @@ class RocketLeague(commands.Cog):
             facts.append("Registration closed")
         if facts:
             details.append(" • ".join(facts))
-        registration_url = str(source.get("registration_url") or "").strip()
+        registration_url = str(registration.get("registration_url") or "").strip()
         if registration_open is True and registration_url:
             details.append(f"[Register on start.gg]({registration_url})")
+        elif source.get("startgg") and registration.get("url"):
+            details.append(f"[View on start.gg]({registration['url']})")
         if source.get("provider") == "startgg":
             details.extend(cls._startgg_event_details(source, now=int(time.time())))
         location = str(source.get("location") or "").strip()
