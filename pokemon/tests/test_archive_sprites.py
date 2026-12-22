@@ -49,9 +49,10 @@ class ArchiveTests(unittest.IsolatedAsyncioTestCase):
         self.session = MagicMock()
         self.session.get.return_value = Response(self.body)
         self.credentials = AsyncMock(return_value={"token":"synthetic-test-token"})
-        self.archive = ArchiveSprites("https://archive.example", self.root, AsyncMock(return_value=self.session), self.credentials)
         self.cog = Pokemon.__new__(Pokemon)
         self.cog.renderer = BattleRenderer(self.root/"disposable")
+        self.cog.renderer._session = AsyncMock(return_value=self.session)
+        self.archive = ArchiveSprites("https://archive.example", self.cog.renderer, self.credentials)
         self.cog.set_archive_client(self.archive)
 
     async def test_probe_checks_every_variant_uncached_without_saving_or_switching(self):
@@ -80,13 +81,27 @@ class ArchiveTests(unittest.IsolatedAsyncioTestCase):
         self.session.get.return_value = Response(self.body)
         self.assertEqual(await fetch(25,shiny=True),self.body)
         self.assertEqual(path.read_bytes(),self.body)
-        self.assertFalse(self.cog.renderer.cache_dir.exists())
+        self.assertEqual(path.parent,self.cog.renderer.cache_dir)
+
+    async def test_existing_public_sprite_and_shared_pruning(self):
+        cache = self.cog.renderer.cache_dir
+        cache.mkdir()
+        for n in range(1, 501):
+            (cache / f"{n}-front-normal.png").write_bytes(self.body)
+        self.assertEqual(await self.cog.renderer.get_sprite(25), self.body)
+        self.session.get.assert_not_called()
+        self.assertEqual(await self.cog.renderer.get_sprite(25, back=True), self.body)
+        self.session.get.assert_called_once()
+        self.assertEqual(len(list(cache.glob("*.png"))), 500)
+        self.cog.set_archive_client(None)
+        self.assertEqual(await self.cog.renderer.get_sprite(25, back=True), self.body)
+        self.session.get.assert_called_once()
 
     async def test_bounded_validation_and_redacted_errors(self):
         for invalid in ("http://archive.example","https://user:secret@archive.example","https://archive.example/path",
                         "https://archive.example/?secret=x","https://archive.example/#fragment"):
             with self.assertRaises(RenderError):archive_origin(invalid)
-        another = ArchiveSprites("https://other.example", self.root, None, self.credentials)
+        another = ArchiveSprites("https://other.example", self.cog.renderer, self.credentials)
         self.assertNotEqual(another.service,self.archive.service)
         for status in (301,307,401,403,404,503):
             self.session.get.return_value = Response(b"synthetic-test-token",status)

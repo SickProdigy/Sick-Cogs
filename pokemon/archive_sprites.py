@@ -69,12 +69,13 @@ def save_png(path, data):
 
 
 class ArchiveSprites:
-    def __init__(self, origin, cache_root, session, credentials):
+    def __init__(self, origin, renderer, credentials):
         self.origin = archive_origin(origin)
         key = hashlib.sha256(self.origin.encode()).hexdigest()
         self.service = f"pokemonarchive_{key[:24]}"
-        self.cache = cache_root / key
-        self.session = session
+        self.cache = renderer.cache_dir
+        self.session = renderer._session
+        self.prune = renderer._prune
         self.credentials = credentials
         self.slots = asyncio.Semaphore(4)
         self.locks = [asyncio.Lock() for _ in range(32)]
@@ -123,6 +124,7 @@ class ArchiveSprites:
                 data = await self.fetch(number, back, shiny)
                 try:
                     await asyncio.to_thread(save_png, path, data)
+                    await self.prune()
                 except OSError:
                     # The downloaded image is still usable with a read-only or full cache.
                     pass

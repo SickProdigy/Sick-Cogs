@@ -370,7 +370,7 @@ def repair_underleveled_evolution_moves(raw):
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
     archive_sprites = None
-    __version__="1.5.10";__author__="SickProdigy"
+    __version__="1.5.11";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -966,8 +966,7 @@ class Pokemon(PokemonNews,commands.Cog):
         return data
 
     def archive_client(self, origin):
-        return ArchiveSprites(origin, self.renderer.cache_dir.parent / "archive-sprites",
-                              self.renderer._session, self.bot.get_shared_api_tokens)
+        return ArchiveSprites(origin, self.renderer, self.bot.get_shared_api_tokens)
 
     def set_archive_client(self, client):
         self.archive_sprites = client
