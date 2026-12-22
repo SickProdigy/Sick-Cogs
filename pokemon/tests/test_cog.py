@@ -124,7 +124,7 @@ class CogPolicyTests(unittest.TestCase):
     def test_activity_weight_is_bounded(self):
         self.assertEqual([activity_weight(n) for n in (0, 1, 2, 8)], [1, 1, 2, 3])
 
-    def test_regional_area_unlocks_and_revisits(self):
+    def test_regional_areas_ignore_legacy_choices(self):
         badges = []
         for region, leaders in REGION_GYMS.items():
             conf = {"gym_region": region, "badges": badges}
@@ -133,7 +133,7 @@ class CogPolicyTests(unittest.TestCase):
                 badges.append(gym.key)
                 self.assertEqual(selected_area(conf).low, low)
             conf["wild_areas"] = {region: "Opening Route"}
-            self.assertEqual(selected_area(conf).low, 2)
+            self.assertEqual(selected_area(conf).low, 48)
 
     def test_spawn_gender_obeys_species_ratio(self):
         female_rng=SimpleNamespace(randrange=lambda maximum:0)
@@ -1147,10 +1147,32 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         stored=OwnedPokemon.from_raw(section.value["collection"][0])
         self.assertEqual((stored.current_hp,stored.status),(3,"poison"))
 
+    async def test_server_spawn_levels_and_gym_display(self):
+        cog = Pokemon.__new__(Pokemon)
+        guild = SimpleNamespace(wild_levels=SimpleNamespace(set=AsyncMock()), all=AsyncMock(return_value={"wild_levels":[10,25]}))
+        cog.config = SimpleNamespace(guild=lambda _:guild)
+        ctx = SimpleNamespace(guild=object(), clean_prefix="-", send=AsyncMock())
+        for low, high in (("0",5), ("50",20), ("5",101), ("auto",5), ("10",None)):
+            await Pokemon.spawn_levels.callback(cog, ctx, low, high)
+        guild.wild_levels.set.assert_not_awaited()
+        await Pokemon.spawn_levels.callback(cog, ctx, "10", 25)
+        guild.wild_levels.set.assert_awaited_once_with([10,25])
+        _, area = await cog.spawn_area(1, random.Random(1), [10,25])
+        self.assertEqual((area.low,area.high), (10,25))
+        embed, files, view = await cog.gym_status_card(SimpleNamespace(id=42), {"badges":[]}, guild=ctx.guild)
+        self.assertIn("Server range Lv. 10–25", embed.fields[-1].value)
+        self.assertEqual(view.children, [view.challenge])
+        for file in files:
+            file.close()
+        await Pokemon.spawn_levels.callback(cog, ctx, "auto")
+        guild.wild_levels.set.assert_awaited_with(None)
+
     async def test_gym_status_uses_server_prefix_and_challenge_button(self):
         conf={"badges":[],"collection":[],"party":[]};section=StoredSection(conf);cog=Pokemon.__new__(Pokemon);cog.config=SimpleNamespace(user=lambda user:section)
         ctx=SimpleNamespace(author=SimpleNamespace(id=42),clean_prefix="!",send=AsyncMock())
+        ctx.guild = None
         await Pokemon.gym.callback(cog,ctx)
+        self.assertEqual(len(ctx.send.await_args.kwargs["view"].children), 1)
         sent=ctx.send.await_args.kwargs;self.assertIn("!poke gym challenge",sent["embed"].footer.text);self.assertEqual(sent["view"].challenge.label,"Challenge Brock")
         self.assertEqual(sent["embed"].thumbnail.url,"attachment://gym-leader-boulder.png");self.assertEqual(sent["files"][0].filename,"gym-leader-boulder.png");self.assertEqual(sent["embed"].image.url,"attachment://gym-badges.png");self.assertEqual(sent["files"][1].filename,"gym-badges.png");sent["files"][0].close();sent["files"][1].close()
 
@@ -1173,7 +1195,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         cog.battles, cog.locks = {}, {}
         view = GymChallengeView(cog, user.id, None, section.value)
         enter = next(button for button in view.children if getattr(button, "label", "") == "Enter Johto")
-        interaction = SimpleNamespace(user=user, channel_id=10, response=SimpleNamespace(defer=AsyncMock()), edit_original_response=AsyncMock())
+        interaction = SimpleNamespace(user=user, guild=None, channel_id=10, response=SimpleNamespace(defer=AsyncMock()), edit_original_response=AsyncMock())
         await enter.callback(interaction)
         updated = interaction.edit_original_response.await_args.kwargs
         self.assertEqual(updated["view"].challenge.label, "Challenge Falkner")
@@ -1186,9 +1208,8 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
             _, error = await cog.update_journey(user, kind, value, expected)
             self.assertTrue(error)
         await cog.update_journey(user, "region", "kanto")
-        await cog.update_journey(user, "area", "Opening Route")
-        self.assertEqual(selected_area(section.value).high, 5)
-        await cog.update_journey(user, "area", "auto")
+        _, error = await cog.update_journey(user, "area", "Opening Route")
+        self.assertTrue(error)
         self.assertEqual(selected_area(section.value).high, 65)
 
     async def test_gym_challenge_view_is_trainer_scoped(self):

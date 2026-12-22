@@ -142,10 +142,16 @@ def unlocked_areas(conf):
     return [area for area in (*REGIONAL_LANDMARKS.get(region, ()), *WILD_AREAS) if area.badges <= count]
 
 
-def selected_area(conf):
+def selected_area(conf, levels=None, *, rng=None):
     areas = unlocked_areas(conf)
-    choice = conf.get("wild_areas", {}).get(gym_region(conf))
-    return next((area for area in areas if area.name == choice), areas[-1])
+    area = areas[-1]
+    low, high = levels or (area.low, area.high)
+    # Landmarks affect evolution only. Visiting one never changes the spawn range.
+    if rng is not None:
+        landmarks = [candidate for candidate in areas if candidate.landmark]
+        if landmarks:
+            area = rng.choice([area, *landmarks])
+    return replace(area, low=low, high=high)
 
 
 def gym_leader_path(key):

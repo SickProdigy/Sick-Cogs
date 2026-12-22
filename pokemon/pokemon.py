@@ -23,7 +23,7 @@ from .data import EVOLUTIONS,MOVE_EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CON
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
 from .daycare import MAX_EGGS,daycare_state,breeding_pair,advance_daycare
 from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,PAIRED_TRADES,TRADE_EVOLUTIONS,STONE_EVOLUTIONS,stone_target,evolution_hint,level_evolution
-from .gyms import COMPLETED_GYMS,GYMS,REGION_GYMS,selected_area,unlocked_areas,story_badges,story_region,campaign_unlocked,campaign_lock_message,earned_badges,gym_portrait_key,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
+from .gyms import COMPLETED_GYMS,GYMS,REGION_GYMS,selected_area,story_badges,story_region,campaign_unlocked,campaign_lock_message,earned_badges,gym_portrait_key,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
 from .pokedex import POKEDEX_STYLES,PokedexSession,PokedexView,render_pokedex,resolve_style
 from .league import TRAINERS,TRAINER_LOADOUTS,LEAGUE_ROUTES,LEAGUE_TRAINERS,league_state,league_unlocked,clear_league_run,settle_league
 from .renderer import BattleRenderer,ENCOUNTER_BACKDROPS,RenderError
@@ -34,8 +34,8 @@ BATTLE_RENDER_GRACE=0.5
 BATTLE_RENDER_LIMIT=5.0
 TRAINER_AVATAR_TIMEOUT=1.0
 CONFIG_IDENTIFIER=813604927242
-GUILD={"announcement_channel_id":None,"announcement_state":{},"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
-USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"starter_species":None,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","wild_areas":{},"league":{},"badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
+GUILD={"wild_levels":None,"announcement_channel_id":None,"announcement_state":{},"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
+USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"starter_species":None,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","league":{},"badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
 HM_MOVES={"cut","fly","surf","strength","flash","rock_smash","waterfall","dive"}
 MACHINE_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["machine"]})
 TUTOR_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["tutor"]})
@@ -306,6 +306,10 @@ def spawn_weight(species,profile="friendly",biome="mixed"):
 EVOLUTION_LEVELS={evolved:level for evolved,level in EVOLUTIONS.values()}
 EVOLUTION_LEVELS.update({int(sid):int(level) for sid,level in REGIONAL_CONTENT["spawn_min_levels"].items()})
 
+def wild_level_label(levels):
+    return f"Lv. {levels[0]}–{levels[1]} server-wide" if levels else "Automatic by regional badges"
+
+
 def minimum_spawn_level(species_id):
     return EVOLUTION_LEVELS.get(int(species_id),1)
 
@@ -370,7 +374,7 @@ def repair_underleveled_evolution_moves(raw):
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
     archive_sprites = None
-    __version__="1.5.11";__author__="SickProdigy"
+    __version__="1.5.12";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -857,12 +861,12 @@ class Pokemon(PokemonNews,commands.Cog):
             if now - seen > RECENT_TRAINER_SECONDS:
                 del trainers[trainer]
 
-    async def spawn_area(self, channel_id, rng):
+    async def spawn_area(self, channel_id, rng, levels=None):
         now = time.monotonic()
         trainers = getattr(self, "recent_trainers", {}).get(channel_id, {})
         recent = [trainer for trainer, seen in trainers.items() if now - seen <= RECENT_TRAINER_SECONDS]
         conf = await self.config.user_from_id(rng.choice(recent)).all() if recent else {}
-        return gym_region(conf), selected_area(conf)
+        return gym_region(conf), selected_area(conf, levels, rng=rng)
 
     def encounter_delivery(self,channel,conf,now=None):
         if quiet_hours_active(conf,now):return {"silent":True,"allowed_mentions":discord.AllowedMentions.none()}
@@ -879,7 +883,7 @@ class Pokemon(PokemonNews,commands.Cog):
         conf=await self.config.guild(channel.guild).all();policy=await self.config.all()
         generations=effective_generations(conf["generations"],policy["allowed_generations"])
         rng = random.SystemRandom()
-        region, area = await self.spawn_area(channel.id, rng)
+        region, area = await self.spawn_area(channel.id, rng, conf.get("wild_levels"))
         level = rng.randint(area.low, area.high)
         pool=available_species(generations,policy["allow_special_species"],level)
         if not pool:raise RuntimeError("No Pokemon are available under the bot-wide encounter policy.")
@@ -1188,7 +1192,7 @@ class Pokemon(PokemonNews,commands.Cog):
             await interaction.response.send_message(embed=embed,files=files,view=view,ephemeral=True);return
         if section=="daycare":await interaction.response.send_message(embed=await self.daycare_status_embed(user),ephemeral=True);return
         if section=="gym":
-            embed, files, view = await self.gym_status_card(user, conf)
+            embed, files, view = await self.gym_status_card(user, conf, guild=interaction.guild)
             await interaction.response.send_message(embed=embed, files=files, view=view, ephemeral=True)
             return
         if section=="trade":
@@ -2664,7 +2668,7 @@ class Pokemon(PokemonNews,commands.Cog):
         if not state['hall_of_fame']:embed.add_field(name="No entries yet",value="Defeat the complete League team sequence.",inline=False)
         await ctx.send(embed=embed)
 
-    async def gym_status_card(self, user, conf, command=None):
+    async def gym_status_card(self, user, conf, command=None, *, guild=None):
         region = gym_region(conf)
         badges = earned_badges(conf.get("badges", []))
         upcoming = next_gym(badges, region, context=conf)
@@ -2678,8 +2682,10 @@ class Pokemon(PokemonNews,commands.Cog):
             embed.set_image(url="attachment://gym-badges.png")
         except (OSError, ValueError):
             log.exception("Unable to render Gym badge strip")
-        area = selected_area(conf)
-        embed.add_field(name="Wild encounter area", value=f"{area.name} · Lv. {area.low}–{area.high}", inline=False)
+        levels = (await self.config.guild(guild).all()).get("wild_levels") if guild else None
+        area = selected_area(conf, levels)
+        label = "Server range" if levels else "Your badge range"
+        embed.add_field(name="Wild encounter area", value=f"{area.name} · {label} Lv. {area.low}–{area.high}", inline=False)
         leader = upcoming.leader if upcoming and upcoming.key in COMPLETED_GYMS else None
         view = GymChallengeView(self, user.id, leader, conf)
         return embed, files, view
@@ -2692,18 +2698,11 @@ class Pokemon(PokemonNews,commands.Cog):
                 return conf, "Your region changed. The Gym menu has been refreshed."
             if any(b.user_id == user.id and b.state == "active" for b in self.battles.values()):
                 return conf, "Finish your active battle first."
-            if kind == "region":
-                if not campaign_unlocked(conf, value):
-                    return conf, campaign_lock_message(conf, value)
-                conf["gym_region"] = value
-            else:
-                if value != "auto" and value not in {area.name for area in unlocked_areas(conf)}:
-                    return conf, "That area is still locked."
-                choices = conf.setdefault("wild_areas", {})
-                if value == "auto":
-                    choices.pop(gym_region(conf), None)
-                else:
-                    choices[gym_region(conf)] = value
+            if kind != "region":
+                return conf, "Wild encounter levels are set automatically or by server admins."
+            if not campaign_unlocked(conf, value):
+                return conf, campaign_lock_message(conf, value)
+            conf["gym_region"] = value
             await section.set(conf)
             return conf, None
 
@@ -2712,7 +2711,7 @@ class Pokemon(PokemonNews,commands.Cog):
         conf, error = await self.update_journey(interaction.user, kind, value, region)
         if not error and interaction.channel_id:
             self.remember_area_trainer(interaction.channel_id, interaction.user.id, time.monotonic())
-        embed, files, view = await self.gym_status_card(interaction.user, conf)
+        embed, files, view = await self.gym_status_card(interaction.user, conf, guild=interaction.guild)
         await interaction.edit_original_response(embed=embed, attachments=files, view=view)
         if error:
             await interaction.followup.send(error, ephemeral=True)
@@ -2722,7 +2721,7 @@ class Pokemon(PokemonNews,commands.Cog):
         """View your selected region’s Gym progress."""
         conf = await self.config.user(ctx.author).all()
         command = f"{getattr(ctx, 'clean_prefix', '[p]')}poke gym challenge"
-        embed, files, view = await self.gym_status_card(ctx.author, conf, command)
+        embed, files, view = await self.gym_status_card(ctx.author, conf, command, guild=ctx.guild)
         await ctx.send(embed=embed, files=files, view=view)
 
     @gym.command(name="region")
@@ -3133,6 +3132,20 @@ class Pokemon(PokemonNews,commands.Cog):
         if not 1<=minutes<=1440:await ctx.send("Use 1–1440 minutes, or `inherit`.");return
         await section.center_cooldown.set(minutes*60);await ctx.send(f"This server: Pokemon Center cooldown changed from **{previous}m** to a **{minutes}m server override** per user. Other servers are unchanged.")
 
+    @pokemon_set.command(name="levels")
+    @commands.admin_or_permissions(manage_guild=True)
+    async def spawn_levels(self, ctx, minimum: str, maximum: int = None):
+        """Set shared wild levels, e.g. levels 10 25, or use levels auto for badge scaling."""
+        if minimum.casefold() == "auto" and maximum is None:
+            levels = None
+        elif minimum.isascii() and minimum.isdecimal() and maximum is not None and 1 <= int(minimum) <= maximum <= 100:
+            levels = [int(minimum), maximum]
+        else:
+            await ctx.send(f"Use `{ctx.clean_prefix}pokeset levels auto` or two levels from 1 to 100, lowest first.")
+            return
+        await self.config.guild(ctx.guild).wild_levels.set(levels)
+        await ctx.send(f"Wild levels: {wild_level_label(levels)}. Applies to new encounters.")
+
     @pokemon_set.command(name="status",aliases=["settings"])
     async def spawn_status(self,ctx):
         """Show channels, schedule, and effective server settings."""
@@ -3164,6 +3177,7 @@ class Pokemon(PokemonNews,commands.Cog):
             f"**Pokemon server settings**\nEnabled: **{enabled}** · Spawn mode: **{mode}** · Pace: **{selected_pace(conf)}**\nSpawn channels: {channels}\nPokemon Center: {center} · Free-heal cooldown: **{center_minutes}m** ({center_source})\n"
             f"{progress}\nConcurrency limit: **{slot_limit}** ({concurrency_source}) · Active encounters: **{len(active)}/{slot_limit}** · Next spawn: {next_spawn}\nEncounter lifetime: **{encounter_minutes}m** ({encounter_source}) · Battle lifetime: **{battle_minutes}m**\n"
             f"Notifications: **{notification_mode}** · Alert role: {notification_role} · Quiet hours: **{quiet_text}**\n"
+            f"Wild levels: **{wild_level_label(conf.get('wild_levels'))}**\n"
             f"Requested region: **{generation_selection_label(conf.get('generations',[1]))}** · Active: **{generation_selection_label(generations)}**\nGenerations: **{generation_text}** · Rarity: **{rarity}** · Special species: **{specials}**\nChannel biomes: {biomes}\nExpired unattended cards: **{expired_cards}**\nCatalog species: **{len(SPECIES)}**"
         )
 
