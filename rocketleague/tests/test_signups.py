@@ -28,7 +28,7 @@ def tournament(**overrides):
 class SignupTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.settings = dict(signup_channel=10, signup_region="all", signup_format="all",
-                             signup_posted={}, signup_capacities={})
+                             signup_posted={}, signup_last_sent=None, signup_capacities={})
         self.channel = SimpleNamespace(send=AsyncMock(), id=10, mention="#test",
                                        permissions_for=lambda _: SimpleNamespace(send_messages=True, embed_links=True))
         self.guild = SimpleNamespace(id=42, me=object(), get_channel=lambda _: self.channel)
@@ -36,8 +36,18 @@ class SignupTests(unittest.IsolatedAsyncioTestCase):
         self.cog._signup_guild_locks = {}
         self.cog._signup_lock = asyncio.Lock()
         self.cog._signup_refresh_at = 0
+        class Settings:
+            def __await__(inner):
+                return inner.__aenter__().__await__()
+
+            async def __aenter__(inner):
+                return self.settings
+
+            async def __aexit__(inner, *args):
+                pass
+
         self.section = SimpleNamespace(
-            all=AsyncMock(return_value=self.settings),
+            all=Settings,
             signup_posted=SimpleNamespace(set=AsyncMock(side_effect=lambda value: self.settings.update(signup_posted=value))),
         )
         self.cog.config = SimpleNamespace(guild=lambda _: self.section)
@@ -93,6 +103,45 @@ class SignupTests(unittest.IsolatedAsyncioTestCase):
                 await self.cog._discover_signups()
         self.assertEqual(client.discover_tournaments.await_count, 2)
 
+    async def test_refresh_interval(self):
+        self.assertEqual(RocketLeague.signup_loop.hours, 12)
+        client = SimpleNamespace(discover_tournaments=AsyncMock(return_value=[]))
+        self.cog.get_client = AsyncMock(return_value=client)
+        with patch("rocketleague.rocketleague.time") as clock:
+            clock.monotonic.side_effect = [0, 43199, 43200]
+            for expected in (1, 1, 2):
+                await self.cog._discover_signups()
+                self.assertEqual(client.discover_tournaments.await_count, expected)
+
+    async def test_daily_limit_and_rolling_week(self):
+        boundary = 100 + 7 * 86400
+        samples = [
+            tournament(startAt=boundary, registrationClosesAt=boundary - 1,
+                       events=[{"id": i, "numEntrants": 0} for i in range(11, 17)]),
+            tournament(startAt=boundary + 1, registrationClosesAt=boundary, events=[{"id": 17}]),
+        ]
+        self.assertEqual(len(open_signups(samples, now=100)), 7)
+        with patch("rocketleague.rocketleague.time.time", return_value=100) as now:
+            await self.cog._announce_signups(self.guild, samples)
+            first = self.channel.send.await_args.kwargs["embed"]
+            self.assertEqual(len(first.fields), 5)
+            self.assertIn("0 registered", first.fields[0].value)
+            self.assertIn("6 open events", first.description)
+            self.assertEqual(len(self.settings["signup_posted"]), 5)
+            self.cog._signup_guild_locks = {}
+            now.return_value += 86399
+            await self.cog._announce_signups(self.guild, samples)
+            self.channel.send.assert_awaited_once()
+            now.return_value += 1
+            await self.cog._announce_signups(self.guild, samples)
+            second = self.channel.send.await_args.kwargs["embed"]
+            self.assertEqual(len(second.fields), 2)
+            self.assertIn("ID 16", second.fields[0].value)
+            self.assertIn("ID 17", second.fields[1].value)
+            now.return_value += 86400
+            await self.cog._announce_signups(self.guild, samples)
+            self.assertEqual(self.channel.send.await_count, 2)
+
     async def test_delivery_retry_reload_and_disable(self):
         async def poll(sample):
             await self.cog._announce_signups(self.guild, [sample])
@@ -119,12 +168,12 @@ class SignupTests(unittest.IsolatedAsyncioTestCase):
         async def settings():
             yield self.settings
 
-        self.section.all = settings
         ctx = SimpleNamespace(guild=self.guild, typing=Mock(return_value=settings()), send=AsyncMock())
         self.cog._discover_signups = AsyncMock(return_value=[tournament()])
-        await RocketLeague.signup_channel.callback(self.cog, ctx, self.channel, "NA", "3v3")
+        with patch("rocketleague.rocketleague.time.time", return_value=100):
+            await RocketLeague.signup_channel.callback(self.cog, ctx, self.channel, "NA", "3v3")
+        self.channel.send.assert_awaited_once()
         self.assertEqual(self.settings["signup_region"], "na")
-        self.section.all = AsyncMock(return_value=self.settings)
         ctx.typing.return_value = settings()
         with patch("rocketleague.rocketleague.time.time", return_value=100):
             await RocketLeague.tournament_signups.callback(self.cog, ctx)
