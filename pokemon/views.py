@@ -2,7 +2,7 @@ import discord
 
 from .data import MOVES, SPECIES
 from .evolution import HELD_ITEMS, STONE_EVOLUTIONS
-from .gyms import REGION_GYMS, campaign_unlocked, gym_region, unlocked_areas
+from .gyms import REGION_GYMS, campaign_unlocked, gym_region
 from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page
 
 
@@ -126,11 +126,6 @@ class GymChallengeView(discord.ui.View):
         if len(regions) > 1:
             options = [discord.SelectOption(label=key.title(), value=key, default=key == self.region) for key in regions]
             self.add_item(JourneySelect("region", options, "Travel to an unlocked region"))
-        saved = conf.get("wild_areas", {}).get(self.region)
-        areas = unlocked_areas(conf)
-        options = [discord.SelectOption(label="Follow newest unlocked area", value="auto", default=saved not in {a.name for a in areas})]
-        options.extend(discord.SelectOption(label=f"{a.name} · Lv. {a.low}–{a.high}", value=a.name, default=saved == a.name) for a in areas)
-        self.add_item(JourneySelect("area", options, "Choose a wild encounter area"))
 
     async def change(self, interaction, kind, value):
         await self.cog.change_journey(interaction, self.region, kind, value)
