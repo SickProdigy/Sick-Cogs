@@ -11,7 +11,9 @@ from zoneinfo import ZoneInfo,ZoneInfoNotFoundError
 import discord
 from discord.ext import tasks
 from redbot.core import Config,bank,commands
+from redbot.core.utils.views import SetApiView
 from redbot.core.data_manager import cog_data_path
+from .archive_sprites import ArchiveSprites
 from .news import PokemonNews,weekend_status,shiny_status,event_description,initial_state
 from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
@@ -66,7 +68,7 @@ def bag_entries(conf,page=0):
     pages=max(1,(len(entries)+BAG_PAGE_SIZE-1)//BAG_PAGE_SIZE);page=max(0,min(pages-1,page))
     return entries[page*BAG_PAGE_SIZE:(page+1)*BAG_PAGE_SIZE],page,pages
 
-GLOBAL={"shiny_holiday_enabled":False,"shiny_weekend_enabled":False,"pokemon_news_sequence":0,"pokemon_news_queue":[],"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2,3,4,5],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
+GLOBAL={"archive_provider":{"origin":"","enabled":False},"shiny_holiday_enabled":False,"shiny_weekend_enabled":False,"pokemon_news_sequence":0,"pokemon_news_queue":[],"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2,3,4,5],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
 BOX_SIZE=30
 MAX_BOXES=8
 PARTY_SIZE=6
@@ -367,7 +369,8 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.5.9";__author__="SickProdigy"
+    archive_sprites = None
+    __version__="1.5.10";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -375,6 +378,9 @@ class Pokemon(PokemonNews,commands.Cog):
     async def cog_load(self):
         try:self.catalog.load()
         except CatalogError:log.exception("Pokemon catalog cache could not be loaded")
+        settings = await self.config.archive_provider()
+        if settings["enabled"]:
+            self.set_archive_client(self.archive_client(settings["origin"]))
         await self._migrate()
         await self.recover_trades()
         for key,raw in (await self.config.encounters()).items():
@@ -397,6 +403,7 @@ class Pokemon(PokemonNews,commands.Cog):
             elif raw.get("state")=="offered" and raw.get("message_id"):
                 self.bot.add_view(TradeView(self,int(key),int(raw["offerer_id"]),int(raw["recipient_id"])),message_id=int(raw["message_id"]))
         self.pokemon_news_loop.start()
+        log.info("Loaded Pokemon %s with %s sprites", self.__version__, "archive" if settings["enabled"] else "public")
     async def recover_league_encounter(self,key,raw):
         snapshot=raw.get("battle") or {}
         if snapshot.get("effects",{}).get("league_route") not in LEAGUE_ROUTES:return raw
@@ -473,7 +480,15 @@ class Pokemon(PokemonNews,commands.Cog):
         state=encounter_state(raw)
         try:
             if state=="open":
-                await message.edit(content="The previous trainer timed out. This encounter is available again.",view=EncounterView(self,eid));return True
+                edit = {}
+                if self.archive_sprites:
+                    sid = int(raw.get("species_id",0))
+                    embed, files = None, []
+                    if sid in SPECIES:
+                        embed,files = await self.rendered_open_encounter(sid, raw.get("level",1), raw.get("gender","unknown"),
+                            raw.get("backdrop",0), raw.get("shiny",False), raw.get("biome","mixed"), raw.get("region",""), raw.get("area",""))
+                    edit = {"embed":embed,"attachments":files}
+                await message.edit(content="The previous trainer timed out. This encounter is available again.",view=EncounterView(self,eid),**edit);return True
             if state=="battle":
                 battle=self.battles.get(eid) or Battle.from_raw(raw["battle"])
                 if battle.state!="active":return False
@@ -872,15 +887,11 @@ class Pokemon(PokemonNews,commands.Cog):
         if biome not in BIOMES:biome="mixed"
         chosen=rng.choices(pool,weights=[spawn_weight(item,policy["rarity_profile"],biome) for item in pool],k=1)[0]
         sid=chosen.id;gender=encounter_gender(chosen,rng);shiny=True if force_shiny else encounter_shiny(rng,shiny_status(policy)["odds"]);backdrop=rng.randrange(len(ENCOUNTER_BACKDROPS))
-        display=("Shiny " if shiny else "")+SPECIES[sid].name;embed=discord.Embed(title=f"A wild {display} appeared!",description="Press **Encounter** to battle it.",color=discord.Color.green());embed.set_footer(text=f"{region.title()} · {area.name} · Lv. {level} · {biome.title()}")
+        embed,files = await self.rendered_open_encounter(sid,level,gender,backdrop,shiny,biome,region,area.name)
         delivery=self.encounter_delivery(channel,conf) if automatic else {"allowed_mentions":discord.AllowedMentions.none()}
-        try:
-            image=await self.renderer.encounter(sid,level,gender,backdrop,shiny=shiny);file=discord.File(image,filename="encounter.png");embed.set_image(url="attachment://encounter.png")
-            msg=await channel.send(embed=embed,file=file,view=EncounterView(self,eid),**delivery)
-        except RenderError:
-            log.exception("Encounter rendering failed");embed.set_image(url=sprite(sid,shiny=shiny));msg=await channel.send(embed=embed,view=EncounterView(self,eid),**delivery)
+        msg=await channel.send(embed=embed,files=files,view=EncounterView(self,eid),**delivery)
         encounter_timeout=effective_encounter_timeout(conf,policy)
-        raw={"state":"open","species_id":sid,"level":level,"gender":gender,"shiny":shiny,"backdrop":backdrop,"level_locked":True,"guild_id":channel.guild.id,"channel_id":channel.id,"message_id":msg.id,"created_at":datetime.now(timezone.utc).isoformat(),"expires_at":(datetime.now(timezone.utc)+timedelta(seconds=encounter_timeout)).isoformat(),"encounter_timeout":encounter_timeout,"biome":biome,"landmark":area.landmark}
+        raw={"state":"open","species_id":sid,"level":level,"gender":gender,"shiny":shiny,"backdrop":backdrop,"level_locked":True,"guild_id":channel.guild.id,"channel_id":channel.id,"message_id":msg.id,"created_at":datetime.now(timezone.utc).isoformat(),"expires_at":(datetime.now(timezone.utc)+timedelta(seconds=encounter_timeout)).isoformat(),"encounter_timeout":encounter_timeout,"biome":biome,"landmark":area.landmark,"region":region,"area":area.name}
         await self.put_encounter(eid,raw)
         self.activity[channel.guild.id]=0
         await self.config.guild(channel.guild).activity.set(0)
@@ -954,6 +965,35 @@ class Pokemon(PokemonNews,commands.Cog):
         while len(self._battle_avatar_cache)>64:self._battle_avatar_cache.pop(next(iter(self._battle_avatar_cache)))
         return data
 
+    def archive_client(self, origin):
+        return ArchiveSprites(origin, self.renderer.cache_dir.parent / "archive-sprites",
+                              self.renderer._session, self.bot.get_shared_api_tokens)
+
+    def set_archive_client(self, client):
+        self.archive_sprites = client
+        self.renderer.archive = client
+
+    async def species_media(self, embed, species_id, *, shiny=False, thumbnail=False):
+        setter = embed.set_thumbnail if thumbnail else embed.set_image
+        if self.archive_sprites is None:
+            setter(url=sprite(species_id, shiny=shiny))
+            return []
+        try:
+            data = await self.archive_sprites.get(species_id, shiny=shiny)
+        except RenderError:
+            return []
+        filename = f"pokemon-{species_id}-{'shiny' if shiny else 'normal'}.png"
+        setter(url=f"attachment://{filename}")
+        return [discord.File(io.BytesIO(data), filename=filename)]
+
+    async def pokedex_card(self, session):
+        embed = render_pokedex(session)
+        files = []
+        number = session.selected_id
+        if number and (number in session.seen or number in session.caught):
+            files = await self.species_media(embed, number, thumbnail=True)
+        return embed, files
+
     async def rendered_battle(self,battle):
         embed=self.battle_embed(battle);avatar_data=None
         if battle.state in {"won","caught"} or (battle.state=="active" and battle.battle_kind=="gym"):
@@ -963,10 +1003,24 @@ class Pokemon(PokemonNews,commands.Cog):
         try:
             image=await self.renderer.battle(battle,avatar_data=avatar_data);filename=self.battle_attachment_name(battle)
             embed.set_image(url=f"attachment://{filename}")
-            return embed,[discord.File(image,filename=filename)]
+            files = [discord.File(image,filename=filename)]
         except RenderError:
             log.exception("Battle rendering failed")
-            return embed,[]
+            files = []
+        if self.archive_sprites and battle.state not in {"ran","lost"}:
+            files.extend(await self.species_media(embed,battle.wild_species_id,shiny=battle.wild_shiny,thumbnail=True))
+        return embed,files
+    async def rendered_open_encounter(self, sid, level, gender, backdrop, shiny, biome, region="", area=""):
+        name = ("Shiny " if shiny else "") + SPECIES[sid].name
+        embed = discord.Embed(title=f"A wild {name} appeared!",description="Press **Encounter** to battle it.",color=discord.Color.green())
+        embed.set_footer(text=" · ".join(part for part in (region.title(),area,f"Lv. {level}",biome.title()) if part))
+        try:
+            image = await self.renderer.encounter(sid,level,gender,backdrop,shiny=shiny)
+            embed.set_image(url="attachment://encounter.png")
+            return embed, [discord.File(image,filename="encounter.png")]
+        except RenderError:
+            return embed, await self.species_media(embed,sid,shiny=shiny)
+
     async def rendered_expired_encounter(self,raw):
         species=SPECIES.get(int(raw.get("species_id",0)));name=(("Shiny " if raw.get("shiny") else "")+species.name) if species else "Pokemon"
         embed=discord.Embed(title=f"The wild {name} got away!",description="No trainer encountered it in time.",color=discord.Color.light_grey())
@@ -976,8 +1030,8 @@ class Pokemon(PokemonNews,commands.Cog):
             return embed,[discord.File(image,filename="encounter-expired.png")]
         except (RenderError,KeyError,TypeError,ValueError):
             log.exception("Expired encounter rendering failed")
-            if species:embed.set_image(url=sprite(species.id,shiny=bool(raw.get("shiny",False))))
-            return embed,[]
+            files = await self.species_media(embed,species.id,shiny=bool(raw.get("shiny",False))) if species else []
+            return embed,files
     async def expire_unclaimed_message(self,raw,mode=None):
         channel=self.bot.get_channel(int(raw.get("channel_id",0)))
         if not channel:return
@@ -1114,7 +1168,8 @@ class Pokemon(PokemonNews,commands.Cog):
             embed,files,page,pages,items=await self.rendered_collection(user,1);await interaction.response.send_message(embed=embed,files=files,view=CollectionBrowserView(self,user.id,page,pages,items,"name_asc"),ephemeral=True);return
         if section=="pokedex":
             session=PokedexSession(user_id=user.id,seen={int(x) for x in conf.get("pokedex_seen",[])},caught={int(x) for x in conf.get("pokedex_caught",[])},style=await self.selected_pokedex_style(user),stats=migrated_pokedex_stats(conf));view=PokedexView(self,session)
-            await interaction.response.send_message(embed=render_pokedex(session),view=view,ephemeral=True);view.message=await interaction.original_response();return
+            embed,files=await self.pokedex_card(session)
+            await interaction.response.send_message(embed=embed,files=files,view=view,ephemeral=True);view.message=await interaction.original_response();return
         if section=="bag":
             embed,files=await self.rendered_bag(user,conf)
             await interaction.response.send_message(embed=embed,files=files,view=FieldBagView(self,user.id,conf),ephemeral=True)
@@ -1233,7 +1288,7 @@ class Pokemon(PokemonNews,commands.Cog):
             else:title=f"{wild_name} escaped from {trainer}!"
             e=discord.Embed(title=title,description=b.result or b.last_action,color=discord.Color.gold())
             if b.state in {"ran","lost"}:return e
-            e.set_thumbnail(url=sprite(wild.id,shiny=b.wild_shiny))
+            if self.archive_sprites is None:e.set_thumbnail(url=sprite(wild.id,shiny=b.wild_shiny))
             if b.state=="caught":e.add_field(name="Caught Pokemon",value=f"{wild_name} · Lv. {b.wild_level}\nCaught: **{max(1,int(b.caught_count))}**",inline=True)
             active_hp=b.player_hp if active.instance_id==b.player.instance_id else int(b.party_hp.get(active.instance_id,b.max_hp(active)))
             e.add_field(name=f"{player.name} HP",value=f"{active_hp}/{b.max_hp(active)}",inline=True)
@@ -1242,7 +1297,7 @@ class Pokemon(PokemonNews,commands.Cog):
             return e
         title=f"{getattr(gym,'title','Gym Leader')} {gym.leader} · {wild.name} Lv. {b.wild_level} · Pokemon {b.opponent_index+1}/{b.opponent_total}" if gym else f"Wild {wild_name} · Lv. {b.wild_level}"
         e=discord.Embed(title=title,description=b.result or b.last_action or f"Turn {b.turn}",color=discord.Color.gold() if gym else discord.Color.blurple())
-        e.set_thumbnail(url=sprite(wild.id,shiny=b.wild_shiny))
+        if self.archive_sprites is None:e.set_thumbnail(url=sprite(wild.id,shiny=b.wild_shiny))
         e.add_field(name=f"{wild_name} HP",value=f"{b.wild_hp}/{b.wild_max_hp}",inline=True)
         e.add_field(name=f"{player.name} HP",value=f"{b.player_hp}/{b.max_hp(b.player)}",inline=True)
         e.add_field(name="Moves",value=" · ".join(f"{n+1}. {MOVES[k].name} ({b.effect_pp(True).get(k,MOVES[k].pp)} PP)" for n,k in enumerate(b.effect_moves(True))),inline=False)
@@ -1552,11 +1607,11 @@ class Pokemon(PokemonNews,commands.Cog):
         await ctx.send(embed=embed,files=files,view=MainMenuView(self,ctx.author.id))
 
     @staticmethod
-    def starter_embed(user,selected=0,setup_hint=None):
+    def starter_embed(user,selected=0,setup_hint=None,*,public_sprite=True):
         starter_ids=STARTERS;sid=starter_ids[int(selected)%len(starter_ids)];species=SPECIES[sid]
         embed=discord.Embed(title=f"Choose {species.name}?",description="Use ◀ and ▶ to view each starter, then press **Choose**. Your first partner can only be selected once.",color=discord.Color.green())
         embed.add_field(name="Starter",value=f"{int(selected)%len(starter_ids)+1} of {len(starter_ids)}",inline=True)
-        embed.set_image(url=sprite(sid))
+        if public_sprite:embed.set_image(url=sprite(sid))
         trainer=getattr(user,"display_name",getattr(user,"name",str(user)))
         footer=f"Trainer: {trainer}"
         embed.set_footer(text=footer)
@@ -1564,13 +1619,13 @@ class Pokemon(PokemonNews,commands.Cog):
 
     async def rendered_starter_choice(self,user,selected=0,setup_hint=None):
         starter_ids=STARTERS;sid=starter_ids[int(selected)%len(starter_ids)]
-        embed=self.starter_embed(user,selected,setup_hint)
+        embed=self.starter_embed(user,selected,setup_hint,public_sprite=self.archive_sprites is None)
         try:
             image=await self.renderer.starter_choice(sid);embed.set_image(url="attachment://starter-choice.png")
             return embed,[discord.File(image,filename="starter-choice.png")]
         except RenderError:
             log.exception("Starter selection rendering failed")
-            return embed,[]
+            return embed,await self.species_media(embed,sid)
 
     async def grant_starter(self,user,sid):
         async with self.lock(("user",user.id)):
@@ -1592,7 +1647,7 @@ class Pokemon(PokemonNews,commands.Cog):
             image=await self.renderer.starter(pokemon,trainer_name);embed.set_image(url="attachment://starter.png")
             return embed,[discord.File(image,filename="starter.png")]
         except RenderError:
-            log.exception("Starter reveal rendering failed");embed.set_image(url=sprite(pokemon.species_id,shiny=pokemon.shiny));return embed,[]
+            log.exception("Starter reveal rendering failed");return embed,await self.species_media(embed,pokemon.species_id,shiny=pokemon.shiny)
 
     async def choose_starter(self,interaction,sid,encounter_id=None):
         pokemon=await self.grant_starter(interaction.user,sid)
@@ -2114,7 +2169,8 @@ class Pokemon(PokemonNews,commands.Cog):
         """Hatch a ready Egg while respecting your collection capacity."""
         success,message,owned=await self.hatch_daycare_egg(ctx.author,slot,request_id=ctx.message.id)
         if not success:await ctx.send(message);return
-        embed=discord.Embed(title=message,description=f"Lv. {owned.level} · {'Shiny!' if owned.shiny else 'Your new partner is ready.'}",color=discord.Color.gold());embed.set_thumbnail(url=sprite(owned.species_id,shiny=owned.shiny));await ctx.send(embed=embed)
+        embed=discord.Embed(title=message,description=f"Lv. {owned.level} · {'Shiny!' if owned.shiny else 'Your new partner is ready.'}",color=discord.Color.gold())
+        files=await self.species_media(embed,owned.species_id,shiny=owned.shiny,thumbnail=True);await ctx.send(embed=embed,files=files)
 
     @pokemon_daycare.command(name="discard")
     async def daycare_discard(self,ctx,slot:int,confirmation:str):
@@ -2533,7 +2589,8 @@ class Pokemon(PokemonNews,commands.Cog):
             elif not session.search(query):
                 await ctx.send("No matching Pokemon was found in this generation. Names must already be discovered.");return
         view=PokedexView(self,session)
-        view.message=await ctx.send(embed=render_pokedex(session),view=view)
+        embed,files=await self.pokedex_card(session)
+        view.message=await ctx.send(embed=embed,files=files,view=view)
 
     @pokemon.command(name="pokedexstyle",aliases=["dexstyle"])
     async def pokedex_style(self,ctx,style:str=None):
@@ -2814,6 +2871,67 @@ class Pokemon(PokemonNews,commands.Cog):
     async def pokemon_owner_set(self,ctx):
         """Configure bot-wide Pokemon policy and owner overrides."""
         await ctx.send_help()
+
+    @pokemon_owner_set.group(name="archive", invoke_without_command=True)
+    async def archive_settings(self, ctx):
+        """Configure and test the private numbered-sprite provider."""
+        settings = await self.config.archive_provider()
+        mode = "private archive" if settings["enabled"] else "public sprites"
+        await ctx.send(f"Sprite provider: {mode}. Archive origin: {settings['origin'] or 'unset'}. "
+                       "Use archive setup, test, or enable.")
+
+    @archive_settings.command(name="setup")
+    async def archive_setup(self, ctx, origin: str):
+        """Set the HTTPS origin and open Red's owner-only token form."""
+        try:
+            client = self.archive_client(origin)
+        except RenderError as exc:
+            await ctx.send(str(exc))
+            return
+        async with self.lock("archive-provider"):
+            settings = await self.config.archive_provider()
+            if settings["enabled"] and settings["origin"] != client.origin:
+                await ctx.send("Disable archive mode before changing its origin.")
+                return
+            await self.config.archive_provider.set({**settings, "origin":client.origin})
+        await ctx.send(f"Use the button to store or rotate the read-only sprite token for {client.origin}. "
+                       "Then run archive test.", view=SetApiView(default_service=client.service, default_keys={"token":""}))
+
+    @archive_settings.command(name="test")
+    async def archive_test(self, ctx):
+        """Test all four sprite variants at #1 and #1025 without changing providers."""
+        settings = await self.config.archive_provider()
+        if not settings["origin"]:
+            await ctx.send("Configure the archive origin with archive setup first.")
+            return
+        try:
+            async with ctx.typing():
+                await self.archive_client(settings["origin"]).probe()
+        except RenderError as exc:
+            await ctx.send(f"Archive connection check failed. {exc}")
+            return
+        await ctx.send("Archive connection verified: eight authenticated PNGs, front/back and normal/shiny at #1 and #1025.")
+
+    @archive_settings.command(name="enable")
+    async def archive_enable(self, ctx, enabled: bool):
+        """Select private sprites after a live test, or restore public sprites."""
+        async with self.lock("archive-provider"):
+            settings = await self.config.archive_provider()
+            client = None
+            if enabled:
+                if not settings["origin"]:
+                    await ctx.send("Configure the archive origin with archive setup first.")
+                    return
+                client = self.archive_client(settings["origin"])
+                try:
+                    async with ctx.typing():
+                        await client.probe()
+                except RenderError as exc:
+                    await ctx.send(f"Could not enable archive sprites. {exc}")
+                    return
+            await self.config.archive_provider.set({**settings, "enabled":enabled})
+            self.set_archive_client(client)
+        await ctx.send("Private archive sprites enabled." if enabled else "Public sprite provider selected.")
 
     @pokemon.command(name="events",aliases=["event"])
     async def pokemon_events(self,ctx):

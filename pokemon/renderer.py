@@ -11,6 +11,7 @@ from urllib.parse import quote,urlparse
 import aiohttp
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+from .archive_sprites import RenderError
 from .data import MOVES, SPECIES, sprite
 from .models import OwnedPokemon,pokemon_max_hp
 from .evolution import HELD_ITEMS
@@ -82,12 +83,9 @@ ENCOUNTER_BACKDROPS = (
 )
 
 
-class RenderError(RuntimeError):
-    pass
-
-
 class BattleRenderer:
     def __init__(self, cache_dir: Path):
+        self.archive = None
         self.cache_dir = cache_dir
         self.session = None
         self.lock = asyncio.Lock()
@@ -101,6 +99,7 @@ class BattleRenderer:
         if self.session is None or self.session.closed:
             self.session = aiohttp.ClientSession(
                 timeout=aiohttp.ClientTimeout(total=20),
+                cookie_jar=aiohttp.DummyCookieJar(),
                 headers={"User-Agent": "Sick-Cogs-Pokemon/0.2"},
             )
         return self.session
@@ -125,6 +124,8 @@ class BattleRenderer:
             if temporary is not None:temporary.unlink(missing_ok=True)
 
     async def get_sprite(self, species_id: int, *, back=False, shiny=False):
+        if self.archive is not None:
+            return await self.archive.get(species_id, back=back, shiny=shiny)
         variant = f"{species_id}-{'back' if back else 'front'}-{'shiny' if shiny else 'normal'}.png"
         path = self.cache_dir / variant
         cached=await asyncio.to_thread(self._cached_bytes,path,MAX_SPRITE_BYTES)
