@@ -1021,7 +1021,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         record={"trade_id":8,"state":"offered","offerer_id":10,"recipient_id":20,"offered_id":"kadabra","requested_id":"machoke"};trades=StoredValue({"8":record});sections={10:offerer,20:recipient};cog=Pokemon.__new__(Pokemon);cog.locks={};cog.battles={};cog.config=SimpleNamespace(trades=trades,user_from_id=lambda uid:sections[uid])
         settled=await cog.settle_trade(8);received_offer=OwnedPokemon.from_raw(recipient.value["collection"][0]);received_request=OwnedPokemon.from_raw(offerer.value["collection"][0])
         self.assertEqual((received_offer.species_id,received_offer.level,received_offer.moves),(65,16,kadabra_moves));self.assertEqual((received_request.species_id,received_request.level,received_request.moves),(68,28,machoke_moves));self.assertEqual(len(settled["evolutions"]),2);self.assertIn(65,recipient.value["pokedex_caught"]);self.assertIn(68,offerer.value["pokedex_caught"]);self.assertIsNone(await cog.settle_trade(8))
-        self.assertEqual(TRADE_EVOLUTIONS,{64:65,67:68,75:76,93:94})
+        self.assertEqual(TRADE_EVOLUTIONS,{64:65,67:68,75:76,93:94,525:526,533:534})
 
     async def test_trade_evolution_sends_generated_reveal_card(self):
         evolved=OwnedPokemon.create("kadabra",65,16,seed=2).raw();sections={10:StoredSection({"collection":[]}),20:StoredSection({"collection":[evolved]})};cog=Pokemon.__new__(Pokemon);cog.config=SimpleNamespace(user_from_id=lambda uid:sections[uid]);cog.rendered_progression=AsyncMock(return_value=(discord.Embed(title="Kadabra evolved!"),[]))

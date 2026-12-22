@@ -141,11 +141,11 @@ def direct_moves_for_level(species_id,level):
     learned=list(dict.fromkeys(move for learned_level,move in species.learnset if learned_level<=level))
     return tuple((learned or list(species.moves))[-4:])
 
-def move_source_species(species_id,level):
+def move_source_species(species_id,level,*,legacy=False):
     current=int(species_id);level=int(level)
     while True:
         source=next((source for source,(target,required) in EVOLUTIONS.items() if target==current and level<required),None)
-        if source is None:return current
+        if source is None or (legacy and source not in LEGACY_LEARNSETS):return current
         current=source
 
 def moves_for_level(species_id,level):
@@ -153,7 +153,7 @@ def moves_for_level(species_id,level):
 
 def moves_for_catalog(species_id,level,catalog_version):
     if int(species_id)<=251 and "-gba-modern-" not in str(catalog_version):
-        return legacy_moves_for_level(move_source_species(species_id,level),level)
+        return legacy_moves_for_level(move_source_species(species_id,level,legacy=True),level)
     return moves_for_level(species_id,level)
 
 

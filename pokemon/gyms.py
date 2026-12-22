@@ -108,6 +108,7 @@ class WildArea:
     badges: int
     low: int
     high: int
+    landmark: str = ""
 
 
 WILD_AREAS = (
@@ -120,11 +121,25 @@ WILD_AREAS = (
 )
 
 
+REGIONAL_LANDMARKS = {
+    "sinnoh": (
+        WildArea("Eterna Forest · Moss Rock", 1, 6, 12, "moss"),
+        WildArea("Mt. Coronet", 4, 20, 34, "magnetic"),
+        WildArea("Route 217 · Ice Rock", 6, 34, 48, "ice"),
+    ),
+    "unova": (
+        WildArea("Pinwheel Forest · Moss Rock", 1, 6, 12, "moss"),
+        WildArea("Chargestone Cave", 4, 20, 34, "magnetic"),
+        WildArea("Twist Mountain · Ice Rock", 6, 34, 48, "ice"),
+    ),
+}
+
+
 def unlocked_areas(conf):
     region = gym_region(conf)
     badges = set(story_badges(conf))
     count = sum(gym.key in badges for gym in REGION_GYMS[region])
-    return [area for area in WILD_AREAS if area.badges <= count]
+    return [area for area in (*REGIONAL_LANDMARKS.get(region, ()), *WILD_AREAS) if area.badges <= count]
 
 
 def selected_area(conf):
