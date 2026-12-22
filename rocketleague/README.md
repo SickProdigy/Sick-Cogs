@@ -188,8 +188,9 @@ good daily snapshot when refreshes fail:
 - `[p]rocketleagueset leaguedisable <id>` - pause refresh and hide its cached tournaments.
 - `[p]rocketleagueset leagueremove <id>` - remove the subscription and its cached snapshot.
 
-The combined tournament view also includes cached BLAST events. Exact same-name, same-day
-matches are shown once with BLAST attribution; otherwise direct tournament URLs take precedence
+Automatic RLCS posts cover the [BLAST schedule](https://rocketleague.blast.tv/tournaments).
+Use `[p]rocketleague tournaments` to browse the combined schedule. Matching events show
+one BLAST listing with the start.gg link and available registration status. Direct tournament URLs take precedence
 when the same start.gg tournament is also discovered through a league. Manual commands and
 restarts cannot bypass the weekly BLAST refresh window or the ten-detail-page cap. A failed
 catalog request records the attempt and retains the previous good schedule; individual detail

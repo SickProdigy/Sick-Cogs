@@ -1,7 +1,7 @@
 import asyncio
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 from rocketleague.api import StartGGError
 from rocketleague.clips import ClipProviders, ClipSourceError
@@ -184,7 +184,8 @@ class RocketLeagueHelpStructureTests(unittest.TestCase):
                 {"name": "Overflow", "state": 1, "start_at": 500},
             ],
         }
-        rendered = " ".join(RocketLeague._community_source_details(source, past=False))
+        with patch("rocketleague.rocketleague.time.time", return_value=300):
+            rendered = " ".join(RocketLeague._community_source_details(source, past=False))
         self.assertIn("Registration open", rendered)
         self.assertIn("Register on start.gg", rendered)
         self.assertIn("Mixed lifecycle states", rendered)
@@ -202,6 +203,24 @@ class RocketLeagueHelpStructureTests(unittest.TestCase):
         self.assertNotIn("Registration open", rendered)
         self.assertNotIn("Register on start.gg", rendered)
         self.assertIn("Status unavailable", rendered)
+
+    def test_matching_blast_preserves_startgg_registration_until_deadline(self):
+        from rocketleague.blast import BlastTournament
+
+        cog = RocketLeague.__new__(RocketLeague)
+        event = BlastTournament("open", "RLCS Open", 1000, 2000, None)
+        cog._cached_blast = AsyncMock(return_value=[event])
+        url = "https://www.start.gg/tournament/open"
+        source = {"name": event.name, "start_at": 1000, "provider": "startgg", "url": url,
+                  "registration_open": True, "registration_closes_at": 900, "registration_url": url}
+        cog._number_tournament_sources = AsyncMock(return_value=[source])
+        cog.config = SimpleNamespace(guild=lambda _: SimpleNamespace(league_sources=AsyncMock(return_value=[])))
+        merged, = asyncio.run(cog._configured_tournament_sources(None))
+        self.assertEqual(merged["url"], event.url)
+        with patch("rocketleague.rocketleague.time.time", return_value=800):
+            self.assertIn("Register on start.gg", " ".join(cog._community_source_details(merged, past=False)))
+        with patch("rocketleague.rocketleague.time.time", return_value=901):
+            self.assertNotIn("Register on start.gg", " ".join(cog._community_source_details(merged, past=False)))
 
     def test_cross_provider_match_handles_reordered_region_name_and_phase_dates(self):
         blast = {"name": "RLCS Open 6 APAC 2026", "start_at": 1_776_998_400, "end_at": 1_777_171_200}

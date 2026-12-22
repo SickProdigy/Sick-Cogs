@@ -12,8 +12,8 @@ from urllib.parse import quote, urlparse
 import aiohttp
 
 
-BLAST_TOURNAMENTS_URL = "https://blast.tv/rl/tournaments"
-BLAST_HOST = "blast.tv"
+BLAST_HOST = "rocketleague.blast.tv"
+BLAST_TOURNAMENTS_URL = f"https://{BLAST_HOST}/tournaments"
 MAX_BLAST_RESPONSE_BYTES = 2_000_000
 BLAST_REQUEST_HEADERS = {
     "Accept": "*/*",
@@ -38,7 +38,7 @@ class BlastTournament:
 
     @property
     def url(self) -> str:
-        return f"https://blast.tv/rl/tournaments/{self.slug}"
+        return f"{BLAST_TOURNAMENTS_URL}/{self.slug}"
 
     @property
     def identity(self) -> str:
@@ -208,7 +208,7 @@ class BlastClient:
                 if response.status == 429:
                     raise BlastError(f"BLAST is rate limiting the weekly {label} request.")
                 if response.status != 200:
-                    raise BlastError(f"BLAST could not provide the RLCS {label}.")
+                    raise BlastError(f"BLAST could not provide the RLCS {label} (HTTP {response.status}).")
                 declared_size = response.content_length
                 if declared_size is not None and declared_size > MAX_BLAST_RESPONSE_BYTES:
                     raise BlastError(f"BLAST returned a {label} page larger than the safety limit.")
@@ -245,7 +245,9 @@ def parse_blast_result(page: str, slug: str) -> Optional[BlastResult]:
             continue
     for root in roots:
         loader_data = root.get("loaderData") if isinstance(root, dict) else None
-        route = loader_data.get("routes/$gameId.tournaments") if isinstance(loader_data, dict) else None
+        if not isinstance(loader_data, dict):
+            continue
+        route = loader_data.get("sites/rl/routes/tournaments") or loader_data.get("routes/$gameId.tournaments")
         timeline = route.get("tournamentTimelineData") if isinstance(route, dict) else None
         if not isinstance(timeline, dict):
             continue
@@ -280,7 +282,9 @@ def parse_blast_result(page: str, slug: str) -> Optional[BlastResult]:
                 )
                 if "semi final" in round_name.casefold():
                     semifinalists.append(first_name if first_score < second_score else second_name)
-        stats_route = loader_data.get("routes/$gameId.tournaments.$tournamentId_.$view")
+        stats_route = loader_data.get("sites/rl/routes/tournaments.$tournamentId_.series") or loader_data.get(
+            "routes/$gameId.tournaments.$tournamentId_.$view"
+        )
         player_stats = stats_route.get("playerStatsPromise") if isinstance(stats_route, dict) else None
         rankings = stats_route.get("powerRankingsPromise") if isinstance(stats_route, dict) else None
         top_players = []
@@ -490,7 +494,7 @@ def _hydration_tournaments(page: str) -> Dict[str, Dict[str, Any]]:
     loader_data = root.get("loaderData")
     if not isinstance(loader_data, dict):
         return {}
-    route = loader_data.get("routes/$gameId.tournaments._index")
+    route = loader_data.get("sites/rl/routes/tournaments._index") or loader_data.get("routes/$gameId.tournaments._index")
     if not isinstance(route, dict):
         return {}
     grouped = route.get("groupedUpcomingTournaments")
@@ -582,9 +586,8 @@ def _safe_blast_url(value: Any) -> Optional[str]:
     if not text:
         return None
     parsed = urlparse(text)
-    if parsed.scheme != "https" or parsed.hostname != BLAST_HOST:
-        return None
-    if not parsed.path.startswith("/rl/tournaments/"):
+    prefix = {BLAST_HOST: "/tournaments/", "blast.tv": "/rl/tournaments/"}.get(parsed.netloc)
+    if parsed.scheme != "https" or not prefix or not parsed.path.startswith(prefix):
         return None
     return text
 
