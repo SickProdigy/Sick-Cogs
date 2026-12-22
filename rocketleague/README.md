@@ -23,11 +23,13 @@ Regional filters use explicit title tags or region names first and organizer cou
 as a fallback. Country filters require country data. Online events with unknown regions
 are still included in `online` and `all`. Check the organizer’s eligibility rules.
 
-The bot shares a 30-minute schedule cache across servers, scanning the next 125
-tournaments. Delivery checks run every five minutes. The first digest summarizes
-existing matches, then each digest covers newly seen open registrations. Each shows
-up to five events and the total count. Use the paged browser for the rest.
-Posted event IDs survive restarts. BLAST announcements use their own settings.
+The bot checks when you enable digests and every 12 hours thereafter. It shares a
+12-hour in-memory cache of up to 125 tournaments across servers and manual searches.
+Each server gets at most one digest per 24 hours, only when there are unannounced
+open events starting within seven days. Zero or unknown entrant counts are welcome.
+The five soonest matches appear first. Only displayed events count as announced.
+The delivery time and event IDs survive restarts and filter changes. Manual browsing
+includes later dates. BLAST announcements use their own settings.
 
 ## Setup
 
