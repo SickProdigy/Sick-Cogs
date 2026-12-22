@@ -374,7 +374,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.5.5";__author__="SickProdigy"
+    __version__="1.5.6";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -898,6 +898,9 @@ class Pokemon(PokemonNews,commands.Cog):
                 await i.response.send_message("Finish your active encounter first.",ephemeral=True);return
             encounters=await self.config.encounters();raw=encounters.get(str(eid))
             if not raw or raw.get("state")!="open":await i.response.send_message("This encounter was already claimed.",ephemeral=True);return
+            if encounter_is_expired(raw, datetime.now(timezone.utc)):
+                await i.response.send_message("This encounter timed out.", ephemeral=True)
+                return
             user=await self.config.user(i.user).all()
             if any(item.get("in_league") for item in user.get("collection",[])):
                 await i.response.send_message("Finish or abandon your League run before another battle.",ephemeral=True);return

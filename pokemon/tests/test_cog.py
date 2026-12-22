@@ -622,6 +622,46 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         interaction.edit_original_response.assert_awaited_once()
         self.assertNotIn("message_sync_pending",encounters.value["9"]);self.assertEqual(encounters.value["9"]["state"],"battle")
 
+    async def test_overdue_encounter_rejects_claim_before_cleanup(self):
+        encounters = StoredEncounters()
+        encounters.value = {"9": {"state": "open", "expires_at": "2020-01-01T00:00:00+00:00"}}
+        cog = Pokemon.__new__(Pokemon)
+        cog.locks, cog.battles = {}, {}
+        cog.config = SimpleNamespace(encounters=encounters)
+        reply = AsyncMock()
+        actor = SimpleNamespace(user=SimpleNamespace(id=42), response=SimpleNamespace(send_message=reply))
+        await cog.claim(actor, 9)
+        reply.assert_awaited_once_with("This encounter timed out.", ephemeral=True)
+        self.assertFalse(cog.battles)
+        self.assertTrue(encounter_is_expired(encounters.value["9"], datetime.now(timezone.utc)))
+
+    async def test_two_trainers_claim_same_encounter_once(self):
+        encounters = StoredEncounters()
+        encounters.value = {"9": {"state": "open", "species_id": 79, "level": 1, "level_locked": True,
+                                  "guild_id": 1, "channel_id": 55, "message_id": 99,
+                                  "expires_at": (datetime.now(timezone.utc)+timedelta(minutes=5)).isoformat()}}
+        cog = Pokemon.__new__(Pokemon)
+        cog.locks, cog.battles = {}, {}
+        profiles, actors = {}, []
+        for uid in (41, 42):
+            lead = OwnedPokemon.create(str(uid), 25, 7, seed=1)
+            profiles[uid] = StoredSection(dict(USER, collection=[lead.raw()], party=[lead.instance_id], pokedex_stats={}))
+            actors.append(SimpleNamespace(user=SimpleNamespace(id=uid), response=SimpleNamespace(
+                defer=AsyncMock(), send_message=AsyncMock()), edit_original_response=AsyncMock()))
+        cog.config = SimpleNamespace(user=lambda actor: profiles[actor.id], encounters=encounters,
+                                     guild_from_id=lambda _: SimpleNamespace(battle_timeout=StoredValue(900)))
+        cog.rendered_battle = AsyncMock(return_value=(discord.Embed(title="Battle"), []))
+        await asyncio.gather(*(cog.claim(actor, 9) for actor in actors))
+        winner = encounters.value["9"]["battle"]["user_id"]
+        self.assertEqual(cog.battles[9].user_id, winner)
+        for actor in actors:
+            if actor.user.id == winner:
+                actor.edit_original_response.assert_awaited_once()
+            else:
+                actor.response.send_message.assert_awaited_once_with("This encounter was already claimed.", ephemeral=True)
+                self.assertFalse(profiles[actor.user.id].value["pokedex_stats"])
+        cog.rendered_battle.assert_awaited_once()
+
     async def test_collection_sort_and_party_replacement_hide_instance_ids(self):
         PokemonCatalog(Path(__file__).parents[1] / "gen1.json").load()
         tentacool=OwnedPokemon.create("catch-22",72,5,seed=2);charmander=OwnedPokemon.create("377af4fb",4,1,seed=1)
