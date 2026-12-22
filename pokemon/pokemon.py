@@ -20,7 +20,7 @@ from .regions import REGIONS,region_generations,generation_selection_label
 from .data import EVOLUTIONS,MOVE_EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CONTENT,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
 from .daycare import MAX_EGGS,daycare_state,breeding_pair,advance_daycare
-from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,STONE_EVOLUTIONS,stone_target,evolution_hint,level_evolution
+from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,PAIRED_TRADES,TRADE_EVOLUTIONS,STONE_EVOLUTIONS,stone_target,evolution_hint,level_evolution
 from .gyms import COMPLETED_GYMS,GYMS,REGION_GYMS,selected_area,unlocked_areas,story_badges,story_region,campaign_unlocked,campaign_lock_message,earned_badges,gym_portrait_key,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
 from .pokedex import POKEDEX_STYLES,PokedexSession,PokedexView,render_pokedex,resolve_style
 from .league import TRAINERS,TRAINER_LOADOUTS,LEAGUE_ROUTES,LEAGUE_TRAINERS,league_state,league_unlocked,clear_league_run,settle_league
@@ -77,7 +77,6 @@ VIP_MAX_COLLECTION=VIP_STORAGE_CAPACITY+PARTY_SIZE
 VIP_CACHE_SECONDS=300
 CENTER_TREATMENT_SECONDS=5
 TRADE_TIMEOUT_SECONDS=900
-TRADE_EVOLUTIONS={64:65,67:68,75:76,93:94}
 SERVER_TIMER_MINUTES=(1,10080)
 DEFAULT_SERVER_TIMER_MINUTES=30
 OWNER_TIMER_MINUTES=(1,10080)
@@ -244,9 +243,12 @@ def evolve_owned_raw(raw,target_species):
     if abilities:pokemon.ability=abilities[0]
     return pokemon.raw(),{"instance_id":pokemon.instance_id,"from":source,"to":pokemon.species_id}
 
-def trade_evolve_raw(raw):
+def trade_evolve_raw(raw, partner=None):
     source=int(raw.get("species_id",0));item=raw.get("held_item","")
     item_target=HELD_TRADE_EVOLUTIONS.get((source,item));target=None if item=="everstone" else item_target or TRADE_EVOLUTIONS.get(source)
+    pair = PAIRED_TRADES.get(source)
+    if pair and partner and int(partner["species_id"]) == pair[0] and "everstone" not in (item, partner.get("held_item")):
+        target = pair[1]
     result,event=evolve_owned_raw(raw,target) if target else (dict(raw),None)
     result["friendship"]=70
     if item_target:result["held_item"]=""
@@ -354,11 +356,12 @@ def authentic_moves_raw(raw):
 
 def repair_underleveled_evolution_moves(raw):
     pokemon=OwnedPokemon.from_raw(raw)
-    if move_source_species(pokemon.species_id,pokemon.level)==pokemon.species_id:return raw
     legacy="-gba-modern-" not in pokemon.catalog_version and pokemon.species_id<=251
+    source = move_source_species(pokemon.species_id, pokemon.level, legacy=legacy)
+    if source == pokemon.species_id:return raw
     direct=legacy_moves_for_level if legacy else direct_moves_for_level
     if tuple(pokemon.moves)!=direct(pokemon.species_id,pokemon.level):return raw
-    old_pp=dict(pokemon.move_pp);pokemon.moves=direct(move_source_species(pokemon.species_id,pokemon.level),pokemon.level)
+    old_pp=dict(pokemon.move_pp);pokemon.moves=direct(source,pokemon.level)
     pokemon.move_pp={key:min(MOVES[key].pp,max(0,int(old_pp.get(key,MOVES[key].pp)))) for key in pokemon.moves}
     return pokemon.raw()
 
@@ -758,7 +761,8 @@ class Pokemon(PokemonNews,commands.Cog):
                         if event:evolutions.append(event);register_owned_species(recipient,evolved)
                     offerer,recipient=self.gift_collections_after(offerer,recipient,incoming)
                 else:
-                    offered,offered_event=trade_evolve_raw(record["offered_pokemon"]);requested,requested_event=trade_evolve_raw(record["requested_pokemon"])
+                    offered,offered_event=trade_evolve_raw(record["offered_pokemon"], record["requested_pokemon"])
+                    requested,requested_event=trade_evolve_raw(record["requested_pokemon"], record["offered_pokemon"])
                     if requested_event:evolutions.append(requested_event);register_owned_species(offerer,requested)
                     if offered_event:evolutions.append(offered_event);register_owned_species(recipient,offered)
                     offerer=self.trade_collection_after(offerer,record["offered_id"],requested);recipient=self.trade_collection_after(recipient,record["requested_id"],offered)
@@ -876,7 +880,7 @@ class Pokemon(PokemonNews,commands.Cog):
         except RenderError:
             log.exception("Encounter rendering failed");embed.set_image(url=sprite(sid,shiny=shiny));msg=await channel.send(embed=embed,view=EncounterView(self,eid),**delivery)
         encounter_timeout=effective_encounter_timeout(conf,policy)
-        raw={"state":"open","species_id":sid,"level":level,"gender":gender,"shiny":shiny,"backdrop":backdrop,"level_locked":True,"guild_id":channel.guild.id,"channel_id":channel.id,"message_id":msg.id,"created_at":datetime.now(timezone.utc).isoformat(),"expires_at":(datetime.now(timezone.utc)+timedelta(seconds=encounter_timeout)).isoformat(),"encounter_timeout":encounter_timeout,"biome":biome}
+        raw={"state":"open","species_id":sid,"level":level,"gender":gender,"shiny":shiny,"backdrop":backdrop,"level_locked":True,"guild_id":channel.guild.id,"channel_id":channel.id,"message_id":msg.id,"created_at":datetime.now(timezone.utc).isoformat(),"expires_at":(datetime.now(timezone.utc)+timedelta(seconds=encounter_timeout)).isoformat(),"encounter_timeout":encounter_timeout,"biome":biome,"landmark":area.landmark}
         await self.put_encounter(eid,raw)
         self.activity[channel.guild.id]=0
         await self.config.guild(channel.guild).activity.set(0)
@@ -921,6 +925,9 @@ class Pokemon(PokemonNews,commands.Cog):
             if not any((item.current_hp if item.current_hp is not None else pokemon_max_hp(item))>0 for item in party):
                 await i.response.send_message("Your party has fainted. Visit a Pokemon Center or use a Revive.",ephemeral=True);return
             wild=SPECIES[raw["species_id"]];content_generation=generation_for(int(raw["species_id"]));catalog_version=CATALOG_VERSIONS.for_generation(content_generation,bundled=content_generation<=2).key;battle=Battle(eid,i.user.id,raw["guild_id"],raw["channel_id"],raw["message_id"],owned,raw["species_id"],raw["level"],Battle.stat(owned,"hp"),wild.hp+raw["level"]*2,seed=random.SystemRandom().randrange(1,2**31),wild_gender=raw.get("gender","unknown"),content_generation=content_generation,catalog_version=catalog_version,wild_shiny=bool(raw.get("shiny",False)),trainer_name=str(getattr(i.user,"display_name",getattr(i.user,"name","Trainer")))[:24]);battle.initialize_party(party);battle.wild_hp=battle.wild_max_hp
+            battle.effects["landmark"] = raw.get("landmark")
+            if any(member.species_id == 290 for member in party):
+                battle.effects["collection_capacity"] = await self.vip_capacity(i.user.id)
             battle_seconds=await self.config.guild_from_id(int(raw["guild_id"])).battle_timeout()
             raw["state"]="battle";raw["expires_at"]=(datetime.now(timezone.utc)+timedelta(seconds=battle_seconds)).isoformat();raw["battle"]=battle.raw();raw["message_sync_pending"]=True;raw.pop("message_sync_attempts",None);raw.pop("message_sync_retry_at",None);encounters[str(eid)]=raw;await self.config.encounters.set(encounters);self.battles[eid]=battle
             await i.response.defer()
@@ -1365,7 +1372,19 @@ class Pokemon(PokemonNews,commands.Cog):
             elif battle.state=="caught":entry["caught"]+=1
             elif battle.state in {"lost","ran","expired"}:entry["escaped"]+=1
         recorded.append(key);conf["recorded_battles"]=recorded[-500:]
-        rewards=self.grant_achievement_rewards(conf)+self.grant_daily_research(conf)+advance_daycare(conf,battle)
+        rewards = []
+        for shell in battle.effects.get("shedinja", []):
+            if (len(conf["party"]) >= PARTY_SIZE or len(conf["collection"]) >= battle.effects.get("collection_capacity", MAX_COLLECTION)
+                    or self.ball_inventory(conf, "poke_ball") < 1):
+                break
+            if any(member["instance_id"] == shell["instance_id"] for member in conf["collection"]):
+                continue
+            self.consume_ball(conf, "poke_ball")
+            conf["collection"].append(dict(shell))
+            conf["party"].append(shell["instance_id"])
+            register_owned_species(conf, shell)
+            rewards.append("Shedinja joined your party in a Poké Ball")
+        rewards += self.grant_achievement_rewards(conf)+self.grant_daily_research(conf)+advance_daycare(conf,battle)
         league_message=settle_league(conf,battle)
         if league_message:rewards.append(league_message)
         if battle.state in {"won","caught"} and battle.effects.get("pay_day"):
@@ -2737,6 +2756,8 @@ class Pokemon(PokemonNews,commands.Cog):
             lead=party[0];first_species,first_level=gym.team[0]
             battle=Battle(eid,user.id,guild.id,channel.id,0,lead,first_species,first_level,Battle.stat(lead,"hp"),1,seed=random.SystemRandom().randrange(1,2**31),battle_kind="gym",gym_key=gym.key,content_generation=REGIONS[gym.region],catalog_version=CATALOG_VERSIONS.for_generation(REGIONS[gym.region],bundled=True).key,trainer_name=str(getattr(user,"display_name",getattr(user,"name","Trainer")))[:24])
             battle.initialize_party(party);battle.initialize_opponents(gym.team,TRAINER_LOADOUTS.get(gym.key));battle.effects["gym_portrait"]=gym_portrait_key(gym)
+            if any(member.species_id == 290 for member in party):
+                battle.effects["collection_capacity"] = await self.vip_capacity(user.id)
             if league_route:battle.effects["league_route"]=league_route
             seen={int(value) for value in conf.get("pokedex_seen",[])};seen.add(first_species);conf["pokedex_seen"]=sorted(seen);self.pokedex_stat(conf,first_species)["seen"]+=1;await self.config.user(user).set(conf)
             self.battles[eid]=battle

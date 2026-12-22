@@ -61,7 +61,7 @@ class RegionalDataTests(unittest.TestCase):
                 current=encounter();current.rng=lambda:HighRoll();current._player_attack(MOVES[key])
                 self.assertEqual(reload(current).raw(),current.raw())
         self.assertEqual(REGIONAL_CONTENT['move_audit']['relic_song']['classification'],'deferred')
-        self.assertTrue(REGIONAL_CONTENT['deferred_evolutions'])
+        self.assertEqual(REGIONAL_CONTENT['deferred_evolutions'], {})
 
     def test_all_regional_badges_and_leaders_have_real_transparent_sprites(self):
         import io
