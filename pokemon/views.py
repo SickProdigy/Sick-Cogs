@@ -583,9 +583,17 @@ class FightView(BattleMenu):
 
 class PartyButton(discord.ui.Button):
     def __init__(self, cog, encounter_id, index, pokemon, hp, current):
+        label = f"{index + 1}. {SPECIES[pokemon.species_id].name} · Lv. {pokemon.level} · {hp} HP"
+        style = discord.ButtonStyle.primary
+        if hp <= 0:
+            label += " · Fainted"
+            style = discord.ButtonStyle.danger
+        elif current:
+            label += " · Active"
+            style = discord.ButtonStyle.secondary
         super().__init__(
-            label=f"{index + 1}. {SPECIES[pokemon.species_id].name} · Lv. {pokemon.level} · {hp} HP",
-            style=discord.ButtonStyle.primary,
+            label=label,
+            style=style,
             custom_id=f"pokemon:{encounter_id}:party:{index}",
             row=index // 2,
             disabled=current or hp <= 0,
@@ -606,7 +614,8 @@ class PartyView(BattleMenu):
         battle = cog.battles.get(encounter_id)
         if battle:
             for index, pokemon in enumerate(battle.party[:6]):
-                hp = battle.party_hp.get(pokemon.instance_id, 0)
+                current = pokemon.instance_id == battle.player.instance_id
+                hp = battle.player_hp if current else battle.party_hp.get(pokemon.instance_id, 0)
                 self.add_item(
                     PartyButton(
                         cog,
@@ -614,7 +623,7 @@ class PartyView(BattleMenu):
                         index,
                         pokemon,
                         hp,
-                        pokemon.instance_id == battle.player.instance_id,
+                        current,
                     )
                 )
         self.add_item(BackButton(cog, encounter_id, row=3))
