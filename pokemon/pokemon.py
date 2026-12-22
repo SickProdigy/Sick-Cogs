@@ -17,10 +17,10 @@ from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
 from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page,mart_page
 from .regions import REGIONS,region_generations,generation_selection_label
-from .data import EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CONTENT,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
+from .data import EVOLUTIONS,MOVE_EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CONTENT,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
 from .daycare import MAX_EGGS,daycare_state,breeding_pair,advance_daycare
-from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,evolution_hint
+from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,evolution_hint,level_evolution
 from .gyms import COMPLETED_GYMS,GYMS,REGION_GYMS,selected_area,unlocked_areas,story_badges,story_region,campaign_unlocked,campaign_lock_message,earned_badges,gym_portrait_key,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
 from .pokedex import POKEDEX_STYLES,PokedexSession,PokedexView,render_pokedex,resolve_style
 from .league import TRAINERS,TRAINER_LOADOUTS,LEAGUE_ROUTES,LEAGUE_TRAINERS,league_state,league_unlocked,clear_league_run,settle_league
@@ -370,7 +370,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.5.7";__author__="SickProdigy"
+    __version__="1.5.8";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -1183,9 +1183,24 @@ class Pokemon(PokemonNews,commands.Cog):
             if learned:
                 known=list(pokemon.moves);index=known.index(forgotten);known[index]=new_move;pokemon.moves=tuple(known)
                 pokemon.move_pp.pop(forgotten,None);pokemon.move_pp[new_move]=MOVES[new_move].pp
+            evolved_from = None
+            rule = MOVE_EVOLUTIONS.get(pokemon.species_id)
+            if learned and not tuition and rule and rule["move"] == new_move:
+                target = level_evolution(pokemon)
+                if target:
+                    evolved_from = pokemon.evolve_on_level(target)
+                    register_owned_species(conf, pokemon.raw())
             pokemon.pending_moves.remove(new_move);pokemon.pending_sources.pop(new_move,None)
             conf["collection"]=[pokemon.raw() if item.get("instance_id")==identity else item for item in conf["collection"]]
             await self.config.user(interaction.user).set(conf)
+        if evolved_from:
+            embed, files = await self.rendered_progression(pokemon, evolved_from=evolved_from)
+            await interaction.response.edit_message(embed=embed, attachments=files, view=None)
+            if pokemon.pending_moves:
+                next_move = pokemon.pending_moves[0]
+                embed, files = await self.rendered_progression(pokemon, move_key=next_move, pending=True)
+                await interaction.followup.send(embed=embed, files=files, view=MoveLearnView(self, interaction.user.id, pokemon, next_move))
+            return
         if pokemon.pending_moves:
             next_move=pokemon.pending_moves[0];embed,files=await self.rendered_progression(pokemon,move_key=next_move,pending=True)
             await interaction.response.edit_message(embed=embed,attachments=files,view=MoveLearnView(self,interaction.user.id,pokemon,next_move));return
@@ -1290,6 +1305,8 @@ class Pokemon(PokemonNews,commands.Cog):
         updates[battle.player.instance_id]=battle.persistent_party_raw(battle.player)
         for raw in conf["collection"]:
             if raw["instance_id"] in updates:
+                if raw["species_id"] != updates[raw["instance_id"]]["species_id"]:
+                    register_owned_species(conf, updates[raw["instance_id"]])
                 for key in ("in_daycare","in_league"):updates[raw["instance_id"]][key]=bool(raw.get(key,False))
         conf["collection"]=[updates.get(raw["instance_id"],raw) for raw in conf["collection"]]
 
