@@ -1,3 +1,4 @@
+import random
 import asyncio
 import io
 import discord
@@ -11,9 +12,9 @@ from unittest.mock import AsyncMock, patch
 
 from pokemon.catalog import PokemonCatalog
 from pokemon.data import SPECIES
-from pokemon.gyms import COMPLETED_GYMS,KANTO_GYMS,JOHTO_GYMS,REGION_GYMS,gym_status_embed,next_gym,trainer_profile_embed
+from pokemon.gyms import COMPLETED_GYMS,KANTO_GYMS,JOHTO_GYMS,REGION_GYMS,selected_area,gym_status_embed,next_gym,trainer_profile_embed
 from pokemon.models import Battle,OwnedPokemon,pokemon_max_hp
-from pokemon.pokemon import BIOMES, GLOBAL, GUILD, USER, MART_ITEMS, PACE, SPAWN_PROFILES, STONE_EVOLUTIONS, TRADE_EVOLUTIONS, Pokemon, active_guild_encounters, effective_center_cooldown, effective_concurrency, effective_encounter_timeout, effective_timer_minutes, jittered_spawn_due, activity_weight, authentic_moves_raw, available_species, biome_weight, bounded_pace, effective_generations, encounter_gender, encounter_is_expired, encounter_shiny, encounter_level, encounter_needs_level_migration, encounter_returns_after_timeout, first_pokedex_registration, format_quiet_clock, parse_quiet_clock, quiet_hours_active, grant_mart_item, mart_item_key, mart_prices, mart_purchase, migrate_ball_items, migrated_pokedex_stats, minimum_spawn_level, pace_for_settings, pokemon_needs_center, rarity_tier, scaled_wild_level, spawn_weight, repair_underleveled_evolution_moves, store_caught_pokemon, vip_pack_values
+from pokemon.pokemon import BIOMES, GLOBAL, GUILD, USER, MART_ITEMS, PACE, SPAWN_PROFILES, STONE_EVOLUTIONS, TRADE_EVOLUTIONS, Pokemon, active_guild_encounters, effective_center_cooldown, effective_concurrency, effective_encounter_timeout, effective_timer_minutes, jittered_spawn_due, activity_weight, authentic_moves_raw, available_species, biome_weight, bounded_pace, effective_generations, encounter_gender, encounter_is_expired, encounter_shiny, encounter_needs_level_migration, encounter_returns_after_timeout, first_pokedex_registration, format_quiet_clock, parse_quiet_clock, quiet_hours_active, grant_mart_item, mart_item_key, mart_prices, mart_purchase, migrate_ball_items, migrated_pokedex_stats, minimum_spawn_level, pace_for_settings, pokemon_needs_center, rarity_tier, scaled_wild_level, spawn_weight, repair_underleveled_evolution_moves, store_caught_pokemon, vip_pack_values
 from pokemon.pokedex import POKEDEX_STYLES, PokedexSession, PokedexView, generation_entries, render_pokedex, resolve_style
 from pokemon.tests.test_models import battle
 from pokemon.views import BagView, BattleView, EncounterView, CollectionBrowserView, FieldBagView, FieldMedicineView, FieldStoneView, FieldEvolutionResultView, ReleasePokemonView, FightView, PartyPlacementView, PartyView, StarterView, MainMenuView, TradeView, TradeLobbyView, TradeCollectionView, GymChallengeView
@@ -123,11 +124,16 @@ class CogPolicyTests(unittest.TestCase):
     def test_activity_weight_is_bounded(self):
         self.assertEqual([activity_weight(n) for n in (0, 1, 2, 8)], [1, 1, 2, 3])
 
-    def test_spawn_level_uses_strongest_recent_trainer_with_cap(self):
-        self.assertEqual(encounter_level([]),1)
-        self.assertEqual(encounter_level([4,20,10]),20)
-        self.assertEqual(encounter_level([4,20,10],4),24)
-        self.assertEqual(encounter_level([-4,200],4),100)
+    def test_regional_area_unlocks_and_revisits(self):
+        badges = []
+        for region, leaders in REGION_GYMS.items():
+            conf = {"gym_region": region, "badges": badges}
+            self.assertEqual((selected_area(conf).low, selected_area(conf).high), (2, 5))
+            for gym, low in zip(leaders, (6, 12, 12, 20, 20, 34, 34, 48)):
+                badges.append(gym.key)
+                self.assertEqual(selected_area(conf).low, low)
+            conf["wild_areas"] = {region: "Opening Route"}
+            self.assertEqual(selected_area(conf).low, 2)
 
     def test_spawn_gender_obeys_species_ratio(self):
         female_rng=SimpleNamespace(randrange=lambda maximum:0)
@@ -504,12 +510,11 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         message=SimpleNamespace(guild=SimpleNamespace(id=42),channel=SimpleNamespace(id=10),author=SimpleNamespace(id=7,bot=False),content="hello trainers")
 
         await cog.record_activity(message)
-        with patch("pokemon.pokemon.random.SystemRandom.choice",return_value=0):
-            level=await cog.spawn_level(42)
+        region, area = await cog.spawn_area(10, random.Random(1))
 
-        self.assertEqual(level,6)
+        self.assertEqual((region, area.low, area.high), ("kanto", 2, 5))
         self.assertEqual(cog.activity,{})
-        self.assertIn(7,cog.recent_trainers[42])
+        self.assertIn(7,cog.recent_trainers[10])
 
     async def test_completed_member_commands_count_as_activity_without_repeat_farming(self):
         conf={"enabled":True,"spawn_mode":"activity","channels":[10],"active_encounter":None,"threshold_min":8,"threshold_max":15,"threshold":12,"spawn_cooldown":120,"last_spawn_at":None,"activity":0}
@@ -1156,8 +1161,35 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         cog.guild_encounters=AsyncMock(return_value={})
         ctx=SimpleNamespace(author=SimpleNamespace(id=42),guild=SimpleNamespace(id=1),channel=SimpleNamespace(id=2),clean_prefix="!",send=AsyncMock())
         with patch("pokemon.pokemon.COMPLETED_GYMS",{"boulder","cascade"}),patch("pokemon.gyms.COMPLETED_GYMS",{"boulder","cascade"}):
-            await Pokemon.gym.callback(cog,ctx);self.assertIsNone(ctx.send.await_args.kwargs["view"]);self.assertIn("Locked",ctx.send.await_args.kwargs["embed"].fields[1].name)
+            await Pokemon.gym.callback(cog,ctx);self.assertNotIn(ctx.send.await_args.kwargs["view"].challenge, ctx.send.await_args.kwargs["view"].children);self.assertIn("Locked",ctx.send.await_args.kwargs["embed"].fields[1].name)
             ctx.send.reset_mock();await cog.start_gym_challenge(ctx.author,ctx.guild,ctx.channel,ctx.send);self.assertIn("under development",ctx.send.await_args.args[0])
+
+    async def test_enter_johto_refreshes_gym_and_preserves_team(self):
+        user = SimpleNamespace(id=42)
+        team = [{"instance_id":"lead", "level":60}]
+        section = StoredSection({"badges":[g.key for g in KANTO_GYMS], "collection":team, "party":["lead"]})
+        cog = Pokemon.__new__(Pokemon)
+        cog.config = SimpleNamespace(user=lambda _:section)
+        cog.battles, cog.locks = {}, {}
+        view = GymChallengeView(cog, user.id, None, section.value)
+        enter = next(button for button in view.children if getattr(button, "label", "") == "Enter Johto")
+        interaction = SimpleNamespace(user=user, channel_id=10, response=SimpleNamespace(defer=AsyncMock()), edit_original_response=AsyncMock())
+        await enter.callback(interaction)
+        updated = interaction.edit_original_response.await_args.kwargs
+        self.assertEqual(updated["view"].challenge.label, "Challenge Falkner")
+        self.assertEqual(section.value["gym_region"], "johto")
+        self.assertEqual((section.value["collection"], section.value["party"]), (team, ["lead"]))
+        self.assertEqual(selected_area(section.value).high, 5)
+        for file in updated["attachments"]:
+            file.close()
+        for kind, value, expected in (("region","hoenn","johto"), ("area","Summit","johto"), ("region","kanto","kanto")):
+            _, error = await cog.update_journey(user, kind, value, expected)
+            self.assertTrue(error)
+        await cog.update_journey(user, "region", "kanto")
+        await cog.update_journey(user, "area", "Opening Route")
+        self.assertEqual(selected_area(section.value).high, 5)
+        await cog.update_journey(user, "area", "auto")
+        self.assertEqual(selected_area(section.value).high, 65)
 
     async def test_gym_challenge_view_is_trainer_scoped(self):
         view=GymChallengeView(SimpleNamespace(),42,"Brock")

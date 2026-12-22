@@ -102,6 +102,37 @@ def gym_region(conf):
     return value if campaign_unlocked(conf,value) else story_region(conf)
 
 
+@dataclass(frozen=True)
+class WildArea:
+    name: str
+    badges: int
+    low: int
+    high: int
+
+
+WILD_AREAS = (
+    WildArea("Opening Route", 0, 2, 5),
+    WildArea("Woodland Trail", 1, 6, 12),
+    WildArea("River Path", 2, 12, 20),
+    WildArea("Mountain Pass", 4, 20, 34),
+    WildArea("Highlands", 6, 34, 48),
+    WildArea("Summit", 8, 48, 65),
+)
+
+
+def unlocked_areas(conf):
+    region = gym_region(conf)
+    badges = set(story_badges(conf))
+    count = sum(gym.key in badges for gym in REGION_GYMS[region])
+    return [area for area in WILD_AREAS if area.badges <= count]
+
+
+def selected_area(conf):
+    areas = unlocked_areas(conf)
+    choice = conf.get("wild_areas", {}).get(gym_region(conf))
+    return next((area for area in areas if area.name == choice), areas[-1])
+
+
 def gym_leader_path(key):
     filename=GYM_LEADER_ASSETS.get(str(key))
     path=Path(__file__).with_name("assets")/"gym_leaders"/filename if filename else None
@@ -160,7 +191,7 @@ def gym_status_embed(user,conf,challenge_command="[p]poke gym challenge",leader_
     else:
         embed.add_field(name="Journey",value=f"All eight {region.title()} badges earned.",inline=True)
         order=list(REGION_GYMS);following=order[order.index(region)+1] if order.index(region)+1<len(order) else None
-        travel=f" Next: poke gym region {following}." if following else " All five Gym campaigns complete."
+        travel=f" Press Enter {following.title()} to continue." if following else " All five Gym campaigns complete."
         league=f" League: poke league {region}." if region in {"kanto","johto"} else " This region’s League is a later stage."
         embed.set_footer(text=f"You completed the {region.title()} Gym challenge."+travel+league)
     if upcoming:
