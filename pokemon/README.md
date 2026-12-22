@@ -282,3 +282,13 @@ Calendar rules follow [OPM's recurring federal holiday dates](https://www.opm.go
 and [USNO's Gregorian Easter calculation](https://aa.usno.navy.mil/faq/easter).
 Valentine's Day and Halloween are additional game events. Dates are computed locally;
 no external holiday service, annual setup, or new dependency is required.
+
+### Collection party management (1.5.2)
+
+Managing a Pokémon stays in the collection's existing message, including private
+menus. Choose a Pokémon and a party slot; the collection then refreshes in place,
+retaining its page and sort order and showing the saved party markers. Back to
+collection cancels a choice without changing the party. Release confirmation,
+Keep Pokémon, and completed releases also return to the same collection page.
+The panel acknowledges before rendering and clears the previous controls/art;
+a slow/unavailable preview leaves a retry button without repeating a saved move.

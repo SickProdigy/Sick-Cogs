@@ -9,7 +9,7 @@ import discord
 from discord.ext import tasks
 
 log = logging.getLogger("red.sick-cogs.Pokemon.news")
-RELEASE_NOTES = {"1.5.1": "Enable automatic annual U.S. Shiny Holiday weeks with 8× wild shiny odds (1/512), automatic start/end, and server announcement notices.", "1.5.0": "Shiny Weekend adds 4× shiny odds from Friday 5 PM through Sunday night (U.S. Eastern). Servers can subscribe to event and Pokémon update announcements."}
+RELEASE_NOTES = {"1.5.2": "Collection party management now stays in one panel. Party changes refresh in place with the same page and sort; Back, Keep and Release return to your collection.", "1.5.1": "Enable automatic annual U.S. Shiny Holiday weeks with 8× wild shiny odds (1/512), automatic start/end, and server announcement notices.", "1.5.0": "Shiny Weekend adds 4× shiny odds from Friday 5 PM through Sunday night (U.S. Eastern). Servers can subscribe to event and Pokémon update announcements."}
 
 
 def weekend_status(enabled=False, now=None):
