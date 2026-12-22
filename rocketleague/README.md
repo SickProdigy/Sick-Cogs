@@ -6,6 +6,29 @@ events, their official detail pages. It stores server-side snapshots in Red Conf
 serves commands and guild announcements from that cache. The documented start.gg GraphQL
 API remains an optional supplemental source.
 
+## Open registration alerts
+
+Configure the bot's start.gg token privately as described below. Anyone can run
+`[p]rl tournaments open` to browse open Rocket League events, including community cups.
+Use `[p]rl tournaments open online 3v3 2` for page two of online triples. Defaults follow
+the server filters. Use `all all` for the unfiltered list.
+
+- `[p]rlset signups channel #tournaments online 3v3` enables automatic digests. Omit both filters for all events. Repeat with new filters to change them.
+- `[p]rlset signups` shows the channel and filters. `[p]rlset signups off` stops delivery.
+- `[p]rlset signups capacity <event-id> <slots>` records an organizer-confirmed entrant limit for this server. Zero clears it. The public API reports registered entrants. When a cap and count are available, cards show remaining slots and full events are hidden.
+
+Choose `all`, `online`, `lan`, a two-letter country code or a region
+(`na`, `eu`, `sam`, `oce`, `mena`, `apac`, `ssa`), then `all`, `1v1`, `2v2`, `3v3` or `4v4`.
+Regional filters use explicit title tags or region names first and organizer country
+as a fallback. Country filters require country data. Online events with unknown regions
+are still included in `online` and `all`. Check the organizer’s eligibility rules.
+
+The bot shares a 30-minute schedule cache across servers, scanning the next 125
+tournaments. Delivery checks run every five minutes. The first digest summarizes
+existing matches, then each digest covers newly seen open registrations. Each shows
+up to five events and the total count. Use the paged browser for the rest.
+Posted event IDs survive restarts. BLAST announcements use their own settings.
+
 ## Setup
 
 1. Choose a server announcement channel:
