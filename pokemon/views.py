@@ -1,7 +1,7 @@
 import discord
 
 from .data import MOVES, SPECIES
-from .evolution import HELD_ITEMS
+from .evolution import HELD_ITEMS, STONE_EVOLUTIONS
 from .gyms import REGION_GYMS, campaign_unlocked, gym_region, unlocked_areas
 from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page
 
@@ -311,9 +311,9 @@ class FieldMedicineButton(discord.ui.Button):
     async def callback(self,interaction):await self.cog.open_field_medicine(interaction,self.item_key)
 
 class FieldStoneButton(discord.ui.Button):
-    EMOJIS={"fire_stone":"🔥","water_stone":"💧","thunder_stone":"⚡","leaf_stone":"🍃","moon_stone":"🌙","sun_stone":"☀️"}
+    EMOJIS={"fire_stone":"🔥","water_stone":"💧","thunder_stone":"⚡","leaf_stone":"🍃","moon_stone":"🌙","sun_stone":"☀️","dawn_stone":"🌅","dusk_stone":"🌆","shiny_stone":"✨"}
     def __init__(self,cog,user_id,item_key,label,count):
-        super().__init__(label=f"{label} x{count}",emoji=self.EMOJIS[item_key],style=discord.ButtonStyle.primary,disabled=count<1,row=2 if item_key=="sun_stone" else 1)
+        super().__init__(label=f"{label} x{count}",emoji=self.EMOJIS[item_key],style=discord.ButtonStyle.primary,disabled=count<1,row=1 if item_key in ("fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone") else 2)
         self.cog=cog;self.user_id=user_id;self.item_key=item_key
     async def callback(self,interaction):await self.cog.open_field_stone(interaction,self.item_key)
 
@@ -363,7 +363,7 @@ class FieldBagView(discord.ui.View):
         entries,page,pages=bag_entries(conf,page);keys=[key for key,_,_ in entries]
         for key,label,emoji in (("potion","Potion","🧪"),("revive","Revive","✨")):
             if key in keys:self.add_item(FieldMedicineButton(cog,user_id,key,label,emoji,int(items.get(key,0))))
-        for key in ("fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone","sun_stone"):
+        for key in STONE_EVOLUTIONS:
             if key in keys:self.add_item(FieldStoneButton(cog,user_id,key,key.replace("_"," ").title(),int(items.get(key,0))))
         held=[key for key in keys if key in HELD_ITEMS]
         if len(held)>5:self.add_item(InventoryHeldSelect(cog,held,items))

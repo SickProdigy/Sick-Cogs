@@ -1,6 +1,6 @@
 """Trainer evolution requirements independent of Discord and persistence."""
 from datetime import datetime,timezone
-from .data import EVOLUTIONS, MOVE_EVOLUTIONS, MOVES, PARTY_EVOLUTIONS, SPECIES
+from .data import EVOLUTIONS, MOVE_EVOLUTIONS, MOVES, PARTY_EVOLUTIONS, REGIONAL_CONTENT, SPECIES
 from .training import stat_value
 
 FRIENDSHIP_EVOLUTIONS={42:169,113:242,172:25,173:35,174:39,175:176}
@@ -9,6 +9,28 @@ from .battle_items import BATTLE_HELD_ITEMS
 
 HELD_ITEMS={"metal_coat":"Metal Coat","kings_rock":"King's Rock","dragon_scale":"Dragon Scale","upgrade":"Upgrade",**BATTLE_HELD_ITEMS}
 HELD_TRADE_EVOLUTIONS={(95,"metal_coat"):208,(123,"metal_coat"):212,(61,"kings_rock"):186,(79,"kings_rock"):199,(117,"dragon_scale"):230,(137,"upgrade"):233}
+
+
+STONE_EVOLUTIONS={
+    "fire_stone":{37:38,58:59,133:136},
+    "water_stone":{61:62,90:91,120:121,133:134},
+    "thunder_stone":{25:26,133:135},
+    "leaf_stone":{44:45,70:71,102:103},
+    "moon_stone":{30:31,33:34,35:36,39:40},
+    "sun_stone":{44:182,191:192},
+}
+
+for _stone, _targets in REGIONAL_CONTENT["stone_evolutions"].items():
+    STONE_EVOLUTIONS.setdefault(_stone, {}).update({int(source):target for source,target in _targets.items()})
+
+DAWN_GENDERS = {281: "male", 361: "female"}
+
+
+def stone_target(stone, raw):
+    source = int(raw["species_id"])
+    if stone == "dawn_stone" and raw.get("gender") != DAWN_GENDERS.get(source):
+        return None
+    return STONE_EVOLUTIONS.get(stone, {}).get(source)
 
 
 def friendship_gain(value):
@@ -41,6 +63,18 @@ def level_evolution(pokemon,now=None,*,party_species=()):
 
 
 def evolution_hint(pokemon):
+    other = non_stone_hint(pokemon)
+    hints = [other] if other else []
+    for stone, targets in STONE_EVOLUTIONS.items():
+        if pokemon.species_id in targets:
+            target = targets[pokemon.species_id]
+            label = stone.replace("_", " ").title()
+            gender = f" ({DAWN_GENDERS[pokemon.species_id]} only)" if stone == "dawn_stone" else ""
+            hints.append(f"Use a {label}{gender} → {SPECIES[target].name}.")
+    return " ".join(hints) or "No supported evolution for this species."
+
+
+def non_stone_hint(pokemon):
     sid=pokemon.species_id
     if sid in MOVE_EVOLUTIONS:
         rule = MOVE_EVOLUTIONS[sid]
@@ -56,4 +90,4 @@ def evolution_hint(pokemon):
     if sid==236:return "Level 20: Attack > Defense → Hitmonlee; Defense > Attack → Hitmonchan; equal → Hitmontop."
     if sid in EVOLUTIONS:
         target,level=EVOLUTIONS[sid];return f"Level {level} → {SPECIES[target].name}."
-    return "No supported level, friendship, or held-item evolution for this species."
+    return None

@@ -9251,138 +9251,6 @@
         "condition_expression": null
       }
     ],
-    "468": [
-      {
-        "version_group": {
-          "name": "diamond-pearl",
-          "url": "/api/v2/version-group/8/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "shiny-stone",
-          "url": "/api/v2/item/107/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": null,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
-    "430": [
-      {
-        "version_group": {
-          "name": "diamond-pearl",
-          "url": "/api/v2/version-group/8/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "dusk-stone",
-          "url": "/api/v2/item/108/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": null,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
-    "429": [
-      {
-        "version_group": {
-          "name": "diamond-pearl",
-          "url": "/api/v2/version-group/8/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "dusk-stone",
-          "url": "/api/v2/item/108/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": null,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
     "472": [
       {
         "version_group": {
@@ -9754,94 +9622,6 @@
         }
       }
     ],
-    "272": [
-      {
-        "version_group": {
-          "name": "ruby-sapphire",
-          "url": "/api/v2/version-group/5/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "water-stone",
-          "url": "/api/v2/item/84/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": null,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
-    "275": [
-      {
-        "version_group": {
-          "name": "ruby-sapphire",
-          "url": "/api/v2/version-group/5/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "leaf-stone",
-          "url": "/api/v2/item/85/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": null,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
     "282": [
       {
         "version_group": {
@@ -9860,50 +9640,6 @@
         "known_move_type": null,
         "location": null,
         "min_level": 30,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
-    "475": [
-      {
-        "version_group": {
-          "name": "diamond-pearl",
-          "url": "/api/v2/version-group/8/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "dawn-stone",
-          "url": "/api/v2/item/109/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": 2,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
         "min_happiness": null,
         "min_beauty": null,
         "min_affection": null,
@@ -10347,50 +10083,6 @@
         "condition_expression": null
       }
     ],
-    "301": [
-      {
-        "version_group": {
-          "name": "ruby-sapphire",
-          "url": "/api/v2/version-group/5/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "moon-stone",
-          "url": "/api/v2/item/81/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": null,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
     "315": [
       {
         "version_group": {
@@ -10419,50 +10111,6 @@
         "party_type": null,
         "relative_physical_stats": null,
         "time_of_day": "day",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
-    "407": [
-      {
-        "version_group": {
-          "name": "diamond-pearl",
-          "url": "/api/v2/version-group/8/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "shiny-stone",
-          "url": "/api/v2/item/107/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": null,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
         "trade_species": null,
         "turn_upside_down": false,
         "region": null,
@@ -10824,50 +10472,6 @@
         "known_move_type": null,
         "location": null,
         "min_level": 42,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
-    "478": [
-      {
-        "version_group": {
-          "name": "diamond-pearl",
-          "url": "/api/v2/version-group/8/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "dawn-stone",
-          "url": "/api/v2/item/109/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": 1,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
         "min_happiness": null,
         "min_beauty": null,
         "min_affection": null,
@@ -11281,182 +10885,6 @@
       }
     ],
     "490": [],
-    "512": [
-      {
-        "version_group": {
-          "name": "black-white",
-          "url": "/api/v2/version-group/11/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "leaf-stone",
-          "url": "/api/v2/item/85/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": null,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
-    "514": [
-      {
-        "version_group": {
-          "name": "black-white",
-          "url": "/api/v2/version-group/11/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "fire-stone",
-          "url": "/api/v2/item/82/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": null,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
-    "516": [
-      {
-        "version_group": {
-          "name": "black-white",
-          "url": "/api/v2/version-group/11/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "water-stone",
-          "url": "/api/v2/item/84/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": null,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
-    "518": [
-      {
-        "version_group": {
-          "name": "black-white",
-          "url": "/api/v2/version-group/11/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "moon-stone",
-          "url": "/api/v2/item/81/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": null,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
     "526": [
       {
         "version_group": {
@@ -11621,142 +11049,6 @@
         "condition_expression": null
       }
     ],
-    "547": [
-      {
-        "version_group": {
-          "name": "black-white",
-          "url": "/api/v2/version-group/11/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "sun-stone",
-          "url": "/api/v2/item/80/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": null,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
-    "549": [
-      {
-        "version_group": {
-          "name": "black-white",
-          "url": "/api/v2/version-group/11/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "sun-stone",
-          "url": "/api/v2/item/80/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": null,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      },
-      {
-        "version_group": {
-          "name": "legends-arceus",
-          "url": "/api/v2/version-group/24/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "sun-stone",
-          "url": "/api/v2/item/80/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": null,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": {
-          "name": "hisui",
-          "url": "/api/v2/region/9/"
-        },
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": {
-          "name": "lilligant-hisui",
-          "url": "/api/v2/pokemon-form/10406/"
-        },
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
     "563": [
       {
         "version_group": {
@@ -11775,50 +11067,6 @@
         "known_move_type": null,
         "location": null,
         "min_level": 34,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
-    "573": [
-      {
-        "version_group": {
-          "name": "black-white",
-          "url": "/api/v2/version-group/11/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "shiny-stone",
-          "url": "/api/v2/item/107/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": null,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
         "min_happiness": null,
         "min_beauty": null,
         "min_affection": null,
@@ -11874,94 +11122,6 @@
           "name": "shelmet",
           "url": "/api/v2/pokemon-species/616/"
         },
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
-    "604": [
-      {
-        "version_group": {
-          "name": "black-white",
-          "url": "/api/v2/version-group/11/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "thunder-stone",
-          "url": "/api/v2/item/83/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": null,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
-        "turn_upside_down": false,
-        "region": null,
-        "required_pokemon_form": null,
-        "evolved_pokemon_form": null,
-        "used_move": null,
-        "min_move_count": null,
-        "min_steps": null,
-        "min_damage_taken": null,
-        "allowed_natures": null,
-        "condition_expression": null
-      }
-    ],
-    "609": [
-      {
-        "version_group": {
-          "name": "black-white",
-          "url": "/api/v2/version-group/11/"
-        },
-        "is_default": true,
-        "item": {
-          "name": "dusk-stone",
-          "url": "/api/v2/item/108/"
-        },
-        "trigger": {
-          "name": "use-item",
-          "url": "/api/v2/evolution-trigger/3/"
-        },
-        "gender": null,
-        "held_item": null,
-        "known_move": null,
-        "known_move_type": null,
-        "location": null,
-        "min_level": null,
-        "min_happiness": null,
-        "min_beauty": null,
-        "min_affection": null,
-        "near_special_rock": false,
-        "needs_multiplayer": false,
-        "needs_overworld_rain": false,
-        "party_species": null,
-        "party_type": null,
-        "relative_physical_stats": null,
-        "time_of_day": "",
-        "trade_species": null,
         "turn_upside_down": false,
         "region": null,
         "required_pokemon_form": null,
@@ -47485,6 +46645,44 @@
     "458": {
       "target": 226,
       "party_species": 223
+    }
+  },
+  "stone_evolutions": {
+    "water_stone": {
+      "271": 272,
+      "515": 516
+    },
+    "leaf_stone": {
+      "274": 275,
+      "511": 512
+    },
+    "moon_stone": {
+      "300": 301,
+      "517": 518
+    },
+    "fire_stone": {
+      "513": 514
+    },
+    "sun_stone": {
+      "546": 547,
+      "548": 549
+    },
+    "thunder_stone": {
+      "603": 604
+    },
+    "shiny_stone": {
+      "176": 468,
+      "315": 407,
+      "572": 573
+    },
+    "dusk_stone": {
+      "198": 430,
+      "200": 429,
+      "608": 609
+    },
+    "dawn_stone": {
+      "281": 475,
+      "361": 478
     }
   }
 }

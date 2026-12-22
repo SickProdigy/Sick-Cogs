@@ -20,7 +20,7 @@ from .regions import REGIONS,region_generations,generation_selection_label
 from .data import EVOLUTIONS,MOVE_EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CONTENT,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
 from .daycare import MAX_EGGS,daycare_state,breeding_pair,advance_daycare
-from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,evolution_hint,level_evolution
+from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,STONE_EVOLUTIONS,stone_target,evolution_hint,level_evolution
 from .gyms import COMPLETED_GYMS,GYMS,REGION_GYMS,selected_area,unlocked_areas,story_badges,story_region,campaign_unlocked,campaign_lock_message,earned_badges,gym_portrait_key,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
 from .pokedex import POKEDEX_STYLES,PokedexSession,PokedexView,render_pokedex,resolve_style
 from .league import TRAINERS,TRAINER_LOADOUTS,LEAGUE_ROUTES,LEAGUE_TRAINERS,league_state,league_unlocked,clear_league_run,settle_league
@@ -49,6 +49,7 @@ MART_ITEMS={
     "leaf_stone":("Leaf Stone","leaf_stone",5000),
     "moon_stone":("Moon Stone","moon_stone",25000),
     "sun_stone":("Sun Stone","sun_stone",5000),
+    **{key:(key.replace("_"," ").title(),key,5000) for key in ("dawn_stone","dusk_stone","shiny_stone")},
     **{key:(label,key,100 if key.endswith("_berry") else 5000) for key,label in HELD_ITEMS.items()},
     **{("hm_" if key in HM_MOVES else "tm_")+key:(("HM " if key in HM_MOVES else "TM ")+MOVES[key].name,("hm_" if key in HM_MOVES else "tm_")+key,5000 if key in HM_MOVES else 1000) for key in MACHINE_MOVES},
     **{"tutor_"+key:("Tutor "+MOVES[key].name,"tutor_"+key,1000) for key in TUTOR_MOVES},
@@ -77,14 +78,6 @@ VIP_CACHE_SECONDS=300
 CENTER_TREATMENT_SECONDS=5
 TRADE_TIMEOUT_SECONDS=900
 TRADE_EVOLUTIONS={64:65,67:68,75:76,93:94}
-STONE_EVOLUTIONS={
-    "fire_stone":{37:38,58:59,133:136},
-    "water_stone":{61:62,90:91,120:121,133:134},
-    "thunder_stone":{25:26,133:135},
-    "leaf_stone":{44:45,70:71,102:103},
-    "moon_stone":{30:31,33:34,35:36,39:40},
-    "sun_stone":{44:182,191:192},
-}
 SERVER_TIMER_MINUTES=(1,10080)
 DEFAULT_SERVER_TIMER_MINUTES=30
 OWNER_TIMER_MINUTES=(1,10080)
@@ -220,6 +213,7 @@ def store_caught_pokemon(conf,pokemon,capacity):
 
 def mart_item_key(value):
     key="".join(character for character in unicodedata.normalize("NFKD",str(value).casefold()) if not unicodedata.combining(character)).replace("-","_").replace(" ","_")
+    if key+"_stone" in STONE_EVOLUTIONS:return key+"_stone"
     return MART_ALIASES.get(key,key) if MART_ALIASES.get(key,key) in MART_ITEMS else None
 
 def mart_purchase(value):
@@ -370,7 +364,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.5.8";__author__="SickProdigy"
+    __version__="1.5.9";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -2195,7 +2189,7 @@ class Pokemon(PokemonNews,commands.Cog):
             if self.trainer_in_active_battle(user.id):return False,"Finish your active battle before changing held items."
             section=self.config.user(user);conf=await section.all();raw=self.find_owned(conf,identifier)
             if not raw:return False,"Choose a party slot or unique Pokemon name."
-            if raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved in a League run, Day Care, or a pending trade or gift."
+            if raw.get("in_league") or raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved in a League run, Day Care, or a pending trade or gift."
             old=raw.get("held_item","");items=conf.setdefault("items",{})
             if old==item_key:return False,"That Pokemon already holds this item."
             if item_key is None and not old:return False,"That Pokemon is not holding an item."
@@ -2284,11 +2278,11 @@ class Pokemon(PokemonNews,commands.Cog):
 
     @staticmethod
     def field_stone_targets(conf,item_key):
-        evolutions=STONE_EVOLUTIONS.get(item_key,{});owned={raw["instance_id"]:raw for raw in conf.get("collection",[])};targets=[]
+        owned={raw["instance_id"]:raw for raw in conf.get("collection",[])};targets=[]
         for slot,identity in enumerate(conf.get("party",[])[:6],1):
             raw=owned.get(identity)
             if not raw:continue
-            target=evolutions.get(int(raw.get("species_id",0)))
+            target=stone_target(item_key, raw)
             if target:
                 pokemon=OwnedPokemon.from_raw(raw);targets.append((slot,identity,pokemon.nickname or SPECIES[pokemon.species_id].name,pokemon.level,SPECIES[target].name))
         return targets
@@ -2334,14 +2328,14 @@ class Pokemon(PokemonNews,commands.Cog):
         await self.show_field_bag(interaction,message)
 
     async def apply_evolution_stone(self,user,item_key,identifier):
-        if item_key not in STONE_EVOLUTIONS:return False,"Choose fire, water, thunder, leaf, moon, or sun stone.",None,None
-        if self.trainer_in_active_battle(user.id):return False,"Finish your active battle before evolving a Pokemon.",None,None
+        if item_key not in STONE_EVOLUTIONS:return False,"Choose an evolution stone from the Poke Mart.",None,None
         async with self.lock(("user",user.id)):
+            if self.trainer_in_active_battle(user.id):return False,"Finish your active battle before evolving a Pokemon.",None,None
             conf=await self.config.user(user).all();raw=self.find_owned(conf,identifier)
             if not raw:return False,"Choose a party slot or unique Pokemon name.",None,None
-            target=STONE_EVOLUTIONS[item_key].get(int(raw.get("species_id",0)));name=raw.get("nickname") or SPECIES[raw["species_id"]].name
+            target=stone_target(item_key, raw);name=raw.get("nickname") or SPECIES[raw["species_id"]].name
             if not target:return False,f"{name} cannot evolve with a {MART_ITEMS[item_key][0]}.",None,None
-            if raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved in a League run, Day Care, or a pending trade or gift.",None,None
+            if raw.get("in_league") or raw.get("in_daycare") or self.trade_reserved(await self.config.trades(),raw["instance_id"]):return False,"That Pokemon is reserved in a League run, Day Care, or a pending trade or gift.",None,None
             items=conf.setdefault("items",{})
             if int(items.get(item_key,0))<1:return False,f"You have no {MART_ITEMS[item_key][0]}s.",None,None
             items[item_key]=int(items.get(item_key,0))-1;evolved,event=evolve_owned_raw(raw,target);raw.update(evolved);register_owned_species(conf,evolved);conf["items"]=items;await self.config.user(user).set(conf)

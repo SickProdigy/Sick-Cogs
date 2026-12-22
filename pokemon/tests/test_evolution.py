@@ -135,6 +135,38 @@ class HeldItemFlowTests(unittest.IsolatedAsyncioTestCase):
         trades=StoredValue({});cog.config=SimpleNamespace(user=lambda user:section,trades=trades)
         return cog,section,trades,SimpleNamespace(id=42)
 
+    async def test_regional_stones_through_field_bag_and_settlement(self):
+        families = {
+            "water": [(271,272),(515,516)], "leaf": [(274,275),(511,512)],
+            "moon": [(300,301),(517,518)], "fire": [(513,514)],
+            "sun": [(546,547),(548,549)], "thunder": [(603,604)],
+            "dusk": [(198,430),(200,429),(608,609)],
+            "shiny": [(176,468),(315,407),(572,573)], "dawn": [(281,475),(361,478)],
+        }
+        for stone, pairs in families.items():
+            for source, target in pairs:
+                with self.subTest(source=source):
+                    cog, section, _, user = self.fixture()
+                    owned = OwnedPokemon.create("partner", source, 25)
+                    key = stone + "_stone"
+                    profile = section.value
+                    profile.update(collection=[owned.raw()], party=["partner"], items={key:1})
+                    if stone == "dawn":
+                        required = "male" if source == 281 else "female"
+                        profile["collection"][0]["gender"] = "female" if required == "male" else "male"
+                        self.assertFalse(cog.field_stone_targets(profile,key))
+                        self.assertFalse((await cog.apply_evolution_stone(user,key,"1"))[0])
+                        self.assertEqual(profile["items"][key],1)
+                        profile["collection"][0]["gender"] = required
+                    self.assertIn(key, {getattr(child,"item_key",None) for child in FieldBagView(cog,user.id,profile).children})
+                    self.assertEqual(cog.field_stone_targets(profile,key)[0][-1], SPECIES[target].name)
+                    self.assertTrue((await cog.apply_evolution_stone(user,key,"1"))[0])
+                    self.assertEqual(profile["collection"][0]["moves"], list(owned.moves))
+                    self.assertEqual(profile["collection"][0]["species_id"],target)
+                    self.assertEqual(profile["items"][key],0)
+                    self.assertIn(target,profile["pokedex_caught"])
+                    self.assertFalse((await cog.apply_evolution_stone(user,key,"1"))[0])
+
     async def test_accept_decline_and_relearn_evolution_move(self):
         for accept, teach, target in ((True, False, 424), (False, False, 190), (True, True, 190)):
             cog, section, _, user = self.fixture()

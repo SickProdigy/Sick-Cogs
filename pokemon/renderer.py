@@ -20,7 +20,7 @@ from .gyms import gym_region
 from .navigation import MENU_PAGES,menu_page
 
 SPRITE_HOST = "raw.githubusercontent.com"
-ITEM_SPRITES={key:key.replace("_","-") for key in ("poke_ball","great_ball","ultra_ball","potion","revive","fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone","sun_stone","metal_coat","kings_rock","dragon_scale","upgrade")}
+ITEM_SPRITES={key:key.replace("_","-") for key in ("poke_ball","great_ball","ultra_ball","potion","revive","fire_stone","water_stone","thunder_stone","leaf_stone","moon_stone","sun_stone","dawn_stone","dusk_stone","shiny_stone","metal_coat","kings_rock","dragon_scale","upgrade")}
 ITEM_SPRITES["upgrade"]="up-grade"
 MAX_SPRITE_BYTES = 2 * 1024 * 1024
 MAX_RENDER_BYTES = 8 * 1024 * 1024
@@ -508,12 +508,12 @@ class BattleRenderer:
             draw.ellipse((x-22,y-22,x+22,y+22),fill=(201,177,97),outline=(42,70,58),width=3)
             draw.text((x,y),{"metal_coat":"M","kings_rock":"K","dragon_scale":"D","upgrade":"U"}.get(key,"".join(word[0] for word in key.split("_")[:2]).upper()),fill=(42,70,58),font=ImageFont.load_default(size=24),anchor="mm")
         else:
-            palettes={"fire_stone":((126,48,31),(226,78,39),(255,177,72)),"water_stone":((34,78,142),(52,132,211),(151,219,255)),"thunder_stone":((156,111,18),(239,190,32),(255,242,116)),"leaf_stone":((42,104,53),(72,154,70),(166,218,111)),"moon_stone":((69,58,111),(125,104,170),(206,190,232)),"sun_stone":((167,72,15),(241,142,34),(255,225,110))};dark,base,glow=palettes[key]
+            palettes={"fire_stone":((126,48,31),(226,78,39),(255,177,72)),"water_stone":((34,78,142),(52,132,211),(151,219,255)),"thunder_stone":((156,111,18),(239,190,32),(255,242,116)),"leaf_stone":((42,104,53),(72,154,70),(166,218,111)),"moon_stone":((69,58,111),(125,104,170),(206,190,232)),"sun_stone":((167,72,15),(241,142,34),(255,225,110)),"dawn_stone":((51,116,115),(93,197,186),(157,245,230)),"dusk_stone":((60,39,88),(114,74,153),(164,117,202)),"shiny_stone":((129,109,42),(217,189,88),(255,238,182))};dark,base,glow=palettes[key]
             layers=(((0,-29),(22,-8),(17,23),(-17,23),(-22,-8)),((0,-23),(17,-6),(13,18),(-13,18),(-17,-6)),((-2,-17),(11,-5),(8,10),(-8,10),(-11,-5)))
             for points,color in zip(layers,(dark,base,glow)):
                 polygon=[(x+dx,y+dy) for dx,dy in points];draw.polygon(polygon,fill=color)
             outer=[(x+dx,y+dy) for dx,dy in layers[0]];draw.line(outer+[outer[0]],fill=(42,70,58),width=3)
-            spots={"fire_stone":[(-8,-5,4),(8,7,3)],"water_stone":[(-7,5,4),(8,-8,3),(10,10,2)],"thunder_stone":[(-9,9,3),(9,-8,3)],"leaf_stone":[(-9,-4,3),(9,8,3)],"moon_stone":[(-8,-5,5),(8,8,4),(7,-12,2)],"sun_stone":[(-10,-8,3),(10,-8,3),(0,10,5)]}[key]
+            spots={"fire_stone":[(-8,-5,4),(8,7,3)],"water_stone":[(-7,5,4),(8,-8,3),(10,10,2)],"thunder_stone":[(-9,9,3),(9,-8,3)],"leaf_stone":[(-9,-4,3),(9,8,3)],"moon_stone":[(-8,-5,5),(8,8,4),(7,-12,2)],"sun_stone":[(-10,-8,3),(10,-8,3),(0,10,5)]}.get(key,[(0,0,4)])
             for dx,dy,radius in spots:draw.ellipse((x+dx-radius,y+dy-radius,x+dx+radius,y+dy+radius),fill=dark,outline=base,width=1)
             if key=="fire_stone":draw.line((x-5,y+14,x+3,y+2,x-2,y-7,x+8,y-17),fill=(255,232,139),width=3)
             elif key=="water_stone":
