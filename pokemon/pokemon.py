@@ -25,7 +25,7 @@ from .gyms import COMPLETED_GYMS,GYMS,REGION_GYMS,story_badges,story_region,camp
 from .pokedex import POKEDEX_STYLES,PokedexSession,PokedexView,render_pokedex,resolve_style
 from .league import TRAINERS,TRAINER_LOADOUTS,LEAGUE_ROUTES,LEAGUE_TRAINERS,league_state,league_unlocked,clear_league_run,settle_league
 from .renderer import BattleRenderer,ENCOUNTER_BACKDROPS,RenderError
-from .views import STARTERS,LeagueChallengeView,HeldItemView,BagView,BattleView,CollectionBrowserView,EncounterView,FieldBagView,FieldMedicineView,FieldStoneView,FieldEvolutionResultView,FightView,MedicineView,MoveLearnView,PartyPlacementView,PartyView,StarterView,MainMenuView,TradeView,TradeLobbyView,TradeSelectionView,GymChallengeView,TradeCollectionView,ReleasePokemonView,MartView,CommandDirectoryView
+from .views import STARTERS,LeagueChallengeView,HeldItemView,BagView,BattleView,CollectionBrowserView,CollectionReturnView,EncounterView,FieldBagView,FieldMedicineView,FieldStoneView,FieldEvolutionResultView,FightView,MedicineView,MoveLearnView,PartyPlacementView,PartyView,StarterView,MainMenuView,TradeView,TradeLobbyView,TradeSelectionView,GymChallengeView,TradeCollectionView,ReleasePokemonView,MartView,CommandDirectoryView
 
 log=logging.getLogger("red.sick-cogs.Pokemon")
 BATTLE_RENDER_GRACE=0.5
@@ -374,7 +374,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.5.1";__author__="SickProdigy"
+    __version__="1.5.3";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -1644,7 +1644,7 @@ class Pokemon(PokemonNews,commands.Cog):
         if self.trainer_in_active_battle(ctx.author.id):await ctx.send("Finish your active battle before releasing a Pokemon.");return
         await ctx.send(f"Release **{name} · Lv.{raw['level']}** permanently? This cannot be undone.",view=ReleasePokemonView(self,ctx.author.id,identity,name))
 
-    async def begin_collection_release(self,interaction,identity,source_message=None):
+    async def begin_collection_release(self,interaction,identity,source_message=None,page=None,sort="name_asc"):
         conf=await self.config.user(interaction.user).all();owned={raw.get("instance_id"):raw for raw in conf.get("collection",[])};raw=owned.get(identity)
         if raw is None:await interaction.response.edit_message(content="That Pokemon is no longer available.",view=None);return
         name=raw.get("nickname") or SPECIES[raw["species_id"]].name
@@ -1652,9 +1652,9 @@ class Pokemon(PokemonNews,commands.Cog):
         if identity in conf.get("party",[]):await interaction.response.edit_message(content=f"Remove **{name}** from your party before releasing it.",view=None);return
         if (raw.get("in_daycare") or raw.get("in_league")) or self.trade_reserved(await self.config.trades(),identity):await interaction.response.edit_message(content=f"**{name}** is reserved in a League run, Day Care, or a pending trade or gift.",view=None);return
         if self.trainer_in_active_battle(interaction.user.id):await interaction.response.edit_message(content="Finish your active battle before releasing a Pokemon.",view=None);return
-        await interaction.response.edit_message(content=f"Release **{name} · Lv.{raw['level']}** permanently? This cannot be undone.",view=ReleasePokemonView(self,interaction.user.id,identity,name,source_message))
+        await interaction.response.edit_message(content=f"Release **{name} · Lv.{raw['level']}** permanently? This cannot be undone.",view=ReleasePokemonView(self,interaction.user.id,identity,name,source_message,page,sort))
 
-    async def release_collection_pokemon(self,interaction,identity,name,source_message=None):
+    async def release_collection_pokemon(self,interaction,identity,name,source_message=None,page=None,sort="name_asc"):
         async with self.lock(("user",interaction.user.id)):
             conf=await self.config.user(interaction.user).all();owned={raw.get("instance_id"):raw for raw in conf.get("collection",[])}
             if identity not in owned:await interaction.response.edit_message(content="That Pokemon is no longer available.",view=None);return
@@ -1662,18 +1662,32 @@ class Pokemon(PokemonNews,commands.Cog):
             if self.trainer_in_active_battle(interaction.user.id):await interaction.response.send_message("Finish your active battle first.",ephemeral=True);return
             if (owned[identity].get("in_daycare") or owned[identity].get("in_league")) or self.trade_reserved(await self.config.trades(),identity):await interaction.response.send_message("That Pokemon is reserved in a League run, Day Care, or a pending trade or gift.",ephemeral=True);return
             conf["collection"]=[raw for raw in conf["collection"] if raw.get("instance_id")!=identity];await self.config.user(interaction.user).set(conf)
+        if page is not None:
+            await self.refresh_collection_panel(interaction,page,sort,f"**{name}** was released. The collection slot is now free.")
+            return
         await interaction.response.edit_message(content=f"**{name}** was released. The collection slot is now free.",view=None)
         if source_message is not None:
             try:await source_message.delete()
             except (discord.Forbidden,discord.NotFound,discord.HTTPException):pass
 
+    async def refresh_collection_panel(self,interaction,page=1,sort="name_asc",message=None):
+        """Refresh the clicked collection panel through its interaction webhook."""
+        await interaction.response.defer()
+        await interaction.edit_original_response(content=message or "Loading your collection…",embed=None,attachments=[],view=None)
+        try:
+            embed,files,page,pages,items=await asyncio.wait_for(self.rendered_collection(interaction.user,page,sort=sort),timeout=10)
+        except (RenderError,OSError,asyncio.TimeoutError):
+            await interaction.edit_original_response(content=(message+"\n" if message else "")+"Collection preview is temporarily unavailable. Use Back to collection to try again.",embed=None,attachments=[],view=CollectionReturnView(self,interaction.user.id,page,sort))
+            return
+        await interaction.edit_original_response(content=message,embed=embed,attachments=files,view=CollectionBrowserView(self,interaction.user.id,page,pages,items,sort))
+
     async def collection_party_choice(self,interaction,identity,page=1,sort="name_asc"):
         conf=await self.config.user(interaction.user).all();owned={raw["instance_id"]:raw for raw in conf.get("collection",[])};raw=owned.get(identity)
         if not raw:await interaction.response.send_message("That Pokemon is no longer in your collection.",ephemeral=True);return
         name=raw.get("nickname") or SPECIES[raw["species_id"]].name
-        await interaction.response.send_message(f"Manage **{name} · Lv.{raw['level']}**. Choose a party position or release it.",view=PartyPlacementView(self,interaction.user.id,identity,list(conf.get("party",[])),owned,getattr(interaction,"message",None),page,sort),ephemeral=True)
+        await interaction.response.edit_message(content=f"Manage **{name} · Lv.{raw['level']}**. Choose a party position or release it.",embed=None,attachments=[],view=PartyPlacementView(self,interaction.user.id,identity,list(conf.get("party",[])),owned,page=page,sort=sort,inline=True))
 
-    async def place_collection_pokemon(self,interaction,identity,target=None,source_message=None,page=1,sort="name_asc"):
+    async def place_collection_pokemon(self,interaction,identity,target=None,source_message=None,page=1,sort="name_asc",inline=False):
         async with self.lock(("user",interaction.user.id)):
             conf=await self.config.user(interaction.user).all();owned={raw["instance_id"]:raw for raw in conf.get("collection",[])}
             if identity not in owned:await interaction.response.edit_message(content="That Pokemon is no longer in your collection.",view=None);return
@@ -1694,6 +1708,9 @@ class Pokemon(PokemonNews,commands.Cog):
                     party[source],party[slot]=party[slot],party[source];message=f"Moved **{name}** to party slot {slot+1}; **{displaced}** moved to slot {source+1}."
             else:await interaction.response.edit_message(content="That party slot is no longer available.",view=None);return
             conf["party"]=party;await self.config.user(interaction.user).set(conf)
+        if inline:
+            await self.refresh_collection_panel(interaction,page,sort,message)
+            return
         if source_message is not None:
             await interaction.response.defer()
             try:

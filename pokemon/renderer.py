@@ -26,6 +26,13 @@ MAX_SPRITE_BYTES = 2 * 1024 * 1024
 MAX_RENDER_BYTES = 8 * 1024 * 1024
 MAX_COVER_BYTES = 6 * 1024 * 1024
 GYM_LEADER_SPRITES={key:Path(__file__).with_name("assets")/"gym_leaders"/filename for key,filename in GYM_LEADER_ASSETS.items()}
+# Midtones for the monochrome Kanto sheet. Preserve its outlines and highlights.
+KANTO_BADGE_COLORS = {
+    "boulder": "#90805e", "cascade": "#249bd0", "thunder": "#e7a820",
+    "rainbow": "#d95794", "soul": "#b45195", "marsh": "#dfa637",
+    "volcano": "#d95535", "earth": "#519557",
+}
+
 KANTO_BADGE_SPRITES=Path(__file__).with_name("assets")/"badges-frlg.png"
 JOHTO_BADGE_SPRITES=Path(__file__).with_name("assets")/"badges-crystal.png"
 KANTO_COVERS = (
@@ -631,7 +638,21 @@ class BattleRenderer:
         tile=sheet.crop((0,index*16,16,index*16+16) if gym.region=="johto" else (index*16,0,index*16+16,16))
         background=tile.getpixel((0,0))[:3]
         tile.putdata([(*pixel[:3],0 if pixel[:3]==background else pixel[3]) for pixel in tile.get_flattened_data()])
+        if key in KANTO_BADGE_COLORS:
+            alpha = tile.getchannel("A")
+            tile = ImageOps.colorize(tile.convert("L"), "#181d26", "#fffbed",
+                                     mid=KANTO_BADGE_COLORS[key], midpoint=180).convert("RGBA")
+            tile.putalpha(alpha)
         return tile.resize((size,size),Image.Resampling.NEAREST)
+
+    @classmethod
+    def _badge_slot(cls, key, size, earned):
+        icon = cls._badge_icon(key, size)
+        if earned:
+            return icon
+        silhouette = Image.new("RGBA", icon.size, (111, 119, 119))
+        silhouette.putalpha(icon.getchannel("A").point(lambda alpha: alpha // 2))
+        return silhouette
 
     def _gym_victory_sync(self,battle,participant_data,avatar_data=None):
         labels={key:gym.badge for key,gym in TRAINERS.items()}
@@ -849,9 +870,7 @@ class BattleRenderer:
         draw.text((40,453),'PREVIOUS / NEXT TO BROWSE',fill=ink,font=ImageFont.load_default(size=13))
         earned=set(earned_badges(conf.get('badges',[])))
         for index,gym in enumerate(REGION_GYMS[region]):
-            icon=self._badge_icon(gym.key,28)
-            if gym.key not in earned:
-                alpha=icon.getchannel('A');icon=ImageOps.grayscale(icon).convert('RGBA');icon.putalpha(alpha)
+            icon=self._badge_slot(gym.key,28,gym.key in earned)
             canvas.paste(icon,(430+index*40,433),icon)
         return self._save(canvas)
 
@@ -870,11 +889,9 @@ class BattleRenderer:
             draw.text((55,y+8),region.upper(),fill=ink,font=ImageFont.load_default(size=14))
             for index,gym in enumerate(gyms):
                 x=150+index*66
-                try:icon=self._badge_icon(gym.key,32)
+                try:icon=self._badge_slot(gym.key,32,gym.key in earned)
                 except (OSError,ValueError):
                     color=(214,165,52) if gym.key in earned else (170,174,151);draw.ellipse((x,y,x+30,y+30),fill=color,outline=ink,width=2);continue
-                if gym.key not in earned:
-                    alpha=icon.getchannel("A");gray=ImageOps.grayscale(icon.convert("RGB"));icon=ImageOps.colorize(gray,(93,105,91),(190,198,178)).convert("RGBA");icon.putalpha(alpha)
                 canvas.paste(icon,(x,y),icon)
         draw.text((55,(252+extra)),f"POKEDEX  {len(conf.get('pokedex_caught',[]))} caught / {len(conf.get('pokedex_seen',[]))} seen",fill=ink,font=ImageFont.load_default(size=19))
         draw.text((55,(284+extra)),f"COLLECTION  {len(conf.get('collection',[]))}    PARTY  {len(party)}/6",fill=ink,font=ImageFont.load_default(size=19))
