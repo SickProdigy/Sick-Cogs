@@ -209,3 +209,15 @@ MECHANICS["species"].update(REGIONAL_CONTENT["species"])
 MECHANICS["ability_flags"].update(REGIONAL_CONTENT["ability_flags"])
 MOVE_ACQUISITION.update(REGIONAL_CONTENT["acquisition"])
 EVOLUTIONS.update({int(source):(int(target),int(level)) for source,(target,level) in REGIONAL_CONTENT["fixed_evolutions"].items()})
+
+# Add the Diamond/Pearl evolution moves to the active level and reminder lists.
+# The separate legacy capture learnsets above keep their original move ordering.
+MOVE_EVOLUTIONS = {int(sid): rule for sid, rule in REGIONAL_CONTENT["move_evolutions"].items()}
+PARTY_EVOLUTIONS = {int(sid): rule for sid, rule in REGIONAL_CONTENT["party_evolutions"].items()}
+for _sid, _rule in MOVE_EVOLUTIONS.items():
+    _level_move = (_rule["level_learned"], _rule["move"])
+    if _level_move not in SPECIES[_sid].learnset:
+        _levels = MOVE_ACQUISITION[str(_sid)]["level"]
+        _levels.append(list(_level_move))
+        _levels.sort(key=lambda pair: pair[0])
+        SPECIES[_sid] = _replace_species(SPECIES[_sid], learnset=tuple(map(tuple, _levels)))
