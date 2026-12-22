@@ -1,6 +1,7 @@
 """Family reference: PokeAPI data/v2/csv/pokemon_species.csv, national IDs 1–649."""
 import csv
 import unittest
+from unittest.mock import Mock
 from types import SimpleNamespace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -102,11 +103,16 @@ class EvolutionCompletionTests(unittest.TestCase):
                 if not area.landmark:
                     continue
                 conf["wild_areas"] = {region:area.name}
-                self.assertEqual(selected_area(conf),area)
+                self.assertEqual(selected_area(conf).name, "Summit")
+                rng = Mock()
+                rng.choice.return_value = area
+                visit = selected_area(conf, [10, 25], rng=rng)
+                self.assertIn(area, rng.choice.call_args.args[0])
+                self.assertEqual((visit.landmark, visit.low, visit.high), (area.landmark, 10, 25))
                 for source,target in LANDMARK_EVOLUTIONS[area.landmark].items():
                     battle = encounter(player_id=source)
                     battle.player.friendship = 220
-                    battle.effects["landmark"] = area.landmark
+                    battle.effects["landmark"] = visit.landmark
                     battle = reload(battle)
                     battle._award_experience(experience_to_next(source,35))
                     self.assertEqual(battle.player.species_id,target)
