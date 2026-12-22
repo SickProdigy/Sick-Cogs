@@ -21,7 +21,7 @@ from .data import EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CONTENT,SPECIES,leg
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
 from .daycare import MAX_EGGS,daycare_state,breeding_pair,advance_daycare
 from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,evolution_hint
-from .gyms import COMPLETED_GYMS,GYMS,REGION_GYMS,story_badges,story_region,campaign_unlocked,campaign_lock_message,earned_badges,gym_portrait_key,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
+from .gyms import COMPLETED_GYMS,GYMS,REGION_GYMS,selected_area,unlocked_areas,story_badges,story_region,campaign_unlocked,campaign_lock_message,earned_badges,gym_portrait_key,gym_region,gym_leader_image,gym_leader_path,gym_status_embed,next_gym,trainer_profile_embed
 from .pokedex import POKEDEX_STYLES,PokedexSession,PokedexView,render_pokedex,resolve_style
 from .league import TRAINERS,TRAINER_LOADOUTS,LEAGUE_ROUTES,LEAGUE_TRAINERS,league_state,league_unlocked,clear_league_run,settle_league
 from .renderer import BattleRenderer,ENCOUNTER_BACKDROPS,RenderError
@@ -33,7 +33,7 @@ BATTLE_RENDER_LIMIT=5.0
 TRAINER_AVATAR_TIMEOUT=1.0
 CONFIG_IDENTIFIER=813604927242
 GUILD={"announcement_channel_id":None,"announcement_state":{},"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
-USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"starter_species":None,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","league":{},"badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
+USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"starter_species":None,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","wild_areas":{},"league":{},"badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
 HM_MOVES={"cut","fly","surf","strength","flash","rock_smash","waterfall","dive"}
 MACHINE_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["machine"]})
 TUTOR_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["tutor"]})
@@ -136,10 +136,6 @@ def scaled_wild_level(player_level,offset):
 
 def activity_weight(active_users):
     return 1+min(2,max(0,active_users-1))
-
-def encounter_level(levels,offset=0):
-    strongest=max((max(1,min(100,int(value))) for value in levels),default=1)
-    return scaled_wild_level(strongest,offset)
 
 def encounter_shiny(rng,odds=4096):
     return rng.randrange(odds)==0
@@ -374,7 +370,7 @@ def repair_underleveled_evolution_moves(raw):
 
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
-    __version__="1.5.6";__author__="SickProdigy"
+    __version__="1.5.7";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -814,12 +810,7 @@ class Pokemon(PokemonNews,commands.Cog):
         conf=await self.config.guild(message.guild).all()
         if not conf["enabled"] or message.channel.id not in conf["channels"]:return
         now=time.monotonic()
-        trainers=getattr(self,"recent_trainers",None)
-        if trainers is None:self.recent_trainers={};trainers=self.recent_trainers
-        guild_trainers=trainers.setdefault(message.guild.id,{})
-        guild_trainers[message.author.id]=now
-        for user_id,last_seen in list(guild_trainers.items()):
-            if now-last_seen>RECENT_TRAINER_SECONDS:guild_trainers.pop(user_id,None)
+        self.remember_area_trainer(message.channel.id, message.author.id, now)
         if conf.get("spawn_mode","timed")!="activity":return
         policy=await self.config.all()
         if not effective_generations(conf.get("generations",[1]),policy.get("allowed_generations",[1])):return
@@ -844,16 +835,21 @@ class Pokemon(PokemonNews,commands.Cog):
             limit=effective_concurrency(conf,policy)
             if len(active)>=limit or message.channel.id in {int(raw.get("channel_id",0)) for raw in active.values()}:return
             await self.spawn(message.channel)
-    async def spawn_level(self,guild_id):
-        levels=[]
-        now=time.monotonic();trainers=getattr(self,"recent_trainers",{}).get(guild_id,{})
-        recent=[user_id for user_id,last_seen in trainers.items() if now-last_seen<=RECENT_TRAINER_SECONDS]
-        for user_id in recent[:12]:
-            data=await self.config.user_from_id(int(user_id)).all()
-            collection=data.get("collection",[])
-            if collection:levels.append(max(int(item.get("level",1)) for item in collection))
-        offset=random.SystemRandom().choice((-2,-1,0,0,1,1,2,2,3,4))
-        return encounter_level(levels,offset)
+    def remember_area_trainer(self, channel_id, user_id, now):
+        if not hasattr(self, "recent_trainers"):
+            self.recent_trainers = {}
+        trainers = self.recent_trainers.setdefault(channel_id, {})
+        trainers[user_id] = now
+        for trainer, seen in list(trainers.items()):
+            if now - seen > RECENT_TRAINER_SECONDS:
+                del trainers[trainer]
+
+    async def spawn_area(self, channel_id, rng):
+        now = time.monotonic()
+        trainers = getattr(self, "recent_trainers", {}).get(channel_id, {})
+        recent = [trainer for trainer, seen in trainers.items() if now - seen <= RECENT_TRAINER_SECONDS]
+        conf = await self.config.user_from_id(rng.choice(recent)).all() if recent else {}
+        return gym_region(conf), selected_area(conf)
 
     def encounter_delivery(self,channel,conf,now=None):
         if quiet_hours_active(conf,now):return {"silent":True,"allowed_mentions":discord.AllowedMentions.none()}
@@ -869,13 +865,16 @@ class Pokemon(PokemonNews,commands.Cog):
             eid=await self.config.next_encounter();await self.config.next_encounter.set(eid+1)
         conf=await self.config.guild(channel.guild).all();policy=await self.config.all()
         generations=effective_generations(conf["generations"],policy["allowed_generations"])
-        level=await self.spawn_level(channel.guild.id);pool=available_species(generations,policy["allow_special_species"],level)
+        rng = random.SystemRandom()
+        region, area = await self.spawn_area(channel.id, rng)
+        level = rng.randint(area.low, area.high)
+        pool=available_species(generations,policy["allow_special_species"],level)
         if not pool:raise RuntimeError("No Pokemon are available under the bot-wide encounter policy.")
-        rng=random.SystemRandom();biome=str(conf.get("channel_biomes",{}).get(str(channel.id),"mixed")).casefold()
+        biome=str(conf.get("channel_biomes",{}).get(str(channel.id),"mixed")).casefold()
         if biome not in BIOMES:biome="mixed"
         chosen=rng.choices(pool,weights=[spawn_weight(item,policy["rarity_profile"],biome) for item in pool],k=1)[0]
         sid=chosen.id;gender=encounter_gender(chosen,rng);shiny=True if force_shiny else encounter_shiny(rng,shiny_status(policy)["odds"]);backdrop=rng.randrange(len(ENCOUNTER_BACKDROPS))
-        display=("Shiny " if shiny else "")+SPECIES[sid].name;embed=discord.Embed(title=f"A wild {display} appeared!",description="Press **Encounter** to battle it.",color=discord.Color.green());embed.set_footer(text=f"Biome: {biome.title()}")
+        display=("Shiny " if shiny else "")+SPECIES[sid].name;embed=discord.Embed(title=f"A wild {display} appeared!",description="Press **Encounter** to battle it.",color=discord.Color.green());embed.set_footer(text=f"{region.title()} · {area.name} · Lv. {level} · {biome.title()}")
         delivery=self.encounter_delivery(channel,conf) if automatic else {"allowed_mentions":discord.AllowedMentions.none()}
         try:
             image=await self.renderer.encounter(sid,level,gender,backdrop,shiny=shiny);file=discord.File(image,filename="encounter.png");embed.set_image(url="attachment://encounter.png")
@@ -2593,8 +2592,44 @@ class Pokemon(PokemonNews,commands.Cog):
             embed.set_image(url="attachment://gym-badges.png")
         except (OSError, ValueError):
             log.exception("Unable to render Gym badge strip")
-        view = GymChallengeView(self, user.id, upcoming.leader) if upcoming and upcoming.key in COMPLETED_GYMS else None
+        area = selected_area(conf)
+        embed.add_field(name="Wild encounter area", value=f"{area.name} · Lv. {area.low}–{area.high}", inline=False)
+        leader = upcoming.leader if upcoming and upcoming.key in COMPLETED_GYMS else None
+        view = GymChallengeView(self, user.id, leader, conf)
         return embed, files, view
+
+    async def update_journey(self, user, kind, value, expected_region=None):
+        async with self.lock(("user", user.id)):
+            section = self.config.user(user)
+            conf = await section.all()
+            if expected_region is not None and gym_region(conf) != expected_region:
+                return conf, "Your region changed. The Gym menu has been refreshed."
+            if any(b.user_id == user.id and b.state == "active" for b in self.battles.values()):
+                return conf, "Finish your active battle first."
+            if kind == "region":
+                if not campaign_unlocked(conf, value):
+                    return conf, campaign_lock_message(conf, value)
+                conf["gym_region"] = value
+            else:
+                if value != "auto" and value not in {area.name for area in unlocked_areas(conf)}:
+                    return conf, "That area is still locked."
+                choices = conf.setdefault("wild_areas", {})
+                if value == "auto":
+                    choices.pop(gym_region(conf), None)
+                else:
+                    choices[gym_region(conf)] = value
+            await section.set(conf)
+            return conf, None
+
+    async def change_journey(self, interaction, region, kind, value):
+        await interaction.response.defer()
+        conf, error = await self.update_journey(interaction.user, kind, value, region)
+        if not error and interaction.channel_id:
+            self.remember_area_trainer(interaction.channel_id, interaction.user.id, time.monotonic())
+        embed, files, view = await self.gym_status_card(interaction.user, conf)
+        await interaction.edit_original_response(embed=embed, attachments=files, view=view)
+        if error:
+            await interaction.followup.send(error, ephemeral=True)
 
     @pokemon.group(name="gym",invoke_without_command=True)
     async def gym(self,ctx):
@@ -2623,12 +2658,10 @@ class Pokemon(PokemonNews,commands.Cog):
         region=region.casefold()
         if region not in REGION_GYMS:
             await ctx.send("Choose kanto, johto, hoenn, sinnoh, or unova.");return
-        async with self.lock(("user",ctx.author.id)):
-            if any(b.user_id==ctx.author.id and b.state=="active" for b in self.battles.values()):
-                await ctx.send("Finish your active battle first.");return
-            section=self.config.user(ctx.author);conf=await section.all()
-            if not campaign_unlocked(conf,region):await ctx.send(campaign_lock_message(conf,region));return
-            conf["gym_region"]=region;await section.set(conf)
+        _, error = await self.update_journey(ctx.author, "region", region)
+        if error:
+            await ctx.send(error)
+            return
         await ctx.send(f"Your Gym campaign is now **{region.title()}**. All regional badges and your party are preserved.")
 
     @gym.command(name="challenge")

@@ -2,6 +2,7 @@ import discord
 
 from .data import MOVES, SPECIES
 from .evolution import HELD_ITEMS
+from .gyms import REGION_GYMS, campaign_unlocked, gym_region, unlocked_areas
 from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page
 
 
@@ -88,9 +89,51 @@ class CommandDirectoryView(discord.ui.View):
         await interaction.response.send_message('This command guide belongs to another trainer.',ephemeral=True);return False
 
 
+class JourneySelect(discord.ui.Select):
+    def __init__(self, kind, options, placeholder):
+        super().__init__(options=options, placeholder=placeholder)
+        self.kind = kind
+
+    async def callback(self, interaction):
+        await self.view.change(interaction, self.kind, self.values[0])
+
+
+class TravelButton(discord.ui.Button):
+    def __init__(self, region):
+        super().__init__(label=f"Enter {region.title()}", style=discord.ButtonStyle.success)
+        self.region = region
+
+    async def callback(self, interaction):
+        await self.view.change(interaction, "region", self.region)
+
+
 class GymChallengeView(discord.ui.View):
-    def __init__(self,cog,user_id,leader):
-        super().__init__(timeout=180);self.cog=cog;self.user_id=user_id;self.challenge.label=f"Challenge {leader}"[:80]
+    def __init__(self, cog, user_id, leader, conf=None):
+        super().__init__(timeout=180)
+        self.cog = cog
+        self.user_id = user_id
+        if leader:
+            self.challenge.label = f"Challenge {leader}"[:80]
+        else:
+            self.remove_item(self.challenge)
+        if conf is None:
+            return
+        self.region = gym_region(conf)
+        regions = [key for key in REGION_GYMS if campaign_unlocked(conf, key)]
+        index = regions.index(self.region)
+        if index + 1 < len(regions):
+            self.add_item(TravelButton(regions[index + 1]))
+        if len(regions) > 1:
+            options = [discord.SelectOption(label=key.title(), value=key, default=key == self.region) for key in regions]
+            self.add_item(JourneySelect("region", options, "Travel to an unlocked region"))
+        saved = conf.get("wild_areas", {}).get(self.region)
+        areas = unlocked_areas(conf)
+        options = [discord.SelectOption(label="Follow newest unlocked area", value="auto", default=saved not in {a.name for a in areas})]
+        options.extend(discord.SelectOption(label=f"{a.name} · Lv. {a.low}–{a.high}", value=a.name, default=saved == a.name) for a in areas)
+        self.add_item(JourneySelect("area", options, "Choose a wild encounter area"))
+
+    async def change(self, interaction, kind, value):
+        await self.cog.change_journey(interaction, self.region, kind, value)
 
     async def interaction_check(self,interaction):
         if interaction.user.id==self.user_id:return True
