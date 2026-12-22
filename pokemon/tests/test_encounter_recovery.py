@@ -34,7 +34,7 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         message = SimpleNamespace(edit=AsyncMock(), delete=AsyncMock())
         channel = SimpleNamespace(fetch_message=AsyncMock(return_value=message))
         cog.bot = SimpleNamespace(get_channel=lambda cid: channel, add_view=Mock())
-        cog.config = SimpleNamespace(encounters=store, trades=Store({}),
+        cog.config = SimpleNamespace(encounters=store, trades=Store({}), archive_provider=StoredValue({"enabled":False,"origin":""}),
             guild_from_id=lambda gid: SimpleNamespace(battle_timeout=StoredValue(900)))
         cog.rendered_battle = AsyncMock(return_value=(None, []))
         cog.clear_guild = AsyncMock()
