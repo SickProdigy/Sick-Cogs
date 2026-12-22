@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, patch
 
 from pokemon.catalog import PokemonCatalog
 from pokemon.data import SPECIES
-from pokemon.gyms import COMPLETED_GYMS,KANTO_GYMS,JOHTO_GYMS,REGION_GYMS,badge_case,gym_status_embed,next_gym,trainer_profile_embed
+from pokemon.gyms import COMPLETED_GYMS,KANTO_GYMS,JOHTO_GYMS,REGION_GYMS,gym_status_embed,next_gym,trainer_profile_embed
 from pokemon.models import Battle,OwnedPokemon,pokemon_max_hp
 from pokemon.pokemon import BIOMES, GLOBAL, GUILD, USER, MART_ITEMS, PACE, SPAWN_PROFILES, STONE_EVOLUTIONS, TRADE_EVOLUTIONS, Pokemon, active_guild_encounters, effective_center_cooldown, effective_concurrency, effective_encounter_timeout, effective_timer_minutes, jittered_spawn_due, activity_weight, authentic_moves_raw, available_species, biome_weight, bounded_pace, effective_generations, encounter_gender, encounter_is_expired, encounter_shiny, encounter_level, encounter_needs_level_migration, encounter_returns_after_timeout, first_pokedex_registration, format_quiet_clock, parse_quiet_clock, quiet_hours_active, grant_mart_item, mart_item_key, mart_prices, mart_purchase, migrate_ball_items, migrated_pokedex_stats, minimum_spawn_level, pace_for_settings, pokemon_needs_center, rarity_tier, scaled_wild_level, spawn_weight, repair_underleveled_evolution_moves, store_caught_pokemon, vip_pack_values
 from pokemon.pokedex import POKEDEX_STYLES, PokedexSession, PokedexView, generation_entries, render_pokedex, resolve_style
@@ -354,12 +354,12 @@ class GymProgressionTests(unittest.TestCase):
         self.assertIn("Misty",profile.footer.text);self.assertNotIn("Locked",profile.footer.text)
         self.assertEqual([field.name for field in profile.fields],["Badge Case · 1/40","Pokedex","Collection","Partner"])
         self.assertFalse(profile.fields[1].inline);self.assertFalse(profile.fields[2].inline)
-        self.assertEqual(badge_case(["boulder"]).count("◻️"),7)
+        self.assertIn("Next badge: Cascade Badge",profile.fields[0].value)
         status=gym_status_embed(user,conf,"!poke gym challenge","attachment://gym-leader-misty.png")
         self.assertEqual(status.fields[1].value,"Misty · Cerulean City");self.assertNotIn("Poke Balls",status.fields[1].value);self.assertNotIn("Staryu",status.fields[1].value);self.assertNotIn("Starmie",status.fields[1].value);self.assertIn("!poke gym challenge",status.footer.text)
         self.assertEqual(status.thumbnail.url,"attachment://gym-leader-misty.png")
         locked=gym_status_embed(user,{**conf,"badges":["boulder","cascade"]},"!poke gym challenge")
-        self.assertEqual(locked.fields[1].value,"Lt. Surge · Vermilion City");self.assertNotIn("Locked",locked.fields[1].name)
+        self.assertEqual(locked.fields[2].value,"Thunder Badge");self.assertEqual(locked.fields[1].value,"Lt. Surge · Vermilion City");self.assertNotIn("Locked",locked.fields[1].name)
 
 
 class PokedexTests(unittest.TestCase):
@@ -1107,7 +1107,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         ctx=SimpleNamespace(author=SimpleNamespace(id=42),clean_prefix="!",send=AsyncMock())
         await Pokemon.gym.callback(cog,ctx)
         sent=ctx.send.await_args.kwargs;self.assertIn("!poke gym challenge",sent["embed"].footer.text);self.assertEqual(sent["view"].challenge.label,"Challenge Brock")
-        self.assertEqual(sent["embed"].thumbnail.url,"attachment://gym-leader-boulder.png");self.assertEqual(sent["files"][0].filename,"gym-leader-boulder.png");sent["files"][0].close()
+        self.assertEqual(sent["embed"].thumbnail.url,"attachment://gym-leader-boulder.png");self.assertEqual(sent["files"][0].filename,"gym-leader-boulder.png");self.assertEqual(sent["embed"].image.url,"attachment://gym-badges.png");self.assertEqual(sent["files"][1].filename,"gym-badges.png");sent["files"][0].close();sent["files"][1].close()
 
     async def test_unfinished_next_gym_is_locked_in_ui_and_authoritative_path(self):
         conf={"badges":["boulder","cascade"],"collection":[],"party":[]};section=StoredSection(conf)

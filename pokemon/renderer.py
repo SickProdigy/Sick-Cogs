@@ -654,6 +654,18 @@ class BattleRenderer:
         silhouette.putalpha(icon.getchannel("A").point(lambda alpha: alpha // 2))
         return silhouette
 
+    @classmethod
+    def gym_badge_strip(cls, region, badges, next_key):
+        canvas = Image.new("RGB", (480, 66), (238, 242, 235))
+        draw = ImageDraw.Draw(canvas)
+        for index, gym in enumerate(REGION_GYMS[region]):
+            x = index * 60
+            if gym.key == next_key:
+                draw.rounded_rectangle((x+2, 3, x+57, 62), radius=8, outline=(55, 108, 80), width=3)
+            icon = cls._badge_slot(gym.key, 44, gym.key in badges)
+            canvas.paste(icon, (x+8, 11), icon)
+        return cls._save(canvas)
+
     def _gym_victory_sync(self,battle,participant_data,avatar_data=None):
         labels={key:gym.badge for key,gym in TRAINERS.items()}
         badge=labels.get(battle.gym_key,"Gym Badge");canvas=Image.new("RGB",(800,450),(229,214,145));draw=ImageDraw.Draw(canvas)
@@ -884,11 +896,15 @@ class BattleRenderer:
             vip_font=ImageFont.load_default(size=22);draw.rounded_rectangle((650,48,744,91),12,fill=(214,165,52),outline=ink,width=3);draw.text((675,58),"VIP",fill=ink,font=vip_font)
         earned=set(earned_badges(conf.get("badges",[])))
         draw.text((55,150),f"BADGES  {len(earned)}/{len(GYMS)}",fill=ink,font=ImageFont.load_default(size=20))
+        selected_region = gym_region(conf)
+        next_key = next((gym.key for gym in REGION_GYMS[selected_region] if gym.key not in earned), None)
         for row,(region,gyms) in enumerate(REGION_GYMS.items()):
             y=177+row*36
             draw.text((55,y+8),region.upper(),fill=ink,font=ImageFont.load_default(size=14))
             for index,gym in enumerate(gyms):
                 x=150+index*66
+                if region == selected_region and gym.key == next_key:
+                    draw.rounded_rectangle((x-4,y-2,x+35,y+33),radius=5,outline=ink,width=2)
                 try:icon=self._badge_slot(gym.key,32,gym.key in earned)
                 except (OSError,ValueError):
                     color=(214,165,52) if gym.key in earned else (170,174,151);draw.ellipse((x,y,x+30,y+30),fill=color,outline=ink,width=2);continue
