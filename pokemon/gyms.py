@@ -106,31 +106,31 @@ def gym_region(conf):
 class WildArea:
     name: str
     badges: int
-    low: int
-    high: int
+    low: int = 2
+    high: int = 5
     landmark: str = ""
 
 
 WILD_AREAS = (
-    WildArea("Opening Route", 0, 2, 5),
-    WildArea("Woodland Trail", 1, 6, 12),
-    WildArea("River Path", 2, 12, 20),
-    WildArea("Mountain Pass", 4, 20, 34),
-    WildArea("Highlands", 6, 34, 48),
-    WildArea("Summit", 8, 48, 65),
+    WildArea("Opening Route", 0),
+    WildArea("Woodland Trail", 1),
+    WildArea("River Path", 2),
+    WildArea("Mountain Pass", 4),
+    WildArea("Highlands", 6),
+    WildArea("Summit", 8),
 )
 
 
 REGIONAL_LANDMARKS = {
     "sinnoh": (
-        WildArea("Eterna Forest · Moss Rock", 1, 6, 12, "moss"),
-        WildArea("Mt. Coronet", 4, 20, 34, "magnetic"),
-        WildArea("Route 217 · Ice Rock", 6, 34, 48, "ice"),
+        WildArea("Eterna Forest · Moss Rock", 1, landmark="moss"),
+        WildArea("Mt. Coronet", 4, landmark="magnetic"),
+        WildArea("Route 217 · Ice Rock", 6, landmark="ice"),
     ),
     "unova": (
-        WildArea("Pinwheel Forest · Moss Rock", 1, 6, 12, "moss"),
-        WildArea("Chargestone Cave", 4, 20, 34, "magnetic"),
-        WildArea("Twist Mountain · Ice Rock", 6, 34, 48, "ice"),
+        WildArea("Pinwheel Forest · Moss Rock", 1, landmark="moss"),
+        WildArea("Chargestone Cave", 4, landmark="magnetic"),
+        WildArea("Twist Mountain · Ice Rock", 6, landmark="ice"),
     ),
 }
 
@@ -142,10 +142,23 @@ def unlocked_areas(conf):
     return [area for area in (*REGIONAL_LANDMARKS.get(region, ()), *WILD_AREAS) if area.badges <= count]
 
 
+def scaled_wild_level(player_level, offset):
+    return max(1, min(100, player_level + offset))
+
+
+def party_level_range(conf):
+    party = set(conf.get("party", ()))
+    highest = max((int(member["level"]) for member in conf.get("collection", ())
+                   if member.get("instance_id") in party and not member.get("in_daycare")), default=0)
+    if highest:
+        return scaled_wild_level(highest, -2), scaled_wild_level(highest, 2)
+    return None
+
+
 def selected_area(conf, levels=None, *, rng=None):
     areas = unlocked_areas(conf)
     area = areas[-1]
-    low, high = levels or (area.low, area.high)
+    low, high = levels or party_level_range(conf) or (area.low, area.high)
     # Landmarks affect evolution only. Visiting one never changes the spawn range.
     if rng is not None:
         landmarks = [candidate for candidate in areas if candidate.landmark]

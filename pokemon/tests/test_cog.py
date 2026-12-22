@@ -129,11 +129,15 @@ class CogPolicyTests(unittest.TestCase):
         for region, leaders in REGION_GYMS.items():
             conf = {"gym_region": region, "badges": badges}
             self.assertEqual((selected_area(conf).low, selected_area(conf).high), (2, 5))
-            for gym, low in zip(leaders, (6, 12, 12, 20, 20, 34, 34, 48)):
+            conf.update(party=["lead", "ace"], collection=[
+                {"instance_id":"lead", "level":15}, {"instance_id":"ace", "level":55},
+                {"instance_id":"boxed", "level":95}])
+            for gym in leaders:
                 badges.append(gym.key)
-                self.assertEqual(selected_area(conf).low, low)
+                self.assertEqual((selected_area(conf).low, selected_area(conf).high), (53, 57))
             conf["wild_areas"] = {region: "Opening Route"}
-            self.assertEqual(selected_area(conf).low, 48)
+            self.assertEqual(selected_area(conf).name, "Summit")
+            self.assertEqual(selected_area(conf).low, 53)
 
     def test_spawn_gender_obeys_species_ratio(self):
         female_rng=SimpleNamespace(randrange=lambda maximum:0)
@@ -505,16 +509,42 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         cog=Pokemon.__new__(Pokemon);cog.activity={};cog.recent_users={};cog.recent_trainers={};cog.recent_content={}
         cog.config=SimpleNamespace(
             guild=lambda guild:StoredSection(conf),
-            user_from_id=lambda user_id:StoredSection({"collection":[trainer.raw()]}),
+            user_from_id=lambda user_id:StoredSection({"collection":[trainer.raw()], "party":[trainer.instance_id]}),
         )
         message=SimpleNamespace(guild=SimpleNamespace(id=42),channel=SimpleNamespace(id=10),author=SimpleNamespace(id=7,bot=False),content="hello trainers")
 
         await cog.record_activity(message)
-        region, area = await cog.spawn_area(10, random.Random(1))
+        region, area = await cog.spawn_area(42, random.Random(1))
 
-        self.assertEqual((region, area.low, area.high), ("kanto", 2, 5))
+        self.assertEqual((region, area.low, area.high), ("kanto", 4, 8))
         self.assertEqual(cog.activity,{})
-        self.assertIn(7,cog.recent_trainers[10])
+        self.assertIn(7, next(iter(cog.recent_trainers[42].values())))
+
+    async def test_activity_weight_follows_guild_minutes_and_skips_nonplayers(self):
+        cog = Pokemon.__new__(Pokemon)
+        profiles = {7: {"party":["ace"], "collection":[{"instance_id":"ace","level":99}]},
+                    8: {"party":["lead"], "collection":[{"instance_id":"lead","level":10}]}, 9:{}}
+        cog.config = SimpleNamespace(user_from_id=lambda uid:StoredSection(profiles[uid]),
+                                     guild=lambda _:StoredSection({"enabled":True,"channels":[10]}))
+        message = SimpleNamespace(guild=SimpleNamespace(id=42), channel=SimpleNamespace(id=11),
+                                  author=SimpleNamespace(id=7,bot=False))
+        with patch("pokemon.pokemon.time.monotonic",return_value=7200):
+            await cog.record_activity(message)
+            await cog.record_activity(message)
+            cog.remember_area_trainer(42,7,7140)
+            cog.remember_area_trainer(42,8,7140)
+            cog.remember_area_trainer(42,9,7140)
+            cog.remember_area_trainer(42,8,3599)
+            def check_weights(entries):
+                self.assertCountEqual(entries, [7,7,8,9])
+                entries[:] = [9,7,8,7]
+            rng = SimpleNamespace(shuffle=check_weights)
+            _, area = await cog.spawn_area(42,rng)
+            self.assertEqual((area.low,area.high), (97,100))
+            _, area = await cog.spawn_area(42,rng,[5,10])
+            self.assertEqual((area.low,area.high), (5,10))
+            _, area = await cog.spawn_area(43,random.Random(1))
+            self.assertEqual((area.low,area.high), (2,5))
 
     async def test_completed_member_commands_count_as_activity_without_repeat_farming(self):
         conf={"enabled":True,"spawn_mode":"activity","channels":[10],"active_encounter":None,"threshold_min":8,"threshold_max":15,"threshold":12,"spawn_cooldown":120,"last_spawn_at":None,"activity":0}
@@ -1201,7 +1231,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(updated["view"].challenge.label, "Challenge Falkner")
         self.assertEqual(section.value["gym_region"], "johto")
         self.assertEqual((section.value["collection"], section.value["party"]), (team, ["lead"]))
-        self.assertEqual(selected_area(section.value).high, 5)
+        self.assertEqual(selected_area(section.value).high, 62)
         for file in updated["attachments"]:
             file.close()
         for kind, value, expected in (("region","hoenn","johto"), ("area","Summit","johto"), ("region","kanto","kanto")):
@@ -1210,7 +1240,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         await cog.update_journey(user, "region", "kanto")
         _, error = await cog.update_journey(user, "area", "Opening Route")
         self.assertTrue(error)
-        self.assertEqual(selected_area(section.value).high, 65)
+        self.assertEqual(selected_area(section.value).high, 62)
 
     async def test_gym_challenge_view_is_trainer_scoped(self):
         view=GymChallengeView(SimpleNamespace(),42,"Brock")
