@@ -176,6 +176,12 @@ class BlastParserTests(unittest.TestCase):
         self.assertEqual(tournament.location, "Fort Worth, Texas")
         self.assertEqual(tournament.identity, "blast:rlcs-world-championship-2026")
 
+    def test_current_blast_domain_and_cached_links(self):
+        page = CATALOG.replace("https://blast.tv/rl/", "https://rocketleague.blast.tv/")
+        tournament, = parse_blast_tournaments(page)
+        self.assertEqual(tournament.url, "https://rocketleague.blast.tv/tournaments/rlcs-world-championship-2026")
+        self.assertEqual(tournament, parse_blast_tournaments(CATALOG)[0])
+
     def test_ignores_foreign_and_undated_entries(self):
         page = CATALOG.replace("https://blast.tv/rl/tournaments/rlcs-world-championship-2026", "https://example.com/rl/tournaments/rlcs-world-championship-2026")
         self.assertEqual(parse_blast_tournaments(page), [])

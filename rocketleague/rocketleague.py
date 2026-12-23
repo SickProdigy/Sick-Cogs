@@ -25,6 +25,7 @@ from .api import (
     normalize_tournament_slug,
 )
 from .blast import BlastClient, BlastError, BlastResult, BlastTournament, upcoming_tournaments
+from .signups import PAGE_SIZE, filters, open_signups, signup_embed
 from .clips import ClipProviders, ClipSourceError, clip_identity, detect_clip_source
 from .news import (
     SteamNewsClient,
@@ -43,7 +44,9 @@ STARTGG_TOKEN_NAMESPACE = "startgg"
 CHALLONGE_TOKEN_NAMESPACE = "challonge"
 CHALLONGE_API_URL = "https://api.challonge.com/v2.1/tournaments"
 CHALLONGE_TOKEN_URL = "https://api.challonge.com/oauth/token"
-USER_AGENT = "Sick-Cogs-RocketLeague/1.8.2 (+https://github.com/SickProdigy/Sick-Cogs)"
+SIGNUP_REFRESH_HOURS = 12
+DAY_SECONDS = 86400
+USER_AGENT = "Sick-Cogs-RocketLeague/1.9.1 (+https://github.com/SickProdigy/Sick-Cogs)"
 BLAST_FETCH_INTERVAL = 7 * 24 * 60 * 60
 BLAST_HISTORY_MAX_AGE = 365 * 24 * 60 * 60
 BLAST_HISTORY_LIMIT = 100
@@ -73,7 +76,7 @@ class RocketLeague(commands.Cog):
     """
 
     __author__ = ["SickProdigy"]
-    __version__ = "1.8.2"
+    __version__ = "1.9.1"
 
     def __init__(self, bot: Red):
         self.bot = bot
@@ -96,6 +99,12 @@ class RocketLeague(commands.Cog):
             channel_id=None,
             enabled=False,
             announced={},
+            signup_channel=None,
+            signup_region="all",
+            signup_format="all",
+            signup_posted={},
+            signup_last_sent=None,
+            signup_capacities={},
             tournament_sources=[],
             league_sources=[],
             clip_channel_id=None,
@@ -120,6 +129,12 @@ class RocketLeague(commands.Cog):
         self._challonge_token_expires_at = 0.0
         self._clip_providers: Optional[ClipProviders] = None
         self._game_update_locks: dict[int, asyncio.Lock] = {}
+        self._signup_lock = asyncio.Lock()
+        self._signup_guild_locks = {}
+        self._signup_cache = []
+        self._signup_refresh_at = 0
+        self._signup_error = None
+        self.signup_loop.start()
         self.schedule_loop.start()
         self.community_refresh_loop.start()
         self.clip_post_loop.start()
@@ -130,6 +145,7 @@ class RocketLeague(commands.Cog):
         return
 
     def cog_unload(self):
+        self.signup_loop.cancel()
         self.schedule_loop.cancel()
         self.community_refresh_loop.cancel()
         self.clip_post_loop.cancel()
@@ -521,6 +537,77 @@ class RocketLeague(commands.Cog):
             await self.config.guild(guild).announced.set(
                 {key: value for key, value in announced.items() if key in active_ids}
             )
+
+    async def _discover_signups(self):
+        """Share one fresh schedule across guilds, including manual lookups."""
+        async with self._signup_lock:
+            now = time.monotonic()
+            if now >= self._signup_refresh_at:
+                client = await self.get_client()
+                if not client:
+                    raise StartGGError("A bot owner must configure the start.gg API token first.")
+                try:
+                    self._signup_cache = await client.discover_tournaments()
+                except StartGGError as exc:
+                    self._signup_refresh_at = now + 300
+                    self._signup_error = "Unable to refresh start.gg signups. Try again in five minutes."
+                    raise StartGGError(self._signup_error) from exc
+                self._signup_error = None
+                self._signup_refresh_at = now + SIGNUP_REFRESH_HOURS * 3600
+            if self._signup_error:
+                raise StartGGError(self._signup_error)
+            return self._signup_cache
+
+    def _signup_guild_lock(self, guild):
+        return self._signup_guild_locks.setdefault(guild.id, asyncio.Lock())
+
+    async def _announce_signups(self, guild, tournaments):
+        async with self._signup_guild_lock(guild):
+            section = self.config.guild(guild)
+            settings = await section.all()
+            if not settings["signup_channel"]:
+                return
+            channel = guild.get_channel(settings["signup_channel"])
+            if not channel:
+                return
+            now = int(time.time())
+            last_sent = settings["signup_last_sent"]
+            if last_sent is not None and now < last_sent + DAY_SECONDS:
+                return
+            items = open_signups(
+                tournaments, now=now, region=settings["signup_region"],
+                team_format=settings["signup_format"], capacities=settings["signup_capacities"],
+            )
+            posted = {key: start for key, start in settings["signup_posted"].items() if start > now}
+            new = [item for item in items if item.start <= now + 7 * DAY_SECONDS and item.key not in posted]
+            if new:
+                await channel.send(embed=signup_embed(new, announcement=True),
+                                   allowed_mentions=discord.AllowedMentions.none())
+                posted.update({item.key: item.start for item in new[:PAGE_SIZE]})
+                async with section.all() as saved:
+                    saved.update(signup_posted=posted, signup_last_sent=int(time.time()))
+            elif posted != settings["signup_posted"]:
+                await section.signup_posted.set(posted)
+
+    @tasks.loop(hours=SIGNUP_REFRESH_HOURS)
+    async def signup_loop(self):
+        guilds = [guild for guild in self.bot.guilds if await self.config.guild(guild).signup_channel()]
+        if not guilds:
+            return
+        try:
+            tournaments = await self._discover_signups()
+        except StartGGError as exc:
+            log.warning("Rocket League signup discovery failed: %s", exc)
+            return
+        for guild in guilds:
+            try:
+                await self._announce_signups(guild, tournaments)
+            except discord.HTTPException:
+                log.warning("Could not deliver Rocket League signups to guild %s", guild.id)
+
+    @signup_loop.before_loop
+    async def before_signup_loop(self):
+        await self.bot.wait_until_red_ready()
 
     @tasks.loop(minutes=30)
     async def schedule_loop(self) -> None:
@@ -1277,7 +1364,7 @@ class RocketLeague(commands.Cog):
         )
         embed.add_field(
             name="Community tournaments",
-            value=f"`{prefix}rocketleague tournaments` (recent: `{prefix}rocketleague tournaments recent`)",
+            value=f"`{prefix}rl tournaments open` for signups • `{prefix}rocketleague tournaments` for the schedule",
             inline=False,
         )
         embed.add_field(
@@ -1403,6 +1490,34 @@ class RocketLeague(commands.Cog):
         """Show upcoming tournaments configured for this Discord server."""
         await self._send_configured_tournaments(ctx, past=False)
 
+    @rocketleague_tournaments.command(name="open", aliases=["signups"])
+    @commands.bot_has_permissions(embed_links=True)
+    async def tournament_signups(self, ctx, region: str = "", team_format: str = "", page: int = 1):
+        """Browse open start.gg signups, e.g. open online 3v3 2.
+
+        Defaults to this server's filters. Use all, online, lan, na, eu, sam, oce,
+        mena, apac, ssa or a country code, then all, 1v1, 2v2, 3v3 or 4v4.
+        """
+        settings = await self.config.guild(ctx.guild).all()
+        try:
+            region, team_format = filters(region or settings["signup_region"],
+                                          team_format or settings["signup_format"])
+            async with ctx.typing():
+                tournaments = await self._discover_signups()
+        except (ValueError, StartGGError) as exc:
+            await ctx.send(str(exc))
+            return
+        items = open_signups(tournaments, now=int(time.time()), region=region,
+                             team_format=team_format, capacities=settings["signup_capacities"])
+        if not items:
+            await ctx.send(f"No open Rocket League signups match {region} / {team_format}.")
+            return
+        pages = (len(items) + PAGE_SIZE - 1) // PAGE_SIZE
+        if not 1 <= page <= pages:
+            await ctx.send(f"Choose a page from 1 to {pages}.")
+            return
+        await ctx.send(embed=signup_embed(items, page=page), allowed_mentions=discord.AllowedMentions.none())
+
     @rocketleague_tournaments.command(name="upcoming")
     @commands.bot_has_permissions(embed_links=True)
     async def rocketleague_tournaments_upcoming(self, ctx: commands.Context):
@@ -1450,8 +1565,13 @@ class RocketLeague(commands.Cog):
         merged = []
 
         def add_if_new(value: dict) -> None:
-            if not any(self._confident_event_match(existing, value) for existing in merged):
-                merged.append(value)
+            for existing in merged:
+                if not self._confident_event_match(existing, value):
+                    continue
+                if existing.get("provider") == "blast" and value.get("provider") == "startgg":
+                    existing.setdefault("startgg", value)
+                return
+            merged.append(value)
 
         for tournament in await self._cached_blast():
             add_if_new({
@@ -1608,8 +1728,11 @@ class RocketLeague(commands.Cog):
             facts.append(f"{registered} {entrant_label}")
         elif capacity:
             facts.append(f"Up to {capacity} {entrant_label}")
-        registration_open = source.get("registration_open")
-        registration_closes_at = int(source.get("registration_closes_at") or 0)
+        registration = source.get("startgg") or source
+        registration_open = registration.get("registration_open")
+        registration_closes_at = int(registration.get("registration_closes_at") or 0)
+        if past or (registration_closes_at and registration_closes_at <= time.time()):
+            registration_open = False
         if registration_open is True:
             facts.append("Registration open")
             if registration_closes_at:
@@ -1618,9 +1741,11 @@ class RocketLeague(commands.Cog):
             facts.append("Registration closed")
         if facts:
             details.append(" • ".join(facts))
-        registration_url = str(source.get("registration_url") or "").strip()
+        registration_url = str(registration.get("registration_url") or "").strip()
         if registration_open is True and registration_url:
             details.append(f"[Register on start.gg]({registration_url})")
+        elif source.get("startgg") and registration.get("url"):
+            details.append(f"[View on start.gg]({registration['url']})")
         if source.get("provider") == "startgg":
             details.extend(cls._startgg_event_details(source, now=int(time.time())))
         location = str(source.get("location") or "").strip()
@@ -1746,6 +1871,76 @@ class RocketLeague(commands.Cog):
     async def rocketleagueset(self, ctx: commands.Context):
         """Configure tournaments, game updates, and clips."""
         await ctx.send_help()
+
+    @rocketleagueset.group(name="signups", invoke_without_command=True)
+    async def signup_settings(self, ctx):
+        """Manage signup alerts."""
+        settings = await self.config.guild(ctx.guild).all()
+        channel_id = settings["signup_channel"]
+        destination = f"<#{channel_id}>" if channel_id else "off"
+        await ctx.send(
+            f"Signup alerts: {destination} · {settings['signup_region']} / {settings['signup_format']}\n"
+            "Up to five events starting within seven days, once per 24 hours at most.\n"
+            f"Use `{ctx.clean_prefix}rlset signups channel #channel online 3v3` or "
+            f"`{ctx.clean_prefix}rlset signups off`."
+        )
+
+    @signup_settings.command(name="channel")
+    async def signup_channel(self, ctx, channel: discord.TextChannel, region: str = "all", team_format: str = "all"):
+        """Enable signup digests with optional region and format filters.
+
+        Regions: all, online, lan, na, eu, sam, oce, mena, apac, ssa or country code.
+        Formats: all, 1v1, 2v2, 3v3 or 4v4. Repeat to change filters.
+        """
+        permissions = channel.permissions_for(ctx.guild.me)
+        if not permissions.send_messages or not permissions.embed_links:
+            await ctx.send("I need Send Messages and Embed Links in that channel.")
+            return
+        try:
+            region, team_format = filters(region, team_format)
+            async with ctx.typing():
+                tournaments = await self._discover_signups()
+        except (ValueError, StartGGError) as exc:
+            await ctx.send(str(exc))
+            return
+        async with self._signup_guild_lock(ctx.guild):
+            async with self.config.guild(ctx.guild).all() as settings:
+                settings.update(signup_channel=channel.id, signup_region=region, signup_format=team_format)
+        try:
+            await self._announce_signups(ctx.guild, tournaments)
+        except discord.HTTPException:
+            await ctx.send("Signups enabled, but delivery failed. Check my channel permissions.")
+            return
+        await ctx.send(f"Signup digests enabled in {channel.mention} for {region} / {team_format}. "
+                       "Checked now. Up to five events starting within seven days, once per 24 hours at most.")
+
+    @signup_settings.command(name="off")
+    async def signup_off(self, ctx):
+        """Stop start.gg registration digests."""
+        async with self._signup_guild_lock(ctx.guild):
+            await self.config.guild(ctx.guild).signup_channel.set(None)
+        await ctx.send("Signup alerts disabled.")
+
+    @signup_settings.command(name="capacity")
+    async def signup_capacity(self, ctx, event_id: int, slots: commands.Range[int, 0, 100000]):
+        """Set an organizer-confirmed event cap for this server. Zero clears it."""
+        key = str(event_id)
+        if slots:
+            try:
+                tournaments = await self._discover_signups()
+            except StartGGError as exc:
+                await ctx.send(str(exc))
+                return
+            if not any(event.id == event_id for tournament in tournaments for event in tournament.events):
+                await ctx.send("Choose an event ID from the current start.gg schedule.")
+                return
+        async with self._signup_guild_lock(ctx.guild):
+            async with self.config.guild(ctx.guild).signup_capacities() as caps:
+                if slots:
+                    caps[key] = slots
+                else:
+                    caps.pop(key, None)
+        await ctx.send(f"Event {event_id} capacity: {slots or 'cleared'}.")
 
     @rocketleagueset.command(name="gameupdates")
     async def rocketleagueset_gameupdates(

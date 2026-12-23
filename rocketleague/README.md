@@ -6,6 +6,31 @@ events, their official detail pages. It stores server-side snapshots in Red Conf
 serves commands and guild announcements from that cache. The documented start.gg GraphQL
 API remains an optional supplemental source.
 
+## Open registration alerts
+
+Configure the bot's start.gg token privately as described below. Anyone can run
+`[p]rl tournaments open` to browse open Rocket League events, including community cups.
+Use `[p]rl tournaments open online 3v3 2` for page two of online triples. Defaults follow
+the server filters. Use `all all` for the unfiltered list.
+
+- `[p]rlset signups channel #tournaments online 3v3` enables automatic digests. Omit both filters for all events. Repeat with new filters to change them.
+- `[p]rlset signups` shows the channel and filters. `[p]rlset signups off` stops delivery.
+- `[p]rlset signups capacity <event-id> <slots>` records an organizer-confirmed entrant limit for this server. Zero clears it. The public API reports registered entrants. When a cap and count are available, cards show remaining slots and full events are hidden.
+
+Choose `all`, `online`, `lan`, a two-letter country code or a region
+(`na`, `eu`, `sam`, `oce`, `mena`, `apac`, `ssa`), then `all`, `1v1`, `2v2`, `3v3` or `4v4`.
+Regional filters use explicit title tags or region names first and organizer country
+as a fallback. Country filters require country data. Online events with unknown regions
+are still included in `online` and `all`. Check the organizer’s eligibility rules.
+
+The bot checks when you enable digests and every 12 hours thereafter. It shares a
+12-hour in-memory cache of up to 125 tournaments across servers and manual searches.
+Each server gets at most one digest per 24 hours, only when there are unannounced
+open events starting within seven days. Zero or unknown entrant counts are welcome.
+The five soonest matches appear first. Only displayed events count as announced.
+The delivery time and event IDs survive restarts and filter changes. Manual browsing
+includes later dates. BLAST announcements use their own settings.
+
 ## Setup
 
 1. Choose a server announcement channel:
@@ -188,8 +213,9 @@ good daily snapshot when refreshes fail:
 - `[p]rocketleagueset leaguedisable <id>` - pause refresh and hide its cached tournaments.
 - `[p]rocketleagueset leagueremove <id>` - remove the subscription and its cached snapshot.
 
-The combined tournament view also includes cached BLAST events. Exact same-name, same-day
-matches are shown once with BLAST attribution; otherwise direct tournament URLs take precedence
+Automatic RLCS posts cover the [BLAST schedule](https://rocketleague.blast.tv/tournaments).
+Use `[p]rocketleague tournaments` to browse the combined schedule. Matching events show
+one BLAST listing with the start.gg link and available registration status. Direct tournament URLs take precedence
 when the same start.gg tournament is also discovered through a league. Manual commands and
 restarts cannot bypass the weekly BLAST refresh window or the ten-detail-page cap. A failed
 catalog request records the attempt and retains the previous good schedule; individual detail

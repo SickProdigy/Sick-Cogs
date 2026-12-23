@@ -42,6 +42,7 @@ class RLCSEvent:
     state: Optional[int]
     slug: Optional[str]
     standings: tuple[RLCSStanding, ...]
+    is_online: Optional[bool] = None
 
 
 @dataclass(frozen=True)
@@ -91,6 +92,7 @@ class StartGGClient:
         try:
             async with self.session.post(
                 STARTGG_API_URL,
+                allow_redirects=False,
                 headers=headers,
                 json={"query": query, "variables": variables},
             ) as response:
@@ -172,6 +174,44 @@ class StartGGClient:
                 self._rocket_league_game_id = int(node["id"])
                 return self._rocket_league_game_id
         raise StartGGError("Rocket League is not available in the start.gg game catalog.")
+
+    async def discover_tournaments(self) -> list[RLCSTournament]:
+        """Fetch the next 125 public tournaments, with Rocket League events only."""
+        game_id = await self.rocket_league_game_id()
+        tournaments = {}
+        for page in range(1, 6):
+            data = await self._query(
+                """
+                query DiscoverRocketLeague($games: [ID], $page: Int!) {
+                  tournaments(query: {
+                    page: $page, perPage: 25, sortBy: "startAt asc",
+                    filter: {upcoming: true, videogameIds: $games}
+                  }) {
+                    pageInfo { totalPages }
+                    nodes {
+                      id name slug startAt endAt countryCode isOnline state
+                      isRegistrationOpen registrationClosesAt eventRegistrationClosesAt
+                      events(filter: {videogameId: $games}) {
+                        id name slug startAt state numEntrants entrantSizeMin isOnline
+                        teamRosterSize { minPlayers }
+                      }
+                    }
+                  }
+                }
+                """,
+                {"games": [game_id], "page": page},
+            )
+            connection = data.get("tournaments") or {}
+            if not isinstance(connection.get("nodes"), list):
+                raise StartGGError("start.gg returned an incomplete tournament schedule.")
+            for node in connection["nodes"]:
+                if not node or not node.get("id") or not node.get("events"):
+                    continue
+                tournament = self._parse_tournament(node)
+                tournaments[tournament.id] = tournament
+            if page >= int((connection.get("pageInfo") or {}).get("totalPages") or 1):
+                break
+        return list(tournaments.values())
 
     async def upcoming_rlcs(self, limit: int = 5) -> List[RLCSTournament]:
         game_id = await self.rocket_league_game_id()
@@ -312,8 +352,11 @@ class StartGGClient:
                 name=str(event.get("name") or "Rocket League"),
                 start_at=_optional_int(event.get("startAt")),
                 entrants=_optional_int(event.get("numEntrants")),
-                entrant_size_min=_optional_int(event.get("entrantSizeMin")),
-                state=_optional_int(event.get("state")),
+                entrant_size_min=_optional_int(
+                    (event.get("teamRosterSize") or {}).get("minPlayers") or event.get("entrantSizeMin")
+                ),
+                is_online=event.get("isOnline"),
+                state=_activity_state(event.get("state")),
                 slug=_optional_str(event.get("slug")),
                 standings=tuple(
                     RLCSStanding(
@@ -349,7 +392,7 @@ class StartGGClient:
             city=_optional_str(node.get("city")),
             state=_optional_str(node.get("addrState")),
             country=_optional_str(node.get("countryCode")),
-            tournament_state=_optional_int(node.get("state")),
+            tournament_state=_activity_state(node.get("state")),
             registration_closes_at=(
                 _optional_int(node.get("eventRegistrationClosesAt"))
                 or _optional_int(node.get("registrationClosesAt"))
@@ -390,6 +433,12 @@ def normalize_league_slug(value: str) -> str:
     if not value.startswith("league/"):
         value = f"league/{value}"
     return "/".join(value.split("/")[:2])
+
+
+def _activity_state(value: Any) -> Optional[int]:
+    return {"CREATED": 1, "ACTIVE": 2, "COMPLETED": 3, "CANCELLED": 3}.get(
+        str(value), _optional_int(value)
+    )
 
 
 def _optional_int(value: Any) -> Optional[int]:
