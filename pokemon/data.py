@@ -184,6 +184,7 @@ def sprite(species_id,back=False,shiny=False):
     return f"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{folder}{species_id}.png"
 
 ENCOUNTER_LOCATIONS = json.loads(Path(__file__).with_name("encounter_locations.json").read_text(encoding="utf-8"))
+SPECIES_HABITATS = json.loads(Path(__file__).with_name("species_habitats.json").read_text(encoding="utf-8"))
 GENERATION_MAX=(151,251,386,493,649,721,809,905,1025)
 def generation_for(species_id):
     for index,maximum in enumerate(GENERATION_MAX,1):

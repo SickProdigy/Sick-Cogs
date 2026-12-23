@@ -3,7 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
-from pokemon.data import ENCOUNTER_LOCATIONS, SPECIES
+from pokemon.data import ENCOUNTER_LOCATIONS, SPECIES, SPECIES_HABITATS
 from pokemon.pokemon import Pokemon
 from pokemon.renderer import RenderError
 
@@ -16,7 +16,7 @@ class LocationTests(unittest.IsolatedAsyncioTestCase):
     def test_catalog(self):
         self.assertEqual(set(ENCOUNTER_LOCATIONS), {str(sid) for sid in SPECIES})
         self.assertTrue(all(text.strip() for text in ENCOUNTER_LOCATIONS.values()))
-        self.assertEqual(ENCOUNTER_LOCATIONS["134"], "Evolve Eevee")
+        self.assertEqual(ENCOUNTER_LOCATIONS["134"], "Evolves from Eevee")
         self.assertIn("Gift", ENCOUNTER_LOCATIONS["133"])
         self.assertIn("Event", ENCOUNTER_LOCATIONS["649"])
 
@@ -29,10 +29,19 @@ class LocationTests(unittest.IsolatedAsyncioTestCase):
             (504, "Unova · Routes 1 & 2 (Black/White)"),
         ):
             with self.subTest(sid=sid):
-                embed, files = await self.cog.rendered_open_encounter(sid, 49, "male", 0, True, "mixed")
-                self.assertEqual(embed.footer.text, location + " · Lv. 49")
+                embed, files = await self.cog.rendered_open_encounter(sid, 49, "male", 0, True)
+                habitat = {25: "Forest", 161: "Grassland", 333: "Forest"}.get(sid)
+                suffix = f" · Habitat: {habitat}" if habitat else ""
+                self.assertEqual(embed.footer.text, location + " · Lv. 49" + suffix)
                 self.assertIn("Shiny", embed.title)
                 self.assertEqual(len(files), 1)
+
+    async def test_evolution_on_separate_line(self):
+        self.assertEqual(set(map(int, SPECIES_HABITATS)), set(range(1, 387)))
+        embed, _ = await self.cog.rendered_open_encounter(326, 59, "male", 0, False)
+        self.assertEqual(embed.footer.text, "Hoenn · Lv. 59 · Habitat: Mountain\nEvolves from Spoink")
+        embed, _ = await self.cog.rendered_open_encounter(448, 59, "male", 0, False)
+        self.assertEqual(embed.footer.text, "Sinnoh · Lv. 59\nEvolves from Riolu")
 
     async def test_restored_card_ignores_legacy_player_location_even_on_render_failure(self):
         message = SimpleNamespace(edit=AsyncMock())
@@ -45,5 +54,5 @@ class LocationTests(unittest.IsolatedAsyncioTestCase):
                    region="kanto", area="River Path", landmark="moss", biome="forest")
         self.assertTrue(await self.cog.sync_encounter_message("3", raw))
         embed = message.edit.await_args.kwargs["embed"]
-        self.assertEqual(embed.footer.text, "Hoenn · Routes 114 & 115 (Ruby/Sapphire) · Lv. 31 · Channel biome: Forest")
+        self.assertEqual(embed.footer.text, "Hoenn · Routes 114 & 115 (Ruby/Sapphire) · Lv. 31 · Habitat: Forest")
         self.assertIn("Moss Rock", embed.description)
