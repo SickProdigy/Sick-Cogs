@@ -18,8 +18,8 @@ from .news import PokemonNews,weekend_status,shiny_status,event_description,init
 from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
 from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page,mart_page
-from .regions import REGIONS,region_generations,generation_selection_label
-from .data import EVOLUTIONS,MOVE_EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CONTENT,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
+from .regions import REGION_LABELS,REGIONS,region_generations,generation_selection_label
+from .data import ENCOUNTER_LOCATIONS,EVOLUTIONS,MOVE_EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CONTENT,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
 from .daycare import MAX_EGGS,daycare_state,breeding_pair,advance_daycare
 from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,PAIRED_TRADES,TRADE_EVOLUTIONS,STONE_EVOLUTIONS,stone_target,evolution_hint,level_evolution
@@ -371,7 +371,7 @@ def repair_underleveled_evolution_moves(raw):
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
     archive_sprites = None
-    __version__="1.5.13";__author__="SickProdigy"
+    __version__="1.5.14";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -487,7 +487,7 @@ class Pokemon(PokemonNews,commands.Cog):
                     embed, files = None, []
                     if sid in SPECIES:
                         embed,files = await self.rendered_open_encounter(sid, raw.get("level",1), raw.get("gender","unknown"),
-                            raw.get("backdrop",0), raw.get("shiny",False), raw.get("biome","mixed"), raw.get("region",""), raw.get("area",""))
+                            raw.get("backdrop",0), raw.get("shiny",False), raw.get("biome","mixed"), raw.get("landmark"))
                     edit = {"embed":embed,"attachments":files}
                 await message.edit(content="The previous trainer timed out. This encounter is available again.",view=EncounterView(self,eid),**edit);return True
             if state=="battle":
@@ -891,7 +891,7 @@ class Pokemon(PokemonNews,commands.Cog):
         conf=await self.config.guild(channel.guild).all();policy=await self.config.all()
         generations=effective_generations(conf["generations"],policy["allowed_generations"])
         rng = random.SystemRandom()
-        region, area = await self.spawn_area(channel.guild.id, rng, conf.get("wild_levels"))
+        _, area = await self.spawn_area(channel.guild.id, rng, conf.get("wild_levels"))
         level = rng.randint(area.low, area.high)
         pool=available_species(generations,policy["allow_special_species"],level)
         if not pool:raise RuntimeError("No Pokemon are available under the bot-wide encounter policy.")
@@ -899,11 +899,11 @@ class Pokemon(PokemonNews,commands.Cog):
         if biome not in BIOMES:biome="mixed"
         chosen=rng.choices(pool,weights=[spawn_weight(item,policy["rarity_profile"],biome) for item in pool],k=1)[0]
         sid=chosen.id;gender=encounter_gender(chosen,rng);shiny=True if force_shiny else encounter_shiny(rng,shiny_status(policy)["odds"]);backdrop=rng.randrange(len(ENCOUNTER_BACKDROPS))
-        embed,files = await self.rendered_open_encounter(sid,level,gender,backdrop,shiny,biome,region,area.name)
+        embed,files = await self.rendered_open_encounter(sid,level,gender,backdrop,shiny,biome,area.landmark)
         delivery=self.encounter_delivery(channel,conf) if automatic else {"allowed_mentions":discord.AllowedMentions.none()}
         msg=await channel.send(embed=embed,files=files,view=EncounterView(self,eid),**delivery)
         encounter_timeout=effective_encounter_timeout(conf,policy)
-        raw={"state":"open","species_id":sid,"level":level,"gender":gender,"shiny":shiny,"backdrop":backdrop,"level_locked":True,"guild_id":channel.guild.id,"channel_id":channel.id,"message_id":msg.id,"created_at":datetime.now(timezone.utc).isoformat(),"expires_at":(datetime.now(timezone.utc)+timedelta(seconds=encounter_timeout)).isoformat(),"encounter_timeout":encounter_timeout,"biome":biome,"landmark":area.landmark,"region":region,"area":area.name}
+        raw={"state":"open","species_id":sid,"level":level,"gender":gender,"shiny":shiny,"backdrop":backdrop,"level_locked":True,"guild_id":channel.guild.id,"channel_id":channel.id,"message_id":msg.id,"created_at":datetime.now(timezone.utc).isoformat(),"expires_at":(datetime.now(timezone.utc)+timedelta(seconds=encounter_timeout)).isoformat(),"encounter_timeout":encounter_timeout,"biome":biome,"landmark":area.landmark}
         await self.put_encounter(eid,raw)
         self.activity[channel.guild.id]=0
         await self.config.guild(channel.guild).activity.set(0)
@@ -1021,10 +1021,18 @@ class Pokemon(PokemonNews,commands.Cog):
         if self.archive_sprites and battle.state not in {"ran","lost"}:
             files.extend(await self.species_media(embed,battle.wild_species_id,shiny=battle.wild_shiny,thumbnail=True))
         return embed,files
-    async def rendered_open_encounter(self, sid, level, gender, backdrop, shiny, biome, region="", area=""):
+    async def rendered_open_encounter(self, sid, level, gender, backdrop, shiny, biome, landmark=None):
         name = ("Shiny " if shiny else "") + SPECIES[sid].name
         embed = discord.Embed(title=f"A wild {name} appeared!",description="Press **Encounter** to battle it.",color=discord.Color.green())
-        embed.set_footer(text=" · ".join(part for part in (region.title(),area,f"Lv. {level}",biome.title()) if part))
+        region = REGION_LABELS.get(generation_for(sid))
+        location = ENCOUNTER_LOCATIONS.get(str(sid))
+        footer = [region, location, f"Lv. {level}"]
+        if biome and biome != "mixed":
+            footer.append(f"Channel biome: {biome.title()}")
+        embed.set_footer(text=" · ".join(part for part in footer if part))
+        bonus = {"moss": "Moss Rock", "ice": "Ice Rock", "magnetic": "Magnetic field"}.get(landmark)
+        if bonus:
+            embed.description += f"\n**Evolution bonus** · {bonus}"
         try:
             image = await self.renderer.encounter(sid,level,gender,backdrop,shiny=shiny)
             embed.set_image(url="attachment://encounter.png")
