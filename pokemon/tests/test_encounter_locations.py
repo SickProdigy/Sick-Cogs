@@ -3,7 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
-from pokemon.data import ENCOUNTER_LOCATIONS, SPECIES
+from pokemon.data import ENCOUNTER_LOCATIONS, SPECIES, SPECIES_HABITATS
 from pokemon.pokemon import Pokemon
 from pokemon.renderer import RenderError
 
@@ -16,7 +16,7 @@ class LocationTests(unittest.IsolatedAsyncioTestCase):
     def test_catalog(self):
         self.assertEqual(set(ENCOUNTER_LOCATIONS), {str(sid) for sid in SPECIES})
         self.assertTrue(all(text.strip() for text in ENCOUNTER_LOCATIONS.values()))
-        self.assertEqual(ENCOUNTER_LOCATIONS["134"], "Evolve Eevee")
+        self.assertEqual(ENCOUNTER_LOCATIONS["134"], "Evolves from Eevee")
         self.assertIn("Gift", ENCOUNTER_LOCATIONS["133"])
         self.assertIn("Event", ENCOUNTER_LOCATIONS["649"])
 
@@ -30,9 +30,20 @@ class LocationTests(unittest.IsolatedAsyncioTestCase):
         ):
             with self.subTest(sid=sid):
                 embed, files = await self.cog.rendered_open_encounter(sid, 49, "male", 0, True, "mixed")
-                self.assertEqual(embed.footer.text, location + " · Lv. 49")
+                first, second = embed.footer.text.splitlines()
+                self.assertEqual(first, location + " · Lv. 49")
+                self.assertTrue(second.endswith("Channel biome: Mixed"))
+                if sid > 386:
+                    self.assertEqual(second, "Channel biome: Mixed")
                 self.assertIn("Shiny", embed.title)
                 self.assertEqual(len(files), 1)
+
+    async def test_species_habitat_is_separate_from_channel(self):
+        self.assertEqual(set(map(int, SPECIES_HABITATS)), set(range(1, 387)))
+        for biome in ("mixed", "grassland"):
+            embed, _ = await self.cog.rendered_open_encounter(326, 59, "male", 0, False, biome)
+            self.assertEqual(embed.footer.text, "Hoenn · Evolves from Spoink · Lv. 59\n"
+                             f"Habitat: Mountain · Channel biome: {biome.title()}")
 
     async def test_restored_card_ignores_legacy_player_location_even_on_render_failure(self):
         message = SimpleNamespace(edit=AsyncMock())
@@ -45,5 +56,5 @@ class LocationTests(unittest.IsolatedAsyncioTestCase):
                    region="kanto", area="River Path", landmark="moss", biome="forest")
         self.assertTrue(await self.cog.sync_encounter_message("3", raw))
         embed = message.edit.await_args.kwargs["embed"]
-        self.assertEqual(embed.footer.text, "Hoenn · Routes 114 & 115 (Ruby/Sapphire) · Lv. 31 · Channel biome: Forest")
+        self.assertEqual(embed.footer.text, "Hoenn · Routes 114 & 115 (Ruby/Sapphire) · Lv. 31\nHabitat: Forest · Channel biome: Forest")
         self.assertIn("Moss Rock", embed.description)

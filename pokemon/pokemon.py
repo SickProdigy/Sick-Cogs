@@ -19,7 +19,7 @@ from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
 from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page,mart_page
 from .regions import REGION_LABELS,REGIONS,region_generations,generation_selection_label
-from .data import ENCOUNTER_LOCATIONS,EVOLUTIONS,MOVE_EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CONTENT,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
+from .data import ENCOUNTER_LOCATIONS,SPECIES_HABITATS,EVOLUTIONS,MOVE_EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CONTENT,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
 from .daycare import MAX_EGGS,daycare_state,breeding_pair,advance_daycare
 from .evolution import HELD_ITEMS,HELD_TRADE_EVOLUTIONS,PAIRED_TRADES,TRADE_EVOLUTIONS,STONE_EVOLUTIONS,stone_target,evolution_hint,level_evolution
@@ -371,7 +371,7 @@ def repair_underleveled_evolution_moves(raw):
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
     archive_sprites = None
-    __version__="1.5.14";__author__="SickProdigy"
+    __version__="1.5.15";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -1027,9 +1027,10 @@ class Pokemon(PokemonNews,commands.Cog):
         region = REGION_LABELS.get(generation_for(sid))
         location = ENCOUNTER_LOCATIONS.get(str(sid))
         footer = [region, location, f"Lv. {level}"]
-        if biome and biome != "mixed":
-            footer.append(f"Channel biome: {biome.title()}")
-        embed.set_footer(text=" · ".join(part for part in footer if part))
+        habitat = SPECIES_HABITATS.get(str(sid))
+        details = [f"Habitat: {habitat}"] if habitat else []
+        details.append(f"Channel biome: {(biome or 'mixed').title()}")
+        embed.set_footer(text=" · ".join(filter(None, footer)) + "\n" + " · ".join(details))
         bonus = {"moss": "Moss Rock", "ice": "Ice Rock", "magnetic": "Magnetic field"}.get(landmark)
         if bonus:
             embed.description += f"\n**Evolution bonus** · {bonus}"

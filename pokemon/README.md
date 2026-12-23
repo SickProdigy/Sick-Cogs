@@ -54,7 +54,7 @@ Evolution stones shown in `[p]pokemon bag` are interactive: choose an owned ston
 
 ## Encounter fairness and control
 
-Wild cards show the species’ debut region and an example location from the games, such as **Hoenn · Routes 114 & 115 (Ruby/Sapphire)** for Swablu. The level is for this Discord encounter. The game location does not restrict the server’s spawn pool. Evolution bonuses appear separately from the game location.
+Wild cards show the species’ debut region and an example location from the games, such as **Hoenn · Routes 114 & 115 (Ruby/Sapphire)** for Swablu. The level is for this Discord encounter. The second line shows the species habitat where listed and the channel biome, including Mixed. The habitat comes from PokéAPI’s `pokemon_species.csv` and English `pokemon_habitat_names.csv` at the revision linked below. These habitat categories cover the first 386 species. Only the channel biome affects spawn weighting. The game location does not restrict the server’s spawn pool. Evolution bonuses appear separately from the game location.
 
 The bundled `encounter_locations.json` uses National Pokédex IDs. It draws on [PokéAPI encounter data](https://github.com/PokeAPI/pokeapi/tree/acf7a9d3a061c6865648e8dc6ce970ae664962fc/data/v2/csv) for Generations I–V. Examples favor early versions with encounters in the debut region and list up to two routes. Paired versions share the listed location. Some entries describe gifts, trades, fossils, breeding, evolutions or historical distributions. Availability can depend on story progress, items, season or limited events.
 
