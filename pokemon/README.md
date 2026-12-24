@@ -199,7 +199,9 @@ Move metadata and EV yields: [PokeAPI API data](https://github.com/PokeAPI/api-d
 
 All 24 Hoenn/Sinnoh/Unova badges use the regional badge PNGs from [Trainer Cards Studio](https://github.com/jonbarrow/trainercards.studio/tree/master/public/images/badges). Missing Sinnoh/Unova portraits use a static frame from [archived PokéRogue trainer atlases](https://github.com/pagefaultgames/pokerogue/tree/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer); extraction coordinates and sources are recorded in `assets/regional-art.json`. Striaton's portrait follows the selected leader; Opelucid shows Drayden and Iris. These are Pokémon artwork, owned by their respective rights holders. Assets are bundled locally, so rendering does not fetch them from those repositories.
 
-### Slow battle-scene refresh (1.4.45)
+### Battle controls (1.5.18)
+
+The bot acknowledges encounter claims, moves, switches, running, Bag and medicine menus, item use and throws before waiting on storage or artwork. Wait for the card to update before choosing again. A second action while that encounter is busy gets a private notice and spends no turn, ball or medicine. Other encounters can proceed independently.
 
 If a turn's scene takes more than half a second to render, the interaction first replaces the previous image with current text HP and controls, then attaches the completed scene. Fast renders retain one message edit. Forced switches disable Fight and Bag and show the switch instruction immediately. Moves, catches, item consumption and settlement are not replayed during rendering; failed message updates retain the saved retry marker.
 
