@@ -223,6 +223,7 @@ class Battle(BattleEffects):
     opponents_defeated: list = field(default_factory=list)
     victory_player_id: str = ""
     effects: dict = field(default_factory=dict)
+    collection_usage: str = ""  # Snapshot for catch cards and message retries.
 
     def __post_init__(self):
         if not self.party:

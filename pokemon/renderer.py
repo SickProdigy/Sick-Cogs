@@ -772,11 +772,22 @@ class BattleRenderer:
                 image=self._open(raw,(82,76),trim=True,upscale=True);canvas.paste(image,(x-image.width//2,bottom-image.height),image)
         draw.rounded_rectangle((48,350,752,410),12,fill=RETRO[5],outline=RETRO[0],width=4)
         display_message=message.removeprefix("Gotcha! ") if battle.state=="caught" else message
-        self._dialogue(draw,display_message,(70,360),width=76,size=16)
+        if battle.state == "caught" and battle.collection_usage:
+            # Reserve the right side for both counts, even with a long trainer name.
+            font = ImageFont.load_default(size=16)
+            while draw.textlength(display_message, font=font) > 455 and font.size > 10:
+                font = ImageFont.load_default(size=font.size - 1)
+            draw.text((70,360), display_message, fill=RETRO[0], font=font)
+        else:
+            self._dialogue(draw,display_message,(70,360),width=76,size=16)
         if battle.state=="caught":
             font=ImageFont.load_default(size=18);level=f"Lv. {battle.wild_level}";draw.text((70,384),level,fill=RETRO[1],font=font)
             mark_x=70+int(draw.textlength(level,font=font))+8;self._gender_mark(draw,(mark_x,382),battle.wild_gender,RETRO[1])
-            caught=f"Caught: {max(1,int(battle.caught_count))}";count_font=ImageFont.load_default(size=20);draw.text((730,382),caught,fill=RETRO[1],font=count_font,anchor="ra")
+            caught = f"Caught: {max(1,int(battle.caught_count))}"
+            count_font = ImageFont.load_default(size=18 if battle.collection_usage else 20)
+            draw.text((730,358 if battle.collection_usage else 382),caught,fill=RETRO[1],font=count_font,anchor="ra")
+            if battle.collection_usage:
+                draw.text((730,382),f"Collection: {battle.collection_usage}",fill=RETRO[1],font=count_font,anchor="ra")
         return self._save(canvas)
 
     def _encounter_sync(self,species_id,data,level=5,gender="unknown",backdrop=0,expired=False,shiny=False):

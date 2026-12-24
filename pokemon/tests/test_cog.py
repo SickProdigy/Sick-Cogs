@@ -499,6 +499,10 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         await cog._preview_card(ctx,"victory","Pikachu")
         battle=cog.rendered_battle.await_args.args[0]
         self.assertEqual((battle.state,battle.wild_species_id,battle.participants),("won",25,["first","second"]))
+        cog.vip_capacity=AsyncMock(return_value=486)
+        await cog._preview_card(ctx,"caught","Pikachu")
+        self.assertEqual(cog.rendered_battle.await_args.args[0].collection_usage,"2/486")
+        self.assertEqual(len(conf["collection"]),2)
         self.assertEqual(conf["collection"][0]["current_hp"],4)
         self.assertEqual(ctx.send.await_args.kwargs["embed"].footer.text,"Owner preview only - no Pokemon progress was changed.")
 
