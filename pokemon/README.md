@@ -199,6 +199,10 @@ Move metadata and EV yields: [PokeAPI API data](https://github.com/PokeAPI/api-d
 
 All 24 Hoenn/Sinnoh/Unova badges use the regional badge PNGs from [Trainer Cards Studio](https://github.com/jonbarrow/trainercards.studio/tree/master/public/images/badges). Missing Sinnoh/Unova portraits use a static frame from [archived PokéRogue trainer atlases](https://github.com/pagefaultgames/pokerogue/tree/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer); extraction coordinates and sources are recorded in `assets/regional-art.json`. Striaton's portrait follows the selected leader; Opelucid shows Drayden and Iris. These are Pokémon artwork, owned by their respective rights holders. Assets are bundled locally, so rendering does not fetch them from those repositories.
 
+### Catch results
+
+**Caught** counts catches of that species. **Collection** shows how many Pokémon you own after the catch, including your party, out of 246 slots (486 for VIPs). When the collection is full, the catch still counts toward your records and the card explains that the Pokémon was not stored.
+
 ### Battle controls (1.5.18)
 
 The bot acknowledges encounter claims, moves, switches, running, Bag and medicine menus, item use and throws before waiting on storage or artwork. Wait for the card to update before choosing again. A second action while that encounter is busy gets a private notice and spends no turn, ball or medicine. Other encounters can proceed independently.
