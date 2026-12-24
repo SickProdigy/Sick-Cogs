@@ -61,10 +61,10 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_failed_turn_edit_recovers_active_buttons_without_replaying_move(self):
         cog, current, store, message = self.fixture()
-        response = SimpleNamespace(edit_message=AsyncMock(side_effect=asyncio.TimeoutError()), send_message=AsyncMock())
+        response = SimpleNamespace(defer=AsyncMock())
         action = Mock(side_effect=lambda b: setattr(b, "action_count", b.action_count+1))
         with self.assertRaises(asyncio.TimeoutError):
-            await cog.battle_action(SimpleNamespace(response=response), 1, action)
+            await cog.battle_action(SimpleNamespace(response=response, edit_original_response=AsyncMock(side_effect=asyncio.TimeoutError())), 1, action)
         self.assertTrue(store.value["1"]["message_sync_pending"])
         await cog.retry_pending_encounter_messages()
         self.assertIsInstance(message.edit.await_args.kwargs["view"], BattleView)

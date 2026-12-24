@@ -5,6 +5,7 @@ import logging
 import random
 import time
 import unicodedata
+from functools import wraps
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo,ZoneInfoNotFoundError
@@ -368,10 +369,35 @@ def repair_underleveled_evolution_moves(raw):
     pokemon.move_pp={key:min(MOVES[key].pp,max(0,int(old_pp.get(key,MOVES[key].pp)))) for key in pokemon.moves}
     return pokemon.raw()
 
+
+def battle_input(handler):
+    """Reserve this encounter before the first await. Never queue a second turn."""
+    @wraps(handler)
+    async def acknowledged(self, interaction, eid, *args, **kwargs):
+        if not hasattr(self, "_pending_battle_inputs"):
+            self._pending_battle_inputs = set()
+        pending = self._pending_battle_inputs
+        if eid in pending:
+            await interaction.response.send_message(
+                "This encounter is updating. Wait for the card to refresh.", ephemeral=True
+            )
+            return
+        pending.add(eid)
+        try:
+            # Component defer keeps the original message available for later edits.
+            # If Discord rejects the click, do not apply or charge for the action.
+            await interaction.response.defer()
+            return await handler(self, interaction, eid, *args, **kwargs)
+        finally:
+            pending.remove(eid)
+
+    return acknowledged
+
+
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
     archive_sprites = None
-    __version__="1.5.17";__author__="SickProdigy"
+    __version__="1.5.18";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -912,30 +938,31 @@ class Pokemon(PokemonNews,commands.Cog):
         spawned_at=datetime.now(timezone.utc);section=self.config.guild(channel.guild)
         await section.last_spawn_at.set(spawned_at.isoformat())
         if conf.get("spawn_mode","timed")=="timed":await section.next_spawn_at.set(jittered_spawn_due(spawned_at,effective_timer_minutes(conf,policy)).isoformat())
+    @battle_input
     async def claim(self,i,eid):
         async with self.lock(("battle",eid)), self.lock(("user",i.user.id)), self.lock(("encounter",eid)), self.lock("encounters"):
             if any(b.user_id==i.user.id and b.state=="active" for b in self.battles.values()):
-                await i.response.send_message("Finish your active encounter first.",ephemeral=True);return
+                await i.followup.send("Finish your active encounter first.",ephemeral=True);return
             encounters=await self.config.encounters();raw=encounters.get(str(eid))
-            if not raw or raw.get("state")!="open":await i.response.send_message("This encounter was already claimed.",ephemeral=True);return
+            if not raw or raw.get("state")!="open":await i.followup.send("This encounter was already claimed.",ephemeral=True);return
             if encounter_is_expired(raw, datetime.now(timezone.utc)):
-                await i.response.send_message("This encounter timed out.", ephemeral=True)
+                await i.followup.send("This encounter timed out.", ephemeral=True)
                 return
             user=await self.config.user(i.user).all()
             if any(item.get("in_league") for item in user.get("collection",[])):
-                await i.response.send_message("Finish or abandon your League run before another battle.",ephemeral=True);return
+                await i.followup.send("Finish or abandon your League run before another battle.",ephemeral=True);return
             if not user["party"]:
                 embed,files=await self.rendered_starter_choice(i.user)
-                await i.response.send_message(embed=embed,files=files,view=StarterView(self,i.user.id,eid),ephemeral=True)
+                await i.followup.send(embed=embed,files=files,view=StarterView(self,i.user.id,eid),ephemeral=True)
                 return
             owned_raw=next((p for p in user["collection"] if p["instance_id"]==user["party"][0]),None)
             if not owned_raw:
-                await i.response.send_message("Your active party needs repair.",ephemeral=True);return
+                await i.followup.send("Your active party needs repair.",ephemeral=True);return
             owned=OwnedPokemon.from_raw(owned_raw)
             if owned.in_daycare:
-                await i.response.send_message("Withdraw your lead Pokemon from Day Care first.",ephemeral=True);return
+                await i.followup.send("Withdraw your lead Pokemon from Day Care first.",ephemeral=True);return
             if owned.pending_moves:
-                await i.response.send_message("Your active Pokemon has an unfinished move choice. Use `pokemon moves` first.",ephemeral=True);return
+                await i.followup.send("Your active Pokemon has an unfinished move choice. Use `pokemon moves` first.",ephemeral=True);return
             if encounter_needs_level_migration(raw):
                 raw["level"]=scaled_wild_level(owned.level,random.SystemRandom().randrange(-2,3))
                 raw["gender"]=encounter_gender(SPECIES[int(raw["species_id"])],random.SystemRandom())
@@ -946,14 +973,13 @@ class Pokemon(PokemonNews,commands.Cog):
             collection={item["instance_id"]:item for item in user["collection"]}
             party=[OwnedPokemon.from_raw(collection[identity]) for identity in user["party"] if identity in collection]
             if not any((item.current_hp if item.current_hp is not None else pokemon_max_hp(item))>0 for item in party):
-                await i.response.send_message("Your party has fainted. Visit a Pokemon Center or use a Revive.",ephemeral=True);return
+                await i.followup.send("Your party has fainted. Visit a Pokemon Center or use a Revive.",ephemeral=True);return
             wild=SPECIES[raw["species_id"]];content_generation=generation_for(int(raw["species_id"]));catalog_version=CATALOG_VERSIONS.for_generation(content_generation,bundled=content_generation<=2).key;battle=Battle(eid,i.user.id,raw["guild_id"],raw["channel_id"],raw["message_id"],owned,raw["species_id"],raw["level"],Battle.stat(owned,"hp"),wild.hp+raw["level"]*2,seed=random.SystemRandom().randrange(1,2**31),wild_gender=raw.get("gender","unknown"),content_generation=content_generation,catalog_version=catalog_version,wild_shiny=bool(raw.get("shiny",False)),trainer_name=str(getattr(i.user,"display_name",getattr(i.user,"name","Trainer")))[:24]);battle.initialize_party(party);battle.wild_hp=battle.wild_max_hp
             battle.effects["landmark"] = raw.get("landmark")
             if any(member.species_id == 290 for member in party):
                 battle.effects["collection_capacity"] = await self.vip_capacity(i.user.id)
             battle_seconds=await self.config.guild_from_id(int(raw["guild_id"])).battle_timeout()
             raw["state"]="battle";raw["expires_at"]=(datetime.now(timezone.utc)+timedelta(seconds=battle_seconds)).isoformat();raw["battle"]=battle.raw();raw["message_sync_pending"]=True;raw.pop("message_sync_attempts",None);raw.pop("message_sync_retry_at",None);encounters[str(eid)]=raw;await self.config.encounters.set(encounters);self.battles[eid]=battle
-            await i.response.defer()
             embed,files=await self.rendered_battle(battle)
             await i.edit_original_response(embed=embed,attachments=files,view=BattleView(self,eid))
             raw.pop("message_sync_pending",None);encounters[str(eid)]=raw;await self.config.encounters.set(encounters)
@@ -1336,10 +1362,10 @@ class Pokemon(PokemonNews,commands.Cog):
             view=None if battle.state!="active" else BattleView(self,battle.encounter_id)
             if ready:
                 embed,files=render.result()
-                await interaction.response.edit_message(embed=embed,attachments=files,view=view)
+                await interaction.edit_original_response(embed=embed,attachments=files,view=view)
             else:
                 # Retire the previous turn's image instead of showing stale health.
-                await interaction.response.edit_message(embed=self.battle_embed(battle),attachments=[],view=view)
+                await interaction.edit_original_response(embed=self.battle_embed(battle),attachments=[],view=view)
                 try:embed,files=await asyncio.wait_for(render,timeout=BATTLE_RENDER_LIMIT)
                 except asyncio.TimeoutError:
                     # The saved text/controls already describe the current turn. Do
@@ -1351,16 +1377,17 @@ class Pokemon(PokemonNews,commands.Cog):
             if not render.done():render.cancel()
             await asyncio.gather(render,return_exceptions=True)
 
+    @battle_input
     async def battle_action(self,i,eid,action):
         battle=self.battles.get(eid)
         if not battle:
-            await i.response.send_message("This battle is unavailable.",ephemeral=True);return
+            await i.followup.send("This battle is unavailable.",ephemeral=True);return
         async with self.lock(("battle",eid)), self.lock(("user",battle.user_id)):
             battle=self.battles.get(eid)
             if not battle:
-                await i.response.send_message("This battle is unavailable.",ephemeral=True);return
+                await i.followup.send("This battle is unavailable.",ephemeral=True);return
             try:action(battle)
-            except (BattleError,IndexError,AttributeError) as e:await i.response.send_message(str(e),ephemeral=True);return
+            except (BattleError,IndexError,AttributeError) as e:await i.followup.send(str(e),ephemeral=True);return
             done=battle.state!="active"
             if done:await self.sync_battle_player(battle)
             await self.save_battle(battle)
@@ -1499,45 +1526,48 @@ class Pokemon(PokemonNews,commands.Cog):
         else:
             items=conf.setdefault("items",{});items[ball_key]=int(items.get(ball_key,0))-1
 
+    @battle_input
     async def open_battle_bag(self,interaction,eid):
         battle=self.battles.get(eid)
         if not battle or battle.state!="active":
-            await interaction.response.send_message("This battle is unavailable.",ephemeral=True);return
+            await interaction.followup.send("This battle is unavailable.",ephemeral=True);return
         conf=await self.config.user(interaction.user).all();items=conf.get("items",{})
         inventory={"balls":int(conf.get("balls",0)),"great_ball":int(items.get("great_ball",0)),"ultra_ball":int(items.get("ultra_ball",0)),"potion":int(items.get("potion",0)),"revive":int(items.get("revive",0))}
-        await interaction.response.edit_message(view=BagView(self,eid,inventory))
+        await interaction.edit_original_response(view=BagView(self,eid,inventory))
 
+    @battle_input
     async def open_battle_medicine(self,interaction,eid,item_key):
         battle=self.battles.get(eid)
-        if not battle or battle.state!="active":await interaction.response.send_message("This battle is unavailable.",ephemeral=True);return
-        if battle.needs_switch:await interaction.response.send_message("Switch Pokemon first.",ephemeral=True);return
+        if not battle or battle.state!="active":await interaction.followup.send("This battle is unavailable.",ephemeral=True);return
+        if battle.needs_switch:await interaction.followup.send("Switch Pokemon first.",ephemeral=True);return
         conf=await self.config.user(interaction.user).all()
-        if int(conf.get("items",{}).get(item_key,0))<1:await interaction.response.send_message(f"You have no {item_key.title()}s.",ephemeral=True);return
+        if int(conf.get("items",{}).get(item_key,0))<1:await interaction.followup.send(f"You have no {item_key.title()}s.",ephemeral=True);return
         eligible=[]
         for pokemon in battle.party[:6]:
             hp=int(battle.party_hp.get(pokemon.instance_id,0));maximum=battle.max_hp(pokemon)
             if (item_key=="potion" and 0<hp<maximum) or (item_key=="revive" and hp<=0):eligible.append(pokemon)
         if not eligible:
             message="No conscious Pokemon needs healing." if item_key=="potion" else "No Pokemon has fainted."
-            await interaction.response.send_message(message,ephemeral=True);return
-        await interaction.response.edit_message(view=MedicineView(self,eid,item_key))
+            await interaction.followup.send(message,ephemeral=True);return
+        await interaction.edit_original_response(view=MedicineView(self,eid,item_key))
 
+    @battle_input
     async def use_battle_item(self,interaction,eid,item_key,index):
         battle=self.battles.get(eid)
-        if not battle:await interaction.response.send_message("This battle is unavailable.",ephemeral=True);return
+        if not battle:await interaction.followup.send("This battle is unavailable.",ephemeral=True);return
         async with self.lock(("battle",eid)),self.lock(("user",battle.user_id)):
             battle=self.battles.get(eid)
-            if not battle or battle.state!="active":await interaction.response.send_message("This encounter is over.",ephemeral=True);return
-            if battle.needs_switch:await interaction.response.send_message("Switch Pokemon first.",ephemeral=True);return
-            if item_key not in {"potion","revive"} or not 0<=index<len(battle.party):await interaction.response.send_message("That item choice is unavailable.",ephemeral=True);return
+            if not battle or battle.state!="active":await interaction.followup.send("This encounter is over.",ephemeral=True);return
+            if battle.needs_switch:await interaction.followup.send("Switch Pokemon first.",ephemeral=True);return
+            if item_key not in {"potion","revive"} or not 0<=index<len(battle.party):await interaction.followup.send("That item choice is unavailable.",ephemeral=True);return
             conf=await self.config.user(interaction.user).all();items=conf.setdefault("items",{})
-            if int(items.get(item_key,0))<1:await interaction.response.send_message(f"You have no {item_key.title()}s.",ephemeral=True);return
+            if int(items.get(item_key,0))<1:await interaction.followup.send(f"You have no {item_key.title()}s.",ephemeral=True);return
             pokemon=battle.party[index];maximum=battle.max_hp(pokemon);current=int(battle.party_hp.get(pokemon.instance_id,0))
             if item_key=="potion":
-                if current<=0 or current>=maximum:await interaction.response.send_message("That Pokemon cannot use a Potion now.",ephemeral=True);return
+                if current<=0 or current>=maximum:await interaction.followup.send("That Pokemon cannot use a Potion now.",ephemeral=True);return
                 healed=min(20,maximum-current);battle.party_hp[pokemon.instance_id]=current+healed;line=f"Used a Potion on {SPECIES[pokemon.species_id].name}. Restored {healed} HP."
             else:
-                if current>0:await interaction.response.send_message("That Pokemon has not fainted.",ephemeral=True);return
+                if current>0:await interaction.followup.send("That Pokemon has not fainted.",ephemeral=True);return
                 restored=max(1,maximum//2);battle.party_hp[pokemon.instance_id]=restored;battle.party_status[pokemon.instance_id]="";battle.party_status_turns[pokemon.instance_id]=0;line=f"Used a Revive on {SPECIES[pokemon.species_id].name}. Restored {restored} HP."
             if pokemon.instance_id==battle.player.instance_id:
                 battle.player_hp=battle.party_hp[pokemon.instance_id];battle.player_status=battle.party_status.get(pokemon.instance_id,"");battle.player_status_turns=battle.party_status_turns.get(pokemon.instance_id,0)
@@ -1551,28 +1581,29 @@ class Pokemon(PokemonNews,commands.Cog):
             await self.refresh_battle_interaction(interaction,battle)
             await self.mark_encounter_message_synced(eid)
 
+    @battle_input
     async def throw_ball(self,i,eid,ball_key="poke_ball"):
         battle=self.battles.get(eid)
         if not battle:
-            await i.response.send_message("This battle is unavailable.",ephemeral=True);return
+            await i.followup.send("This battle is unavailable.",ephemeral=True);return
         async with self.lock(("battle",eid)), self.lock(("user",battle.user_id)):
             battle=self.battles.get(eid)
             if not battle:
-                await i.response.send_message("This battle is unavailable.",ephemeral=True);return
+                await i.followup.send("This battle is unavailable.",ephemeral=True);return
             if battle.state!="active" or battle.needs_switch:
-                await i.response.send_message("Switch Pokemon first." if battle.needs_switch else "This encounter is over.",ephemeral=True);return
+                await i.followup.send("Switch Pokemon first." if battle.needs_switch else "This encounter is over.",ephemeral=True);return
             if battle.battle_kind=="gym":
-                await i.response.send_message("Poke Balls cannot be used in a trainer battle.",ephemeral=True);return
+                await i.followup.send("Poke Balls cannot be used in a trainer battle.",ephemeral=True);return
             policy=await self.config.all();eligible=await self.is_vip(i.user.id,policy);capacity=VIP_MAX_COLLECTION if eligible else MAX_COLLECTION
             conf=await self.config.user(i.user).all();self.apply_vip_monthly(conf,eligible,vip_pack_values(policy.get("vip_monthly_pack")));tx_key=f"{eid}:{battle.rolls}";tx=conf["transactions"].get(tx_key,{})
             ball_names={"poke_ball":"Poke Balls","great_ball":"Great Balls","ultra_ball":"Ultra Balls"}
-            if ball_key not in ball_names:await i.response.send_message("That Poke Ball is unavailable.",ephemeral=True);return
-            if self.ball_inventory(conf,ball_key)<1 and not tx.get("ball_charged"):await i.response.send_message(f"You have no {ball_names[ball_key]}.",ephemeral=True);return
+            if ball_key not in ball_names:await i.followup.send("That Poke Ball is unavailable.",ephemeral=True);return
+            if self.ball_inventory(conf,ball_key)<1 and not tx.get("ball_charged"):await i.followup.send(f"You have no {ball_names[ball_key]}.",ephemeral=True);return
             if not tx.get("ball_charged"):
                 self.consume_ball(conf,ball_key);tx["ball_charged"]=True;tx["ball_key"]=ball_key;conf["transactions"][tx_key]=tx
             first_registration=False
             try:caught=battle.throw_ball(ball_key)
-            except BattleError as e:await i.response.send_message(str(e),ephemeral=True);return
+            except BattleError as e:await i.followup.send(str(e),ephemeral=True);return
             if caught:
                 self.apply_battle_party(conf,battle)
                 identity=f"catch-{battle.user_id}-{eid}";pokemon=battle.caught(identity)
