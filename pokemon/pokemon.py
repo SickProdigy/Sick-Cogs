@@ -397,7 +397,7 @@ def battle_input(handler):
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
     archive_sprites = None
-    __version__="1.5.18";__author__="SickProdigy"
+    __version__="1.5.19";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -1337,7 +1337,11 @@ class Pokemon(PokemonNews,commands.Cog):
             e=discord.Embed(title=title,description=b.result or b.last_action,color=discord.Color.gold())
             if b.state in {"ran","lost"}:return e
             if self.archive_sprites is None:e.set_thumbnail(url=sprite(wild.id,shiny=b.wild_shiny))
-            if b.state=="caught":e.add_field(name="Caught Pokemon",value=f"{wild_name} · Lv. {b.wild_level}\nCaught: **{max(1,int(b.caught_count))}**",inline=True)
+            if b.state=="caught":
+                details = f"{wild_name} · Lv. {b.wild_level}\nCaught: **{max(1,int(b.caught_count))}**"
+                if b.collection_usage:
+                    details += f"\nCollection: **{b.collection_usage}**"
+                e.add_field(name="Caught Pokemon",value=details,inline=True)
             active_hp=b.player_hp if active.instance_id==b.player.instance_id else int(b.party_hp.get(active.instance_id,b.max_hp(active)))
             e.add_field(name=f"{player.name} HP",value=f"{active_hp}/{b.max_hp(active)}",inline=True)
             needed=experience_to_next(active.species_id,active.level)
@@ -1616,6 +1620,7 @@ class Pokemon(PokemonNews,commands.Cog):
                 conf["pokedex_seen"]=sorted(seen);conf["pokedex_caught"]=sorted(caught_ids)
                 rewards=self.record_battle_result(conf,battle)
                 battle.caught_count=self.pokedex_stat(conf,pokemon.species_id)["caught"]
+                battle.collection_usage = f"{len(conf['collection'])}/{capacity}"
                 if rewards:battle.result=(battle.result or "")+" Reward: "+"; ".join(rewards)+"."
                 if stored and len(conf["party"])<6 and identity not in conf["party"]:conf["party"].append(identity)
                 if not stored:battle.result=(battle.result or "")+f" Collection full at {capacity}; the catch counted toward your records, but the Pokemon was not stored."
@@ -3082,6 +3087,7 @@ class Pokemon(PokemonNews,commands.Cog):
                 if gym_key:
                     battle.initialize_opponents(GYMS[gym_key].team);battle.state="won";battle.wild_hp=0;battle.victory_player_id=battle.player.instance_id;battle.result=f"Gym Leader {GYMS[gym_key].leader} was defeated. Earned the {GYMS[gym_key].badge}!"
                 elif scene in {"caught","catch"}:
+                    battle.collection_usage = f"{len(owned)}/{await self.vip_capacity(ctx.author.id)}"
                     battle.state="caught";battle.last_ball="ultra_ball";battle.caught_count=1;battle.result=f"Gotcha! {SPECIES[wild_id].name} was caught!"
                 elif scene in {"victory","win"}:
                     battle.state="won";battle.wild_hp=0;battle.victory_player_id=battle.player.instance_id;battle.result=f"{ctx.author.display_name} defeated {SPECIES[wild_id].name}!"
