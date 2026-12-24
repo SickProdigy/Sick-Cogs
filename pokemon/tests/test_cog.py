@@ -621,10 +621,11 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         cog.config=SimpleNamespace(user=lambda user:section,encounters=encounters)
         cog.rendered_starter=AsyncMock(return_value=(discord.Embed(title="Trainer received Charmander!"),[]))
         cog.rendered_starter_choice=AsyncMock(return_value=(Pokemon.starter_embed(SimpleNamespace(display_name="Trainer")),[]))
-        response=SimpleNamespace(send_message=AsyncMock(),edit_message=AsyncMock())
-        interaction=SimpleNamespace(user=SimpleNamespace(id=42,display_name="Trainer"),response=response)
+        response=SimpleNamespace(defer=AsyncMock(),edit_message=AsyncMock())
+        interaction=SimpleNamespace(user=SimpleNamespace(id=42,display_name="Trainer"),response=response,followup=SimpleNamespace(send=AsyncMock()))
         await cog.claim(interaction,9)
-        sent=response.send_message.await_args.kwargs
+        response.defer.assert_awaited_once()
+        sent=interaction.followup.send.await_args.kwargs
         self.assertTrue(sent["ephemeral"])
         self.assertIsInstance(sent["view"],StarterView)
         self.assertEqual([item.label for item in sent["view"].children],["◀","Choose Bulbasaur","▶"])
@@ -664,7 +665,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         cog.locks, cog.battles = {}, {}
         cog.config = SimpleNamespace(encounters=encounters)
         reply = AsyncMock()
-        actor = SimpleNamespace(user=SimpleNamespace(id=42), response=SimpleNamespace(send_message=reply))
+        actor = SimpleNamespace(user=SimpleNamespace(id=42), response=SimpleNamespace(defer=AsyncMock()), followup=SimpleNamespace(send=reply))
         await cog.claim(actor, 9)
         reply.assert_awaited_once_with("This encounter timed out.", ephemeral=True)
         self.assertFalse(cog.battles)
@@ -693,7 +694,9 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
             if actor.user.id == winner:
                 actor.edit_original_response.assert_awaited_once()
             else:
-                actor.response.send_message.assert_awaited_once_with("This encounter was already claimed.", ephemeral=True)
+                actor.response.send_message.assert_awaited_once()
+                self.assertTrue(actor.response.send_message.await_args.kwargs["ephemeral"])
+                self.assertIn("updating", actor.response.send_message.await_args.args[0])
                 self.assertFalse(profiles[actor.user.id].value["pokedex_stats"])
         cog.rendered_battle.assert_awaited_once()
 
@@ -966,10 +969,10 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         current=battle();maximum=current.max_hp(current.player);current.player_hp=max(1,maximum-8);current.party_hp[current.player.instance_id]=current.player_hp
         conf={"collection":[current.player.raw()],"party":[current.player.instance_id],"items":{"potion":1,"revive":0}};section=StoredSection(conf)
         cog=Pokemon.__new__(Pokemon);cog.battles={1:current};cog.locks={};cog.config=SimpleNamespace(user=lambda user:section);cog.save_battle=AsyncMock();cog.clear_guild=AsyncMock();cog.mark_encounter_message_synced=AsyncMock();cog.rendered_battle=AsyncMock(return_value=(discord.Embed(),[]))
-        interaction=SimpleNamespace(user=SimpleNamespace(id=current.user_id),response=SimpleNamespace(send_message=AsyncMock(),edit_message=AsyncMock()))
+        interaction=SimpleNamespace(user=SimpleNamespace(id=current.user_id),response=SimpleNamespace(defer=AsyncMock()),edit_original_response=AsyncMock())
         previous_turn=current.turn;await cog.use_battle_item(interaction,1,"potion",0)
         self.assertEqual(section.value["items"]["potion"],0);self.assertEqual(current.turn,previous_turn+1);self.assertIn("Used a Potion",current.last_action)
-        cog.save_battle.assert_awaited_once();interaction.response.edit_message.assert_awaited_once()
+        cog.save_battle.assert_awaited_once();interaction.response.defer.assert_awaited_once();interaction.edit_original_response.assert_awaited_once()
 
     async def test_potion_and_revive_consume_inventory_atomically(self):
         PokemonCatalog(Path(__file__).parents[1] / "gen1.json").load()
@@ -1343,6 +1346,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
                 await cog.sync_battle_player(Battle.from_raw(current.raw()))
                 self.assertEqual(stored["badges"],[item.key for item in KANTO_GYMS[:index+1]])
                 self.assertEqual(current.result.count(gym.badge),1)
+                self.assertEqual("Johto Gyms and Mart stock unlocked!" in current.result,index==7)
         self.assertIsNone(next_gym(stored["badges"]))
         self.assertEqual(stored["pokedex_stats"]["109"]["defeated"],2)
         user=SimpleNamespace(display_name="Trainer",display_avatar=SimpleNamespace(url="https://example.com/avatar.png"))
@@ -1355,9 +1359,9 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
         cog=Pokemon.__new__(Pokemon);cog.battles={1:current};cog.locks={}
         view=BattleView(cog,1)
         self.assertEqual([item.label for item in view.children],["Fight","Pokemon","Bag","Run"])
-        interaction=SimpleNamespace(user=SimpleNamespace(id=current.user_id),response=SimpleNamespace(send_message=AsyncMock()))
+        interaction=SimpleNamespace(user=SimpleNamespace(id=current.user_id),response=SimpleNamespace(defer=AsyncMock()),followup=SimpleNamespace(send=AsyncMock()))
         await cog.throw_ball(interaction,1)
-        interaction.response.send_message.assert_awaited_once_with("Poke Balls cannot be used in a trainer battle.",ephemeral=True)
+        interaction.followup.send.assert_awaited_once_with("Poke Balls cannot be used in a trainer battle.",ephemeral=True)
 
     async def test_server_settings_lists_channels_and_spawn_progress(self):
         conf={"enabled":True,"channels":[10,20],"center_channel":30,"max_active_encounters":4,"concurrency_owner_override":False,"threshold_min":8,"threshold_max":15,"threshold":12,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"active_encounter":None,"activity":0,"pace":"normal","battle_timeout":1800,"spawn_mode":"activity"}

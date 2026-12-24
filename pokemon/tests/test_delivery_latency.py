@@ -62,9 +62,8 @@ class StatusTests(unittest.IsolatedAsyncioTestCase):
         with patch('pokemon.pokemon.BATTLE_RENDER_GRACE',0),patch('pokemon.pokemon.BATTLE_RENDER_LIMIT',0.01):
             await asyncio.wait_for(cog.refresh_battle_interaction(interaction,current),0.5)
         self.assertTrue(cancelled.is_set())
-        interaction.response.edit_message.assert_awaited_once()
-        self.assertEqual(interaction.response.edit_message.await_args.kwargs['attachments'],[])
-        interaction.edit_original_response.assert_not_awaited()
+        interaction.edit_original_response.assert_awaited_once()
+        self.assertEqual(interaction.edit_original_response.await_args.kwargs['attachments'],[])
 
     async def test_first_catch_notice_is_in_initial_saved_status_without_waiting_for_art(self):
         for already_caught in [False,True]:
@@ -82,12 +81,12 @@ class StatusTests(unittest.IsolatedAsyncioTestCase):
             async def blocked(battle):await asyncio.Event().wait()
             cog.rendered_battle=blocked
             interaction=SimpleNamespace(user=SimpleNamespace(id=current.user_id),
-                response=SimpleNamespace(edit_message=AsyncMock(),send_message=AsyncMock()),
+                response=SimpleNamespace(defer=AsyncMock()),
                 edit_original_response=AsyncMock(),followup=SimpleNamespace(send=AsyncMock()))
             def caught(battle,ball_key):battle.state='caught';battle.result='Caught successfully!';return True
             with patch.object(Battle,'throw_ball',caught),patch('pokemon.pokemon.BATTLE_RENDER_GRACE',0),patch('pokemon.pokemon.BATTLE_RENDER_LIMIT',0.01):
                 await cog.throw_ball(interaction,1)
-            initial=interaction.response.edit_message.await_args.kwargs['embed']
+            initial=interaction.edit_original_response.await_args.kwargs['embed']
             self.assertIn('Gotcha',initial.title)
             self.assertEqual('New Pokedex entry!' in initial.description,not already_caught)
             self.assertIn(current.wild_species_id,section.value['pokedex_caught'])
