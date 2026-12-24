@@ -5,7 +5,8 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock,patch
 from pokemon.gyms import REGION_GYMS,GYMS,gym_region,story_badges,campaign_unlocked,story_region
 from pokemon.league import league_unlocked
-from pokemon.pokemon import Pokemon,MART_ITEMS
+from pokemon.pokemon import Pokemon,MART_ITEMS,bag_entries
+from pokemon.navigation import MART_STOCK, mart_catalog
 from pokemon.models import OwnedPokemon
 from pokemon.tests.test_cog import StoredSection,StoredValue
 
@@ -13,6 +14,17 @@ ORDER=tuple(REGION_GYMS)
 KEYS=[g.key for gyms in REGION_GYMS.values() for g in gyms]
 
 class StoryTests(unittest.TestCase):
+    def test_catalog_tracks_ordered_story_progress(self):
+        keys = [key for group in MART_STOCK.values() for key in group]
+        self.assertCountEqual(keys, list(MART_ITEMS))
+        self.assertEqual(tuple(MART_STOCK), ORDER)
+        for count in range(41):
+            conf = {"badges": KEYS[:count], "gym_region": "kanto"}
+            stock = mart_catalog(MART_ITEMS, story_region(conf))
+            self.assertEqual(set(stock), {key for r in ORDER[:1+count//8] for key in MART_STOCK[r]})
+        legacy = {"badges": [*KEYS[:7], *KEYS[8:], "unknown", KEYS[0]], "gym_region": "unova"}
+        self.assertEqual(set(mart_catalog(MART_ITEMS, story_region(legacy))), set(MART_STOCK["kanto"]))
+
     def test_regions_unlock_at_each_eight_badge_boundary(self):
         for n in range(41):
             conf={'badges':KEYS[:n]}
@@ -65,12 +77,64 @@ class StoryFlowTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(success,message);withdraw.assert_awaited_once_with(user,MART_ITEMS['revive'][2]*quantity)
                 self.assertEqual(section.value['items']['revive'],quantity)
 
-    async def test_basic_supplies_and_other_departments_are_always_available(self):
-        for key in ('poke_ball','great_ball','ultra_ball','potion','revive','moon_stone','metal_coat','tm_thunderbolt'):
+    async def test_basic_supplies_and_kanto_items_are_always_available(self):
+        for key in ('poke_ball','great_ball','ultra_ball','potion','revive','moon_stone','tm_thunderbolt'):
             cog,section,user,guild=self.fixture()
             with patch('pokemon.pokemon.bank.get_currency_name',AsyncMock(return_value='Credits')),patch('pokemon.pokemon.bank.can_spend',AsyncMock(return_value=True)),patch('pokemon.pokemon.bank.withdraw_credits',AsyncMock()) as withdraw,patch('pokemon.pokemon.bank.get_balance',AsyncMock(return_value=1000)):
                 success,_=await cog.purchase_mart_item(user,guild,key,1)
             self.assertTrue(success,key);withdraw.assert_awaited_once_with(user,MART_ITEMS[key][2])
+
+    async def test_regional_purchases_recheck_before_charging_and_preserve_owned_items(self):
+        for count, key, region in ((8,"metal_coat","Johto"), (16,"oran_berry","Hoenn"),
+                                   (24,"dawn_stone","Sinnoh"), (32,"prism_scale","Unova")):
+            cog,section,user,guild=self.fixture(KEYS[:count-1])
+            section.value.update(gym_region="kanto", pay_day_credit=20)
+            section.value["items"][key]=1
+            before=copy.deepcopy(section.value)
+            self.assertIn(key, [item[0] for item in bag_entries(before)[0]])
+            with patch("pokemon.pokemon.bank") as bank:
+                bank.get_currency_name=AsyncMock(return_value="Credits")
+                bank.get_balance=AsyncMock(return_value=5000)
+                bank.can_spend=AsyncMock(return_value=True)
+                bank.withdraw_credits=AsyncMock()
+                success,message=await cog.purchase_mart_item(user,guild,key,2)
+                self.assertFalse(success)
+                self.assertIn(region,message)
+                interaction=SimpleNamespace(user=user,guild=guild,response=SimpleNamespace(defer=AsyncMock()),
+                                            followup=SimpleNamespace(send=AsyncMock()))
+                await cog.mart_button_purchase(interaction,key)
+                interaction.followup.send.assert_awaited_once()
+                bank.can_spend.assert_not_awaited()
+                bank.withdraw_credits.assert_not_awaited()
+                self.assertEqual(section.value,before)
+                section.value["badges"]=KEYS[:count]
+                success,message=await cog.purchase_mart_item(user,guild,key,2)
+                self.assertTrue(success,message)
+                bank.withdraw_credits.assert_awaited_once_with(user,2*MART_ITEMS[key][2]-20)
+                self.assertEqual(section.value["items"][key],3)
+
+    async def test_browse_filters_department_search_art_and_choices_before_pagination(self):
+        from pokemon.renderer import RenderError
+        cog,section,user,guild=self.fixture(KEYS[:7])
+        cog.renderer=SimpleNamespace(mart_card=AsyncMock(side_effect=RenderError("offline")))
+        with patch("pokemon.pokemon.bank") as bank:
+            bank.get_currency_name=AsyncMock(return_value="Credits")
+            bank.get_balance=AsyncMock(return_value=5000)
+            bank.is_global=AsyncMock(return_value=False)
+            embed,_,view=await cog.rendered_mart(user,guild,999,"evolution",selected_key="sun_stone")
+            self.assertEqual(view.page,0)
+            self.assertEqual(view.item_keys,{"moon_stone","leaf_stone","fire_stone","thunder_stone","water_stone"})
+            self.assertEqual(view.item_keys,{row[0] for row in cog.renderer.mart_card.await_args.args[0]})
+            self.assertEqual({o.value for o in view.children[0].options},{"supplies","evolution","machines","tutors"})
+            self.assertTrue(view.buy_button.disabled)
+            embed,_,view=await cog.rendered_mart(user,guild,department="berries")
+            self.assertIn("Hoenn",embed.description)
+            self.assertFalse(view.item_keys)
+            embed,_,view=await cog.rendered_mart(user,guild,department="machines",query="scald")
+            self.assertFalse(view.item_keys)
+            section.value["badges"]=KEYS[:32]
+            embed,_,view=await cog.rendered_mart(user,guild,department="machines",query="scald")
+            self.assertEqual(view.item_keys,{"tm_scald"})
 
     async def test_shop_has_all_basic_supplies_at_every_badge_count(self):
         from pokemon.renderer import RenderError

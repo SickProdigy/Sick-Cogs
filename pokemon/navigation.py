@@ -1,4 +1,19 @@
 """Shared menu and shop presentation pages."""
+import json
+from pathlib import Path
+
+from .regions import REGIONS
+
+# Each key appears once, under the first campaign that sells it.
+MART_STOCK = json.loads(Path(__file__).with_name("mart_stock.json").read_text(encoding="utf-8"))
+MART_REGION = {key: region for region, keys in MART_STOCK.items() for key in keys}
+
+
+def mart_catalog(catalog, frontier):
+    return {key: details for key, details in catalog.items()
+            if REGIONS[MART_REGION[key]] <= REGIONS[frontier]}
+
+
 MENU_PAGES=(
     ('Journey',(('party','Party','👥'),('collection','Collection','📦'),('pokedex','Pokedex','📕'),('bag','Bag','🎒'),('research','Research','📋'))),
     ('Challenges',(('gym','Gyms','🎖️'),('league','League','🏆'),('achievements','Goals','🏆'),('profile','Profile','🪪'))),
