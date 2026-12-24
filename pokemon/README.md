@@ -123,7 +123,7 @@ The Kanto/Johto completion batch includes 251 species, 16 Gyms, both Elite Fours
 
 ### Expanded held items and berries
 
-The Bag and Mart use 15-item image pages with trainer-only Previous/Next controls. Purchases refresh the current page. Field medicine and stones remain available while browsing; held items on crowded pages use a selector. Text purchases and `[p]poke hold <item_key> <slot-or-name>` / `[p]poke takeitem <slot-or-name>` remain available. Equipment changes reject active battles and trade reservations. Berries default to 100 credits; other added held items default to 5,000, with existing owner overrides preserved.
+The Bag shows six owned items per page and the Mart shows up to eight unlocked items per page with trainer-only Previous/Next controls. Purchases refresh the current page. Field medicine and stones remain available while browsing; held items on crowded pages use a selector. Text purchases and `[p]poke hold <item_key> <slot-or-name>` / `[p]poke takeitem <slot-or-name>` remain available. Equipment changes reject active battles and trade reservations. Berries default to 100 credits; other added held items default to 5,000, with existing owner overrides preserved.
 
 Supported items include type boosters, Choice Band (saved move lock and Struggle fallback), Leftovers, Shell Bell, Focus Band, Quick Claw, Scope Lens, Bright Powder/Lax Incense, Light Ball, Thick Club, Metal Powder, Lucky Punch/Stick, Macho Brace, Exp Share, Lucky Egg, Amulet Coin, Soothe Bell, Everstone, White Herb and Mental Herb. Everstone blocks level/trade evolution. Exp Share includes conscious holders in the existing equal-share experience pool; Lucky Egg multiplies its holder’s share. Amulet Coin doubles Pay Day credit when its holder participated; it does not invent trainer prize money. Soothe Bell boosts the cog’s battle/level friendship gains.
 
@@ -205,7 +205,7 @@ If a turn's scene takes more than half a second to render, the interaction first
 
 ### Shop departments and paged menu (1.4.46)
 
-`poke mart` opens the Supplies department, showing the basic items unlocked by story progress. The department selector separates Evolution, Held Items, Berries, TMs & HMs, and Tutors & Relearning. Each page shows at most eight items; Direct command search filters by item or move name. Selecting an item prepares it; press **Buy** to purchase one and retain the selection/department/page. Bulk purchases remain `poke buy <item> [quantity]`. Direct search: `poke mart machines thunderbolt`. This is a convenience department store adaptation; all shop stock is purchasable for credits without a badge requirement.
+`poke mart` opens Supplies. All trainers can buy Poké Balls, Great Balls, Ultra Balls, Potions and Revives immediately. The menu hides empty departments. Use the dropdown to browse or search a department by name with `poke mart machines thunderbolt`. Each page shows up to eight unlocked items.
 
 Returning trainers' `poke` menu has **Journey**, **Challenges**, and **Services** pages with Previous/Next controls. Services includes a separate six-entry paged **Commands** guide covering all visible player commands and subcommands. Style switching retains the current page, and all menu, guide and shop controls remain requester-only.
 
@@ -219,7 +219,19 @@ The Mart no longer has a Search/Clear button. Choose an item from the dropdown, 
 
 All fifteen starter choices begin in Kanto. Story campaigns unlock in order: Kanto → Johto → Hoenn → Sinnoh → Unova. Earn a region's eight Gym badges, then select the next with `poke gym region <region>`; the completed region's League remains available separately. League completion is not required to unlock the next Gym campaign. The profile footer reports ordered story progress out of 40, and Gym completion names the next campaign.
 
-Shop stock is independent of Gym progress. Poké Balls, Great Balls, Ultra Balls, Potions and Revives are available for configured credits from zero badges, and the other departments retain their stock and prices. Catching-focused trainers can buy better balls and recover their party without winning Gyms. Select an item, then press Buy repeatedly for one unit per click, or use the existing bulk command. Credit, Pay Day, quantity and refund checks still apply. Badge-based shop locks were considered and removed before release; Gym badges continue to unlock later story campaigns. No new badge supply rewards are introduced by this change.
+### Regional Mart stock (1.5.17)
+
+The Mart adds stock as soon as you finish each region’s eight Gyms. You can shop before pressing Enter for the next campaign, and you keep access when you travel back. The Gym victory message announces new stock. Earlier badges count automatically.
+
+| Stock added | Required progress | Examples |
+|---|---|---|
+| Kanto | Start | All basic supplies, Moon Stone, TM Thunderbolt |
+| Johto | Finish Kanto | Sun Stone, Metal Coat, King’s Rock |
+| Hoenn | Finish Johto | Heart Scale, berries, Deep Sea Tooth |
+| Sinnoh | Finish Hoenn | Dawn Stone, Dusk Stone, Shiny Stone, Razor Claw |
+| Unova | Finish Sinnoh | Prism Scale, TM Scald, TM Bulldoze |
+
+The same unlocks govern search, Buy and bulk `poke buy`. Prices, Pay Day credits and refunds work as before. Previously owned and rewarded items stay usable even if their department is locked. This is a custom progression system. The first region for each item is listed in `mart_stock.json`. Machines and tutor vouchers follow the move’s debut generation from [PokéAPI move data](https://github.com/PokeAPI/pokeapi/blob/acf7a9d3a061c6865648e8dc6ce970ae664962fc/data/v2/csv/moves.csv).
 
 Server generation/region settings still control only wild encounters: an all-generation server can spawn newer species, and those Pokémon may battle Kanto Gyms. Existing Pokémon, items, badges and League history are preserved. Already-owned or rewarded supplies remain usable regardless of purchase unlocks. Out-of-order badges earned before this change remain saved and count when earlier gaps are filled. A saved campaign selection beyond the unlocked story frontier displays/starts the earliest unfinished campaign without rewriting that selection or the badges. Already-running battles settle normally; an existing Johto League run can finish even if its profile predates the Kanto prerequisite. No profile reset or bulk data migration is performed.
 

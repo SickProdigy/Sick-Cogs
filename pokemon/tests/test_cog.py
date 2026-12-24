@@ -1343,6 +1343,7 @@ class CogAsyncTests(unittest.IsolatedAsyncioTestCase):
                 await cog.sync_battle_player(Battle.from_raw(current.raw()))
                 self.assertEqual(stored["badges"],[item.key for item in KANTO_GYMS[:index+1]])
                 self.assertEqual(current.result.count(gym.badge),1)
+                self.assertEqual("Johto Gyms and Mart stock unlocked!" in current.result,index==7)
         self.assertIsNone(next_gym(stored["badges"]))
         self.assertEqual(stored["pokedex_stats"]["109"]["defeated"],2)
         user=SimpleNamespace(display_name="Trainer",display_avatar=SimpleNamespace(url="https://example.com/avatar.png"))

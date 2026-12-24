@@ -17,7 +17,7 @@ from .archive_sprites import ArchiveSprites
 from .news import PokemonNews,weekend_status,shiny_status,event_description,initial_state
 from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
-from .navigation import MENU_PAGES,MART_DEPARTMENTS,menu_page,mart_page
+from .navigation import MENU_PAGES,MART_DEPARTMENTS,MART_REGION,menu_page,mart_catalog,mart_department,mart_page
 from .regions import REGION_LABELS,REGIONS,region_generations,generation_selection_label
 from .data import ENCOUNTER_LOCATIONS,SPECIES_HABITATS,EVOLUTIONS,MOVE_EVOLUTIONS,MOVES,MOVE_ACQUISITION,REGIONAL_CONTENT,SPECIES,legacy_moves_for_level,direct_moves_for_level,experience_to_next,generation_for,move_source_species,moves_for_level,sprite
 from .models import Battle,BattleError,OwnedPokemon,pokemon_max_hp
@@ -371,7 +371,7 @@ def repair_underleveled_evolution_moves(raw):
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
     archive_sprites = None
-    __version__="1.5.16";__author__="SickProdigy"
+    __version__="1.5.17";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -1477,11 +1477,15 @@ class Pokemon(PokemonNews,commands.Cog):
         rewards=self.record_battle_result(conf,battle);gym=GYMS.get(battle.gym_key) if battle.battle_kind=="gym" else None
         if gym and battle.state=="won":
             battle.result=(battle.result or "Victory!")+f" Gym Leader {gym.leader} was defeated."
+            previous_region=story_region(conf)
             badges=earned_badges(conf.get("badges",[]))
             if gym.key not in badges:
                 badges.append(gym.key)
                 battle.result+=f" Earned the {gym.badge}!"
             conf["badges"]=badges
+            frontier=story_region(conf)
+            if frontier != previous_region:
+                battle.result+=f" {frontier.title()} Gyms and Mart stock unlocked!"
         if rewards:battle.result=(battle.result or "")+" Reward: "+"; ".join(rewards)+"."
         await self.config.user_from_id(battle.user_id).set(conf)
     @staticmethod
@@ -2458,17 +2462,34 @@ class Pokemon(PokemonNews,commands.Cog):
 
     async def rendered_mart(self,user,guild,page=0,department='supplies',query='',selected_key=None):
         prices=mart_prices(await self.config.mart_prices());currency=await bank.get_currency_name(guild);balance=await bank.get_balance(user);scope='global' if await bank.is_global() else 'server-local'
-        entries,department,page,pages,query=mart_page(MART_ITEMS,department,page,query)
+        frontier = story_region(await self.config.user(user).all())
+        stock = mart_catalog(MART_ITEMS, frontier)
+        departments = {mart_department(key) for key in stock}
+        entries,department,page,pages,query=mart_page(stock,department,page,query)
         items=[(key,label,prices[key]) for key,label in entries];label=MART_DEPARTMENTS[department]
         lines=[f'**{name}** — {price:,} {currency}' for _,name,price in items]
         description=('\n'.join(lines) or 'No matching items. Search again or choose another department.')+f'\n\nBalance: **{balance:,} {currency}**'
         embed=discord.Embed(title=f'Poke Mart · {label}',description=description,color=discord.Color.gold())
-        embed.set_footer(text=f'{label} · Page {page+1}/{pages}'+(f' · Search: {query}' if query else '')+' · Choose an item, then press Buy. Each click buys one. Bulk: poke buy <item> [quantity].')
-        try:
-            image=await self.renderer.mart_card(items,balance,currency,scope,department=label);embed.description=None;embed.set_image(url='attachment://mart.png');files=[discord.File(image,filename='mart.png')]
-        except RenderError:files=[]
+        footer = [f"Stock through {frontier.title()}", f"Page {page+1}/{pages}"]
+        if query:
+            footer.append(f"Search: {query}")
+        if items:
+            footer.append("Buy one per click · Bulk: poke buy <item> [quantity]")
+        embed.set_footer(text=" · ".join(footer))
+        files = []
+        if department not in departments:
+            first = min((MART_REGION[key] for key in MART_ITEMS if mart_department(key)==department), key=REGIONS.get)
+            embed.description = f"{label} opens with {first.title()}. Earn all eight badges in each earlier region."
+        elif items:
+            try:
+                image=await self.renderer.mart_card(items,balance,currency,scope,department=label)
+                embed.description=None
+                embed.set_image(url='attachment://mart.png')
+                files=[discord.File(image,filename='mart.png')]
+            except RenderError:
+                pass
         options=[(key,f'{name} · {price:,} {currency}') for key,name,price in items]
-        return embed,files,MartView(self,user.id,options,page=page,pages=pages,department=department,query=query,selected_key=selected_key)
+        return embed,files,MartView(self,user.id,options,page=page,pages=pages,department=department,query=query,selected_key=selected_key,departments=departments)
 
     async def show_mart(self,interaction,department='supplies',page=0,query=''):
         await interaction.response.defer()
@@ -2481,6 +2502,9 @@ class Pokemon(PokemonNews,commands.Cog):
         prices=mart_prices(await self.config.mart_prices());total=prices[key]*quantity;currency=await bank.get_currency_name(guild);label=MART_ITEMS[key][0]
         async with self.lock(("user",user.id)):
             conf=copy.deepcopy(await self.config.user(user).all())
+            required = MART_REGION[key]
+            if not campaign_unlocked(conf, required):
+                return False, f"{label} unlocks with {required.title()} stock. {campaign_lock_message(conf, required)}"
             credit=min(total,max(0,int(conf.get("pay_day_credit",0))));cost=total-credit
             if cost and not await bank.can_spend(user,cost):
                 balance=await bank.get_balance(user);return False,f"You need **{cost:,} {currency}** after Pay Day credit but only have **{balance:,} {currency}**."
@@ -2508,6 +2532,8 @@ class Pokemon(PokemonNews,commands.Cog):
     async def pokemon_mart(self,ctx,department:str='supplies',*,search:str=''):
         """Browse shop departments or search for an item.
 
+        Earn all eight badges in a region to add the next region's stock.
+        Earlier stock stays available. Balls, Potions and Revives are always sold.
         Departments: supplies, evolution, held, berries, machines, tutors.
         Example: [p]poke mart machines thunderbolt. Choose an item, then press Buy;
         use [p]poke buy <item> [quantity] for bulk purchases. Prices are unchanged.
@@ -2520,7 +2546,7 @@ class Pokemon(PokemonNews,commands.Cog):
     @pokemon.command(name="buy")
     @commands.guild_only()
     async def pokemon_buy(self,ctx,*,purchase:str):
-        """Buy an item; spaces and an optional ending quantity are accepted."""
+        """Buy unlocked Mart stock by name, optionally followed by a quantity."""
         key,quantity=mart_purchase(purchase);success,message=await self.purchase_mart_item(ctx.author,ctx.guild,key,quantity);await ctx.send(message)
 
     @pokemon.group(name="use",invoke_without_command=True)

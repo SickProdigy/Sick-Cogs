@@ -253,8 +253,8 @@ class MartItemButton(discord.ui.Button):
         await self.cog.mart_button_purchase(interaction,self.key,page=getattr(self,"page",0))
 
 class MartDepartmentSelect(discord.ui.Select):
-    def __init__(self,cog,department):
-        super().__init__(placeholder='Choose a department',options=[discord.SelectOption(label=label,value=key,default=key==department) for key,label in MART_DEPARTMENTS.items()],row=0)
+    def __init__(self,cog,department,departments):
+        super().__init__(placeholder='Choose a department',options=[discord.SelectOption(label=label,value=key,default=key==department) for key,label in MART_DEPARTMENTS.items() if key in departments],row=0)
         self.cog=cog
     async def callback(self,interaction):await self.cog.show_mart(interaction,department=self.values[0])
 
@@ -287,11 +287,11 @@ class MartPageButton(discord.ui.Button):
     async def callback(self,interaction):await self.cog.show_mart(interaction,department=self.department,page=self.page,query=self.query)
 
 class MartView(discord.ui.View):
-    def __init__(self,cog,user_id,items,page=0,pages=1,department='supplies',query='',selected_key=None):
+    def __init__(self,cog,user_id,items,page=0,pages=1,department='supplies',query='',selected_key=None,departments=MART_DEPARTMENTS):
         super().__init__(timeout=180);self.cog=cog;self.user_id=user_id
         self.page=page;self.department=department;self.query=query;self.item_keys={key for key,_ in items}
         self.selected_key=selected_key if selected_key in self.item_keys else None
-        self.add_item(MartDepartmentSelect(cog,department));self.add_item(MartBuySelect(cog,items,self.selected_key))
+        self.add_item(MartDepartmentSelect(cog,department,departments));self.add_item(MartBuySelect(cog,items,self.selected_key))
         if pages>1:self.add_item(MartPageButton(cog,page-1,department,query,'Previous',page==0))
         self.buy_button=MartBuyButton(cog);self.buy_button.disabled=self.selected_key is None;self.add_item(self.buy_button)
         if pages>1:self.add_item(MartPageButton(cog,page+1,department,query,'Next',page>=pages-1))
