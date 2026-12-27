@@ -35,7 +35,7 @@ BATTLE_RENDER_GRACE=0.5
 BATTLE_RENDER_LIMIT=5.0
 TRAINER_AVATAR_TIMEOUT=1.0
 CONFIG_IDENTIFIER=813604927242
-GUILD={"wild_levels":None,"announcement_channel_id":None,"announcement_state":{},"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
+GUILD={"spawn_stats":{},"wild_levels":None,"announcement_channel_id":None,"announcement_state":{},"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
 USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"starter_species":None,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","league":{},"badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
 HM_MOVES={"cut","fly","surf","strength","flash","rock_smash","waterfall","dive"}
 MACHINE_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["machine"]})
@@ -128,6 +128,47 @@ def selected_pace(conf):
 
 def activity_weight(active_users):
     return 1+min(2,max(0,active_users-1))
+
+def record_spawn(stats, status, shiny, timestamp):
+    """Keep lifetime buckets and only the latest window of each event type."""
+    stats.setdefault("since", timestamp)
+    kind = "holiday" if status.get("holiday") else "weekend" if status["active"] else "normal"
+    counts = stats.setdefault(kind, {})
+    counts["total"] = counts.get("total", 0) + 1
+    counts["shiny"] = counts.get("shiny", 0) + int(shiny)
+    if status["active"]:
+        start = int(status["start"].timestamp())
+        if start > counts.get("start", 0):
+            counts.update(start=start, event_total=0, event_shiny=0)
+        if start == counts["start"]:
+            counts["event_total"] += 1
+            counts["event_shiny"] += int(shiny)
+
+
+def spawn_summary(stats, status):
+    def row(label, total, shiny):
+        rate = f" ({shiny / total:.2%})" if total else ""
+        return f"**{label}** · {total:,} wild · {shiny:,} shiny{rate}"
+
+    kinds = ("normal", "weekend", "holiday")
+    total = sum(stats.get(k, {}).get("total", 0) for k in kinds)
+    shiny = sum(stats.get(k, {}).get("shiny", 0) for k in kinds)
+    lines = [row("Server total", total, shiny)]
+    if status["active"]:
+        kind = "holiday" if status.get("holiday") else "weekend"
+        current = stats.get(kind, {})
+        if current.get("start") != int(status["start"].timestamp()):
+            current = {}
+        lines.append(row(f"This {kind}", current.get("event_total", 0), current.get("event_shiny", 0)))
+    for kind in kinds:
+        counts = stats.get(kind, {})
+        lines.append(row(kind.title(), counts.get("total", 0), counts.get("shiny", 0)))
+    if total:
+        lines.append(f"Automatic spawns since <t:{stats['since']}:f>. Manual spawns excluded.")
+    else:
+        lines.append("Tracking starts with the first automatic spawn. Manual spawns are excluded.")
+    return "\n".join(lines)
+
 
 def encounter_shiny(rng,odds=4096):
     return rng.randrange(odds)==0
@@ -924,7 +965,10 @@ class Pokemon(PokemonNews,commands.Cog):
         biome=str(conf.get("channel_biomes",{}).get(str(channel.id),"mixed")).casefold()
         if biome not in BIOMES:biome="mixed"
         chosen=rng.choices(pool,weights=[spawn_weight(item,policy["rarity_profile"],biome) for item in pool],k=1)[0]
-        sid=chosen.id;gender=encounter_gender(chosen,rng);shiny=True if force_shiny else encounter_shiny(rng,shiny_status(policy)["odds"]);backdrop=rng.randrange(len(ENCOUNTER_BACKDROPS))
+        sid=chosen.id;gender=encounter_gender(chosen,rng)
+        status = shiny_status(policy)
+        shiny = force_shiny or encounter_shiny(rng, status["odds"])
+        backdrop=rng.randrange(len(ENCOUNTER_BACKDROPS))
         embed,files = await self.rendered_open_encounter(sid,level,gender,backdrop,shiny,landmark=area.landmark)
         delivery=self.encounter_delivery(channel,conf) if automatic else {"allowed_mentions":discord.AllowedMentions.none()}
         msg=await channel.send(embed=embed,files=files,view=EncounterView(self,eid),**delivery)
@@ -938,6 +982,10 @@ class Pokemon(PokemonNews,commands.Cog):
         spawned_at=datetime.now(timezone.utc);section=self.config.guild(channel.guild)
         await section.last_spawn_at.set(spawned_at.isoformat())
         if conf.get("spawn_mode","timed")=="timed":await section.next_spawn_at.set(jittered_spawn_due(spawned_at,effective_timer_minutes(conf,policy)).isoformat())
+        if automatic and not force_shiny:
+            async with section.spawn_stats.all() as stats:
+                record_spawn(stats, status, shiny, int(spawned_at.timestamp()))
+
     @battle_input
     async def claim(self,i,eid):
         async with self.lock(("battle",eid)), self.lock(("user",i.user.id)), self.lock(("encounter",eid)), self.lock("encounters"):
@@ -3012,9 +3060,16 @@ class Pokemon(PokemonNews,commands.Cog):
             self.set_archive_client(client)
         await ctx.send("Private archive sprites enabled." if enabled else "Public sprite provider selected.")
 
+    @pokemon.command(name="spawnstats")
+    @commands.guild_only()
+    async def pokemon_spawnstats(self, ctx):
+        """Show this server's automatic wild and shiny counts by event."""
+        stats = await self.config.guild(ctx.guild).spawn_stats.all()
+        await ctx.send(spawn_summary(stats, shiny_status(await self.config.all())))
+
     @pokemon.command(name="events",aliases=["event"])
     async def pokemon_events(self,ctx):
-        """Show holiday/weekend timing and current shiny odds."""
+        """Show shiny odds and timing. See poke spawnstats for counts."""
         await ctx.send(event_description(shiny_status(await self.config.all())))
 
     @pokemon_owner_set.command(name="shinyodds")

@@ -265,6 +265,14 @@ to set the bot-wide defaults again. Choose 1, 2, 4, 8, 16, 32 or 64 times the no
 1/4,096 rate. Changes affect new wild encounters immediately, including during an
 active event. Changing a rate leaves both event switches unchanged.
 
+Use `[p]poke spawnstats` to see this server's automatic wild spawns and shinies.
+The percentages show observed results. `[p]poke events` shows the configured odds.
+Totals start at the first automatic spawn after installation or upgrade and survive
+reloads. Normal, weekend and holiday totals include all tracked periods. During
+an event, a separate line shows just that window. Each successful timed or activity
+spawn counts once, even if nobody claims it. Manual tests and restored cards
+do not add to the totals. Only aggregate counts and timestamps are stored.
+
 ### Shiny Weekend and announcements (1.5.0)
 
 The bot owner enables the recurring event with `[p]pokemonownerset shinyweekend true`.
