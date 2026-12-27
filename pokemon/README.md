@@ -257,11 +257,27 @@ Concurrent cache fills use separate temporary files. These measures reduce rende
 and storage delays within the cog; Discord or host-wide event-loop stalls can still
 increase observed delivery time. Collection, catch, XP and battle rules are unchanged.
 
+### Shiny odds (1.5.20)
+
+Bot owners can check both rates and switches with `[p]pokemonownerset shinyodds`.
+Use `[p]pokemonownerset shinyodds weekend 8` or `[p]pokemonownerset shinyodds holiday 32`
+to set the bot-wide defaults again. Choose 1, 2, 4, 8, 16, 32 or 64 times the normal
+1/4,096 rate. Changes affect new wild encounters immediately, including during an
+active event. Changing a rate leaves both event switches unchanged.
+
+Use `[p]poke spawnstats` to see this server's automatic wild spawns and shinies.
+The percentages show observed results. `[p]poke events` shows the configured odds.
+Totals start at the first automatic spawn after installation or upgrade and survive
+reloads. Normal, weekend and holiday totals include all tracked periods. During
+an event, a separate line shows just that window. Each successful timed or activity
+spawn counts once, even if nobody claims it. Manual tests and restored cards
+do not add to the totals. Only aggregate counts and timestamps are stored.
+
 ### Shiny Weekend and announcements (1.5.0)
 
 The bot owner enables the recurring event with `[p]pokemonownerset shinyweekend true`.
 Friday 5 PM through Monday midnight in America/New_York (Sunday night), new wild
-encounters have 4× shiny odds: 1/1,024 instead of 1/4,096. Daylight saving time is
+encounters default to 8× shiny odds (1/512). Daylight saving time is
 observed. The feature defaults off. `[p]poke events` shows current odds and timing.
 Existing encounters retain their original shiny roll; Eggs and starters are unaffected.
 
@@ -293,8 +309,8 @@ with daylight saving observed. Actual holiday dates are used, rather than substi
 weekday days off. Touching/overlapping windows join into one continuous event, so
 Christmas and New Year's run December 22 through January 4, ending January 5.
 
-New wild encounters get **8× shiny odds (1/512)** during holiday weeks, replacing
-rather than stacking with Shiny Weekend. Outside them, the weekend schedule or
+New wild encounters default to **32× shiny odds (1/128)** during holiday weeks.
+Holiday odds take priority over Shiny Weekend. Outside them, the weekend schedule or
 normal 1/4,096 odds resumes. `[p]poke events` shows current odds, holiday names,
 and the next holiday window. `[p]pokemonownerset shinyholiday false` disables the
 calendar. It defaults off. Announcement subscribers get automatic start/end notices;

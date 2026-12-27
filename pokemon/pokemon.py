@@ -15,7 +15,7 @@ from redbot.core import Config,bank,commands
 from redbot.core.utils.views import SetApiView
 from redbot.core.data_manager import cog_data_path
 from .archive_sprites import ArchiveSprites
-from .news import PokemonNews,weekend_status,shiny_status,event_description,initial_state
+from .news import SHINY_DEFAULTS, SHINY_MULTIPLIERS, describe_odds, event_odds, PokemonNews,weekend_status,shiny_status,event_description,initial_state
 from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
 from .navigation import MENU_PAGES,MART_DEPARTMENTS,MART_REGION,menu_page,mart_catalog,mart_department,mart_page
@@ -35,7 +35,7 @@ BATTLE_RENDER_GRACE=0.5
 BATTLE_RENDER_LIMIT=5.0
 TRAINER_AVATAR_TIMEOUT=1.0
 CONFIG_IDENTIFIER=813604927242
-GUILD={"wild_levels":None,"announcement_channel_id":None,"announcement_state":{},"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
+GUILD={"spawn_stats":{},"wild_levels":None,"announcement_channel_id":None,"announcement_state":{},"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
 USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"starter_species":None,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","league":{},"badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
 HM_MOVES={"cut","fly","surf","strength","flash","rock_smash","waterfall","dive"}
 MACHINE_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["machine"]})
@@ -69,7 +69,7 @@ def bag_entries(conf,page=0):
     pages=max(1,(len(entries)+BAG_PAGE_SIZE-1)//BAG_PAGE_SIZE);page=max(0,min(pages-1,page))
     return entries[page*BAG_PAGE_SIZE:(page+1)*BAG_PAGE_SIZE],page,pages
 
-GLOBAL={"archive_provider":{"origin":"","enabled":False},"shiny_holiday_enabled":False,"shiny_weekend_enabled":False,"pokemon_news_sequence":0,"pokemon_news_queue":[],"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2,3,4,5],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
+GLOBAL={**{f"shiny_{event}_multiplier": value for event, value in SHINY_DEFAULTS.items()},"archive_provider":{"origin":"","enabled":False},"shiny_holiday_enabled":False,"shiny_weekend_enabled":False,"pokemon_news_sequence":0,"pokemon_news_queue":[],"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2,3,4,5],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
 BOX_SIZE=30
 MAX_BOXES=8
 PARTY_SIZE=6
@@ -128,6 +128,47 @@ def selected_pace(conf):
 
 def activity_weight(active_users):
     return 1+min(2,max(0,active_users-1))
+
+def record_spawn(stats, status, shiny, timestamp):
+    """Keep lifetime buckets and only the latest window of each event type."""
+    stats.setdefault("since", timestamp)
+    kind = "holiday" if status.get("holiday") else "weekend" if status["active"] else "normal"
+    counts = stats.setdefault(kind, {})
+    counts["total"] = counts.get("total", 0) + 1
+    counts["shiny"] = counts.get("shiny", 0) + int(shiny)
+    if status["active"]:
+        start = int(status["start"].timestamp())
+        if start > counts.get("start", 0):
+            counts.update(start=start, event_total=0, event_shiny=0)
+        if start == counts["start"]:
+            counts["event_total"] += 1
+            counts["event_shiny"] += int(shiny)
+
+
+def spawn_summary(stats, status):
+    def row(label, total, shiny):
+        rate = f" ({shiny / total:.2%})" if total else ""
+        return f"**{label}** · {total:,} wild · {shiny:,} shiny{rate}"
+
+    kinds = ("normal", "weekend", "holiday")
+    total = sum(stats.get(k, {}).get("total", 0) for k in kinds)
+    shiny = sum(stats.get(k, {}).get("shiny", 0) for k in kinds)
+    lines = [row("Server total", total, shiny)]
+    if status["active"]:
+        kind = "holiday" if status.get("holiday") else "weekend"
+        current = stats.get(kind, {})
+        if current.get("start") != int(status["start"].timestamp()):
+            current = {}
+        lines.append(row(f"This {kind}", current.get("event_total", 0), current.get("event_shiny", 0)))
+    for kind in kinds:
+        counts = stats.get(kind, {})
+        lines.append(row(kind.title(), counts.get("total", 0), counts.get("shiny", 0)))
+    if total:
+        lines.append(f"Automatic spawns since <t:{stats['since']}:f>. Manual spawns excluded.")
+    else:
+        lines.append("Tracking starts with the first automatic spawn. Manual spawns are excluded.")
+    return "\n".join(lines)
+
 
 def encounter_shiny(rng,odds=4096):
     return rng.randrange(odds)==0
@@ -397,7 +438,7 @@ def battle_input(handler):
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
     archive_sprites = None
-    __version__="1.5.19";__author__="SickProdigy"
+    __version__="1.5.20";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -924,7 +965,10 @@ class Pokemon(PokemonNews,commands.Cog):
         biome=str(conf.get("channel_biomes",{}).get(str(channel.id),"mixed")).casefold()
         if biome not in BIOMES:biome="mixed"
         chosen=rng.choices(pool,weights=[spawn_weight(item,policy["rarity_profile"],biome) for item in pool],k=1)[0]
-        sid=chosen.id;gender=encounter_gender(chosen,rng);shiny=True if force_shiny else encounter_shiny(rng,shiny_status(policy)["odds"]);backdrop=rng.randrange(len(ENCOUNTER_BACKDROPS))
+        sid=chosen.id;gender=encounter_gender(chosen,rng)
+        status = shiny_status(policy)
+        shiny = force_shiny or encounter_shiny(rng, status["odds"])
+        backdrop=rng.randrange(len(ENCOUNTER_BACKDROPS))
         embed,files = await self.rendered_open_encounter(sid,level,gender,backdrop,shiny,landmark=area.landmark)
         delivery=self.encounter_delivery(channel,conf) if automatic else {"allowed_mentions":discord.AllowedMentions.none()}
         msg=await channel.send(embed=embed,files=files,view=EncounterView(self,eid),**delivery)
@@ -938,6 +982,10 @@ class Pokemon(PokemonNews,commands.Cog):
         spawned_at=datetime.now(timezone.utc);section=self.config.guild(channel.guild)
         await section.last_spawn_at.set(spawned_at.isoformat())
         if conf.get("spawn_mode","timed")=="timed":await section.next_spawn_at.set(jittered_spawn_due(spawned_at,effective_timer_minutes(conf,policy)).isoformat())
+        if automatic and not force_shiny:
+            async with section.spawn_stats.all() as stats:
+                record_spawn(stats, status, shiny, int(spawned_at.timestamp()))
+
     @battle_input
     async def claim(self,i,eid):
         async with self.lock(("battle",eid)), self.lock(("user",i.user.id)), self.lock(("encounter",eid)), self.lock("encounters"):
@@ -3012,14 +3060,42 @@ class Pokemon(PokemonNews,commands.Cog):
             self.set_archive_client(client)
         await ctx.send("Private archive sprites enabled." if enabled else "Public sprite provider selected.")
 
+    @pokemon.command(name="spawnstats")
+    @commands.guild_only()
+    async def pokemon_spawnstats(self, ctx):
+        """Show this server's automatic wild and shiny counts by event."""
+        stats = await self.config.guild(ctx.guild).spawn_stats.all()
+        await ctx.send(spawn_summary(stats, shiny_status(await self.config.all())))
+
     @pokemon.command(name="events",aliases=["event"])
     async def pokemon_events(self,ctx):
-        """Show holiday/weekend timing and current shiny odds."""
+        """Show shiny odds and timing. See poke spawnstats for counts."""
         await ctx.send(event_description(shiny_status(await self.config.all())))
+
+    @pokemon_owner_set.command(name="shinyodds")
+    async def shiny_odds_setting(self, ctx, event: str = None, multiplier: int = None):
+        """View bot-wide rates or set shinyodds weekend 8 or shinyodds holiday 32.
+
+        Choose 1, 2, 4, 8, 16, 32 or 64. Only new wild encounters change.
+        Use shinyweekend and shinyholiday to switch events on or off.
+        """
+        if event is not None:
+            event = event.lower()
+            if event not in SHINY_DEFAULTS or multiplier not in SHINY_MULTIPLIERS:
+                await ctx.send("Use shinyodds weekend 8 or shinyodds holiday 32. "
+                               "Allowed multipliers are " + ", ".join(map(str, SHINY_MULTIPLIERS)) + ".")
+                return
+            await getattr(self.config, f"shiny_{event}_multiplier").set(multiplier)
+        policy = await self.config.all()
+        lines = ["**Bot-wide shiny odds** · Normal 1/4,096"]
+        for name in SHINY_DEFAULTS:
+            state = "enabled" if policy.get(f"shiny_{name}_enabled") else "disabled"
+            lines.append(f"{name.title()} ({state}) · {describe_odds(event_odds(policy, name))}")
+        await ctx.send("\n".join(lines))
 
     @pokemon_owner_set.command(name="shinyweekend")
     async def shiny_weekend_setting(self,ctx,enabled:bool=None):
-        """Enable or disable the recurring bot-wide 4x Shiny Weekend."""
+        """Enable or disable the recurring bot-wide Shiny Weekend (default 8x)."""
         if enabled is not None:
             try:weekend_status(enabled)
             except ZoneInfoNotFoundError:
@@ -3030,7 +3106,7 @@ class Pokemon(PokemonNews,commands.Cog):
 
     @pokemon_owner_set.command(name="shinyholiday")
     async def shiny_holiday_setting(self,ctx,enabled:bool=None):
-        """Enable automatic annual U.S. holiday weeks with 8x shiny odds.
+        """Enable automatic annual U.S. holiday weeks with adjustable shiny odds (default 32x).
 
         True enables the recurring calendar; false disables it. No dates needed.
         Includes the 11 recurring federal holidays plus Valentine's Day, Easter,
