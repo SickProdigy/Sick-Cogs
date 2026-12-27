@@ -15,7 +15,7 @@ from redbot.core import Config,bank,commands
 from redbot.core.utils.views import SetApiView
 from redbot.core.data_manager import cog_data_path
 from .archive_sprites import ArchiveSprites
-from .news import PokemonNews,weekend_status,shiny_status,event_description,initial_state
+from .news import SHINY_DEFAULTS, SHINY_MULTIPLIERS, describe_odds, event_odds, PokemonNews,weekend_status,shiny_status,event_description,initial_state
 from .catalog import CatalogError,PokemonCatalog
 from .catalog_versions import CATALOG_VERSIONS
 from .navigation import MENU_PAGES,MART_DEPARTMENTS,MART_REGION,menu_page,mart_catalog,mart_department,mart_page
@@ -69,7 +69,7 @@ def bag_entries(conf,page=0):
     pages=max(1,(len(entries)+BAG_PAGE_SIZE-1)//BAG_PAGE_SIZE);page=max(0,min(pages-1,page))
     return entries[page*BAG_PAGE_SIZE:(page+1)*BAG_PAGE_SIZE],page,pages
 
-GLOBAL={"archive_provider":{"origin":"","enabled":False},"shiny_holiday_enabled":False,"shiny_weekend_enabled":False,"pokemon_news_sequence":0,"pokemon_news_queue":[],"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2,3,4,5],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
+GLOBAL={**{f"shiny_{event}_multiplier": value for event, value in SHINY_DEFAULTS.items()},"archive_provider":{"origin":"","enabled":False},"shiny_holiday_enabled":False,"shiny_weekend_enabled":False,"pokemon_news_sequence":0,"pokemon_news_queue":[],"schema":21,"next_encounter":1,"encounters":{},"pokedex_default_style":"retro","encounter_timeout":900,"minimum_encounter_timeout":60,"maximum_encounter_timeout":900,"allowed_generations":[1,2,3,4,5],"minimum_threshold":8,"minimum_cooldown":120,"rarity_profile":"friendly","allow_special_species":False,"mart_prices":{key:value[2] for key,value in MART_ITEMS.items()},"center_cooldown":1800,"maximum_concurrency":5,"minimum_timer":15,"next_trade":1,"trades":{},"vip_guild_id":None,"vip_role_id":None,"vip_monthly_pack":{"balls":20,"great_ball":5,"ultra_ball":2,"potion":10,"revive":3}}
 BOX_SIZE=30
 MAX_BOXES=8
 PARTY_SIZE=6
@@ -397,7 +397,7 @@ def battle_input(handler):
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
     archive_sprites = None
-    __version__="1.5.19";__author__="SickProdigy"
+    __version__="1.5.20";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -3017,9 +3017,30 @@ class Pokemon(PokemonNews,commands.Cog):
         """Show holiday/weekend timing and current shiny odds."""
         await ctx.send(event_description(shiny_status(await self.config.all())))
 
+    @pokemon_owner_set.command(name="shinyodds")
+    async def shiny_odds_setting(self, ctx, event: str = None, multiplier: int = None):
+        """View bot-wide rates or set shinyodds weekend 8 or shinyodds holiday 32.
+
+        Choose 1, 2, 4, 8, 16, 32 or 64. Only new wild encounters change.
+        Use shinyweekend and shinyholiday to switch events on or off.
+        """
+        if event is not None:
+            event = event.lower()
+            if event not in SHINY_DEFAULTS or multiplier not in SHINY_MULTIPLIERS:
+                await ctx.send("Use shinyodds weekend 8 or shinyodds holiday 32. "
+                               "Allowed multipliers are " + ", ".join(map(str, SHINY_MULTIPLIERS)) + ".")
+                return
+            await getattr(self.config, f"shiny_{event}_multiplier").set(multiplier)
+        policy = await self.config.all()
+        lines = ["**Bot-wide shiny odds** · Normal 1/4,096"]
+        for name in SHINY_DEFAULTS:
+            state = "enabled" if policy.get(f"shiny_{name}_enabled") else "disabled"
+            lines.append(f"{name.title()} ({state}) · {describe_odds(event_odds(policy, name))}")
+        await ctx.send("\n".join(lines))
+
     @pokemon_owner_set.command(name="shinyweekend")
     async def shiny_weekend_setting(self,ctx,enabled:bool=None):
-        """Enable or disable the recurring bot-wide 4x Shiny Weekend."""
+        """Enable or disable the recurring bot-wide Shiny Weekend (default 8x)."""
         if enabled is not None:
             try:weekend_status(enabled)
             except ZoneInfoNotFoundError:
@@ -3030,7 +3051,7 @@ class Pokemon(PokemonNews,commands.Cog):
 
     @pokemon_owner_set.command(name="shinyholiday")
     async def shiny_holiday_setting(self,ctx,enabled:bool=None):
-        """Enable automatic annual U.S. holiday weeks with 8x shiny odds.
+        """Enable automatic annual U.S. holiday weeks with adjustable shiny odds (default 32x).
 
         True enables the recurring calendar; false disables it. No dates needed.
         Includes the 11 recurring federal holidays plus Valentine's Day, Easter,
