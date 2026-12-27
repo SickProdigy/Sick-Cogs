@@ -28,13 +28,29 @@ class WeekendTests(unittest.TestCase):
             self.assertEqual((status['end'].timestamp()-status['start'].timestamp())/3600, hours)
         self.assertTrue(weekend_status(True, at('2026-07-03T21:00:00'))['active'])
 
+    def test_custom_event_display_and_roll(self):
+        policy = dict(shiny_weekend_enabled=True, shiny_holiday_enabled=True,
+                      shiny_weekend_multiplier=4, shiny_holiday_multiplier=16)
+        weekend = shiny_status(policy, at("2026-12-19T12:00:00"))
+        holiday = shiny_status(policy, at("2026-12-26T12:00:00"))
+        self.assertIn("4× (1/1,024)", event_description(weekend))
+        self.assertIn("16× (1/256)", event_description(weekend))
+        self.assertIn("16× (1/256)", event_description(holiday))
+        limits = []
+        rng = SimpleNamespace(randrange=lambda limit: limits.append(limit) or 1)
+        for status in (weekend, holiday):
+            self.assertFalse(encounter_shiny(rng, status["odds"]))
+        self.assertEqual(limits, [1024, 256])
+        policy["shiny_holiday_multiplier"] = 0
+        self.assertEqual(shiny_status(policy, at("2026-12-26T12:00:00"))["odds"], 128)
+
     def test_disabled_and_custom_roll(self):
         self.assertEqual(weekend_status(False)['odds'], 4096)
         limits = []
         rng = SimpleNamespace(randrange=lambda limit: limits.append(limit) or 0)
-        self.assertTrue(encounter_shiny(rng, 1024))
+        self.assertTrue(encounter_shiny(rng, 512))
         self.assertTrue(encounter_shiny(rng))
-        self.assertEqual(limits, [1024, 4096])
+        self.assertEqual(limits, [512, 4096])
 
 
 class HolidayTests(unittest.TestCase):
@@ -64,15 +80,15 @@ class HolidayTests(unittest.TestCase):
         start, end = holiday_window(date(2026, 11, 11))
         self.assertEqual(start.isoformat(), "2026-11-08T00:00:00-05:00")
         self.assertEqual(end.isoformat(), "2026-11-15T00:00:00-05:00")
-        for stamp, odds in [("2026-11-08T04:59:59", 1024), ("2026-11-08T05:00:00", 512),
-                            ("2026-11-14T23:00:00", 512), ("2026-11-15T04:59:59", 512),
-                            ("2026-11-15T05:00:00", 1024)]:
+        for stamp, odds in [("2026-11-08T04:59:59", 512), ("2026-11-08T05:00:00", 128),
+                            ("2026-11-14T23:00:00", 128), ("2026-11-15T04:59:59", 128),
+                            ("2026-11-15T05:00:00", 512)]:
             with self.subTest(stamp=stamp):
                 self.assertEqual(shiny_status(policy, at(stamp))["odds"], odds)
 
     def test_calendar_works_without_weekends_and_can_be_disabled(self):
         policy = {"shiny_holiday_enabled": True, "shiny_weekend_enabled": False}
-        self.assertEqual(shiny_status(policy, at("2026-11-14T23:00:00"))["odds"], 512)
+        self.assertEqual(shiny_status(policy, at("2026-11-14T23:00:00"))["odds"], 128)
         self.assertEqual(shiny_status(policy, at("2026-11-15T05:00:00"))["odds"], 4096)
         policy["shiny_holiday_enabled"] = False
         self.assertEqual(shiny_status(policy, at("2026-11-14T23:00:00"))["odds"], 4096)
@@ -85,7 +101,7 @@ class HolidayTests(unittest.TestCase):
         self.assertIn("Next automatic Shiny Holiday", event_description(before))
         self.assertIn("Christmas Day", event_description(before))
         active = shiny_status(policy, at("2026-12-25T12:00:00"))
-        self.assertIn("1/512", event_description(active))
+        self.assertIn("1/128", event_description(active))
         self.assertIn("do not stack", event_description(active))
         after = shiny_status(policy, at("2027-01-05T05:00:00"))
         self.assertIn("Martin Luther King Jr. Day", event_description(after))
@@ -101,7 +117,7 @@ class HolidayTests(unittest.TestCase):
         self.assertEqual(christmas["end"], new_year["end"])
         self.assertIn("Christmas Day", christmas["holiday"])
         self.assertIn("New Year's Day", christmas["holiday"])
-        self.assertEqual(shiny_status(policy, at("2027-01-05T04:59:59"))["odds"], 512)
+        self.assertEqual(shiny_status(policy, at("2027-01-05T04:59:59"))["odds"], 128)
         self.assertEqual(shiny_status(policy, at("2027-01-05T05:00:00"))["odds"], 4096)
 
     def test_dst_is_calendar_based_and_easter_has_known_dates(self):
@@ -205,13 +221,13 @@ class NewsTests(unittest.IsolatedAsyncioTestCase):
         await self.cog.deliver_pokemon_news(self.guild, self.policy, during)
         await self.cog.deliver_pokemon_news(self.guild, self.policy, during)
         self.assertEqual(self.channel.send.await_count, 1)
-        self.assertIn("1/512", self.channel.send.await_args.kwargs['embed'].description)
+        self.assertIn("1/128", self.channel.send.await_args.kwargs['embed'].description)
         await self.cog.deliver_pokemon_news(self.guild, self.policy, after)
         await self.cog.deliver_pokemon_news(self.guild, self.policy, after)
         self.assertEqual(self.channel.send.await_count, 2)
         text = self.channel.send.await_args.kwargs['embed'].description
         self.assertIn("Shiny Holiday has ended", text)
-        self.assertIn("1/1,024", text)
+        self.assertIn("1/512", text)
         self.assertNotIn("1/4,096", text)
 
     async def test_subscription_mid_holiday_skips_start_and_retries_end(self):
@@ -246,11 +262,33 @@ class NewsTests(unittest.IsolatedAsyncioTestCase):
         await self.cog.deliver_pokemon_news(self.guild, self.policy, during)
         text = self.channel.send.await_args.kwargs['embed'].description
         self.assertIn('Shiny Holiday has ended', text)
-        self.assertIn('1/1,024', text)
-        self.assertNotIn('1/512', text)
+        self.assertIn('1/512', text)
+        self.assertNotIn('1/128', text)
 
 
 class HolidayCommandTests(unittest.IsolatedAsyncioTestCase):
+    async def test_owner_can_read_and_set_independent_rates(self):
+        from pokemon.tests.test_cog import StoredValue
+        weekend, holiday = StoredValue(8), StoredValue(32)
+        cog = Pokemon.__new__(Pokemon)
+        cog.config = SimpleNamespace(shiny_weekend_multiplier=weekend, shiny_holiday_multiplier=holiday,
+            all=AsyncMock(side_effect=lambda: dict(shiny_weekend_enabled=True,
+                shiny_weekend_multiplier=weekend.value, shiny_holiday_multiplier=holiday.value)))
+        ctx = SimpleNamespace(send=AsyncMock())
+        command = Pokemon.shiny_odds_setting.callback
+        await command(cog, ctx)
+        self.assertIn("Weekend (enabled) · 8× (1/512)", ctx.send.await_args.args[0])
+        self.assertIn("Holiday (disabled) · 32× (1/128)", ctx.send.await_args.args[0])
+        for name, value in [("holiday", 0), ("weekend", 3), ("weekend", 128), ("other", 4), ("holiday", None)]:
+            await command(cog, ctx, name, value)
+            self.assertIn("Allowed multipliers", ctx.send.await_args.args[0])
+        self.assertEqual((weekend.value, holiday.value), (8, 32))
+        await command(cog, ctx, "Holiday", 64)
+        self.assertEqual((weekend.value, holiday.value), (8, 64))
+        await command(cog, ctx, "weekend", 1)
+        self.assertIn("Weekend (enabled) · 1× (1/4,096)", ctx.send.await_args.args[0])
+        self.assertIn("Holiday (disabled) · 64× (1/64)", ctx.send.await_args.args[0])
+
     async def test_enable_status_and_disable_need_no_date(self):
         from pokemon.tests.test_cog import StoredValue
         stored = StoredValue(False)

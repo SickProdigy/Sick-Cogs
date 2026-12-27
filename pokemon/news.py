@@ -9,10 +9,23 @@ import discord
 from discord.ext import tasks
 
 log = logging.getLogger("red.sick-cogs.Pokemon.news")
-RELEASE_NOTES = {"1.5.3": "Earned Kanto badges now show color and unearned badges appear as silhouettes. Collection party management now stays in one panel. Party changes refresh in place with the same page and sort; Back, Keep and Release return to your collection.", "1.5.1": "Enable automatic annual U.S. Shiny Holiday weeks with 8× wild shiny odds (1/512), automatic start/end, and server announcement notices.", "1.5.0": "Shiny Weekend adds 4× shiny odds from Friday 5 PM through Sunday night (U.S. Eastern). Servers can subscribe to event and Pokémon update announcements."}
+SHINY_DEFAULTS = {"weekend": 8, "holiday": 32}
+SHINY_MULTIPLIERS = (1, 2, 4, 8, 16, 32, 64)
+RELEASE_NOTES = {"1.5.20": "Shiny Weekend now defaults to 8× and Shiny Holiday to 32×. Bot owners can adjust both. Check poke events for current odds.", "1.5.3": "Earned Kanto badges now show color and unearned badges appear as silhouettes. Collection party management now stays in one panel. Party changes refresh in place with the same page and sort; Back, Keep and Release return to your collection.", "1.5.1": "Enable automatic annual U.S. Shiny Holiday weeks with 8× wild shiny odds (1/512), automatic start/end, and server announcement notices.", "1.5.0": "Shiny Weekend adds 4× shiny odds from Friday 5 PM through Sunday night (U.S. Eastern). Servers can subscribe to event and Pokémon update announcements."}
 
 
-def weekend_status(enabled=False, now=None):
+def event_odds(policy, event):
+    multiplier = policy.get(f"shiny_{event}_multiplier")
+    if type(multiplier) is not int or multiplier not in SHINY_MULTIPLIERS:
+        multiplier = SHINY_DEFAULTS[event]
+    return 4096 // multiplier
+
+
+def describe_odds(odds):
+    return f"{4096 // odds}× (1/{odds:,})"
+
+
+def weekend_status(enabled=False, now=None, odds=4096 // SHINY_DEFAULTS["weekend"]):
     now = now or datetime.now(timezone.utc)
     if not enabled:
         return {"active": False, "event": None, "odds": 4096}
@@ -25,7 +38,7 @@ def weekend_status(enabled=False, now=None):
         end += timedelta(days=7)
     active = start <= local < end
     return {"active": active, "event": start.date().isoformat() if active else None,
-            "odds": 1024 if active else 4096, "start": start, "end": end}
+            "odds": odds if active else 4096, "start": start, "end": end}
 
 
 def nth_weekday(year, month, weekday, occurrence):
@@ -98,38 +111,40 @@ def holiday_periods(year):
 def shiny_status(policy, now=None):
     now = now or datetime.now(timezone.utc)
     holiday_enabled = policy.get("shiny_holiday_enabled", False)
+    holiday_odds = event_odds(policy, "holiday")
     upcoming = None
     if holiday_enabled:
         local = now.astimezone(ZoneInfo("America/New_York"))
         for start, end, names in holiday_periods(local.year):
             if start <= now < end:
-                return {"active": True, "event": "holiday:" + start.date().isoformat(), "odds": 512,
+                return {"active": True, "event": "holiday:" + start.date().isoformat(), "odds": holiday_odds,
                         "holiday": ", ".join(names), "start": start, "end": end}
             if now < start:
                 upcoming = (", ".join(names), start, end)
                 break
-    status = weekend_status(policy.get("shiny_weekend_enabled", False), now)
+    status = weekend_status(policy.get("shiny_weekend_enabled", False), now, event_odds(policy, "weekend"))
     status["holiday_enabled"] = holiday_enabled
     if upcoming:
         status["upcoming_holiday"] = upcoming
+        status["holiday_odds"] = holiday_odds
     return status
 
 
 def event_description(status):
     if status.get("holiday"):
-        return (f"**Shiny Holiday is live: {status['holiday']}!** Shiny odds are **8× higher: 1/512**. "
+        return (f"**Shiny Holiday is live: {status['holiday']}!** Shiny odds are **{describe_odds(status['odds'])}**. "
                 f"Ends <t:{int(status['end'].timestamp())}:F>.\n"
-                "The holiday bonus replaces the weekend bonus; they do not stack.")
+                "Holiday and weekend bonuses do not stack. Holiday odds apply.")
     if "start" not in status:
         text = "Shiny Weekend is disabled. Normal shiny odds: **1/4,096**."
     else:
         boundary = status["end"] if status["active"] else status["start"]
-        text = (("**Shiny Weekend is live!** Shiny odds are **4× higher: 1/1,024**. Ends " if status["active"] else
+        text = ((f"**Shiny Weekend is live!** Shiny odds are **{describe_odds(status['odds'])}**. Ends " if status["active"] else
                  "Normal shiny odds: **1/4,096**. Next Shiny Weekend starts ") +
                 f"<t:{int(boundary.timestamp())}:F>.\nEvery Friday at 5 PM through Monday at midnight, U.S. Eastern (daylight saving observed).")
     if status.get("upcoming_holiday"):
         holiday, start, end = status["upcoming_holiday"]
-        text += (f"\nNext automatic Shiny Holiday ({holiday}): **8× odds, 1/512**, "
+        text += (f"\nNext automatic Shiny Holiday ({holiday}): **{describe_odds(status['holiday_odds'])}**, "
                  f"<t:{int(start.timestamp())}:F> to <t:{int(end.timestamp())}:F>.")
     if not status.get("holiday_enabled"):
         text += "\nAutomatic U.S. Shiny Holidays are disabled."
