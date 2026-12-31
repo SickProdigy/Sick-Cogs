@@ -14,6 +14,7 @@ from discord.ext import tasks
 from redbot.core import Config,bank,commands
 from redbot.core.utils.views import SetApiView
 from redbot.core.data_manager import cog_data_path
+from .themes import BATTLE_STYLES, battle_style
 from .archive_sprites import ArchiveSprites
 from .news import SHINY_DEFAULTS, SHINY_MULTIPLIERS, describe_odds, event_odds, PokemonNews,weekend_status,shiny_status,event_description,initial_state
 from .catalog import CatalogError,PokemonCatalog
@@ -36,7 +37,7 @@ BATTLE_RENDER_LIMIT=5.0
 TRAINER_AVATAR_TIMEOUT=1.0
 CONFIG_IDENTIFIER=813604927242
 GUILD={"spawn_stats":{},"wild_levels":None,"announcement_channel_id":None,"announcement_state":{},"enabled":False,"channels":[],"activity":0,"threshold":12,"threshold_min":8,"threshold_max":15,"active_encounter":None,"encounter_timeout":900,"encounter_owner_override":False,"battle_timeout":900,"spawn_cooldown":120,"last_spawn_at":None,"generations":[1],"pace":"normal","center_channel":None,"center_cooldown":None,"spawn_mode":"timed","spawn_profile":"balanced","timer_minutes":30,"next_spawn_at":None,"expired_card_mode":"delete","max_active_encounters":2,"concurrency_owner_override":False,"timer_owner_override":False,"notification_mode":"silent","notification_role_id":None,"quiet_timezone":None,"quiet_start":None,"quiet_end":None,"channel_biomes":{}}
-USER={"collection":[],"party":[],"balls":10,"starter_chosen":False,"starter_species":None,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","league":{},"badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
+USER={"battle_style":"gba","collection":[],"party":[],"balls":10,"starter_chosen":False,"starter_species":None,"transactions":{},"pokedex_seen":[],"pokedex_caught":[],"pokedex_style":"default","trainer_card_style":"retro","gym_region":"kanto","league":{},"badges":[],"items":{"potion":5,"revive":2,"great_ball":3,"ultra_ball":1},"center_last_at":None,"pay_day_credit":0,"daycare":{"parents":[],"eggs":[],"progress":0,"sequence":0},"pokedex_stats":{},"recorded_battles":[],"achievement_rewards":[],"daily_research":{},"menu_style":"retro","vip_reward_month":None}
 HM_MOVES={"cut","fly","surf","strength","flash","rock_smash","waterfall","dive"}
 MACHINE_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["machine"]})
 TUTOR_MOVES=sorted({key for entry in MOVE_ACQUISITION.values() for key in entry["tutor"]})
@@ -438,7 +439,7 @@ def battle_input(handler):
 class Pokemon(PokemonNews,commands.Cog):
     """Catch globally owned Pokemon in opt-in guild channels."""
     archive_sprites = None
-    __version__="1.5.20";__author__="SickProdigy"
+    __version__="1.5.21";__author__="SickProdigy"
     def __init__(self,bot):
         self.bot=bot;self.config=Config.get_conf(self,identifier=CONFIG_IDENTIFIER,force_registration=True)
         self.config.register_guild(**GUILD);self.config.register_user(**USER);self.config.register_global(**GLOBAL)
@@ -1023,6 +1024,7 @@ class Pokemon(PokemonNews,commands.Cog):
             if not any((item.current_hp if item.current_hp is not None else pokemon_max_hp(item))>0 for item in party):
                 await i.followup.send("Your party has fainted. Visit a Pokemon Center or use a Revive.",ephemeral=True);return
             wild=SPECIES[raw["species_id"]];content_generation=generation_for(int(raw["species_id"]));catalog_version=CATALOG_VERSIONS.for_generation(content_generation,bundled=content_generation<=2).key;battle=Battle(eid,i.user.id,raw["guild_id"],raw["channel_id"],raw["message_id"],owned,raw["species_id"],raw["level"],Battle.stat(owned,"hp"),wild.hp+raw["level"]*2,seed=random.SystemRandom().randrange(1,2**31),wild_gender=raw.get("gender","unknown"),content_generation=content_generation,catalog_version=catalog_version,wild_shiny=bool(raw.get("shiny",False)),trainer_name=str(getattr(i.user,"display_name",getattr(i.user,"name","Trainer")))[:24]);battle.initialize_party(party);battle.wild_hp=battle.wild_max_hp
+            battle.battle_style = battle_style(user.get("battle_style"))
             battle.effects["landmark"] = raw.get("landmark")
             if any(member.species_id == 290 for member in party):
                 battle.effects["collection_capacity"] = await self.vip_capacity(i.user.id)
@@ -1142,14 +1144,14 @@ class Pokemon(PokemonNews,commands.Cog):
             embed,files=await self.rendered_expired_encounter(raw);await message.edit(content=None,embed=embed,attachments=files,view=None)
         except (discord.Forbidden,discord.NotFound,discord.HTTPException,KeyError,TypeError,ValueError):pass
 
-    async def rendered_progression(self,pokemon,evolved_from=None,move_key=None,pending=False):
+    async def rendered_progression(self,pokemon,evolved_from=None,move_key=None,pending=False,*,style="gba"):
         species=SPECIES[pokemon.species_id]
         if evolved_from:title=f"{SPECIES[evolved_from].name} evolved!";description=f"Congratulations! Your {SPECIES[evolved_from].name} evolved into {species.name}!"
         elif pending:title=f"{species.name} wants to learn {MOVES[move_key].name}!";description="Choose one move to forget, or give up learning the new move."
         else:title=f"{species.name} learned {MOVES[move_key].name}!";description=f"{species.name} can now use {MOVES[move_key].name}."
         embed=discord.Embed(title=title,description=description,color=discord.Color.gold())
         try:
-            image=await self.renderer.progression(pokemon,evolved_from,move_key,pending);embed.set_image(url="attachment://progression.png")
+            image=await self.renderer.progression(pokemon,evolved_from,move_key,pending,battle_style(style));embed.set_image(url="attachment://progression.png")
             return embed,[discord.File(image,filename="progression.png")]
         except RenderError:
             log.exception("Progression rendering failed");return embed,[]
@@ -1303,14 +1305,14 @@ class Pokemon(PokemonNews,commands.Cog):
             pokemon=party.get(event.get("instance_id"))
             if not pokemon:continue
             if event.get("evolved_from"):
-                embed,files=await self.rendered_progression(pokemon,evolved_from=event["evolved_from"])
+                embed,files=await self.rendered_progression(pokemon,evolved_from=event["evolved_from"],style=battle.battle_style)
                 await interaction.followup.send(embed=embed,files=files)
             for move in event.get("learned_moves",[]):
-                embed,files=await self.rendered_progression(pokemon,move_key=move)
+                embed,files=await self.rendered_progression(pokemon,move_key=move,style=battle.battle_style)
                 await interaction.followup.send(embed=embed,files=files)
             pending=event.get("pending_moves",[])
             if pending:
-                move=pending[0];embed,files=await self.rendered_progression(pokemon,move_key=move,pending=True)
+                move=pending[0];embed,files=await self.rendered_progression(pokemon,move_key=move,pending=True,style=battle.battle_style)
                 await interaction.followup.send(embed=embed,files=files,view=MoveLearnView(self,battle.user_id,pokemon,move))
 
     async def resolve_move_choice(self,interaction,identity,new_move,forgotten):
@@ -1346,18 +1348,18 @@ class Pokemon(PokemonNews,commands.Cog):
             conf["collection"]=[pokemon.raw() if item.get("instance_id")==identity else item for item in conf["collection"]]
             await self.config.user(interaction.user).set(conf)
         if evolved_from:
-            embed, files = await self.rendered_progression(pokemon, evolved_from=evolved_from)
+            embed, files = await self.rendered_progression(pokemon, evolved_from=evolved_from,style=conf.get("battle_style"))
             await interaction.response.edit_message(embed=embed, attachments=files, view=None)
             if pokemon.pending_moves:
                 next_move = pokemon.pending_moves[0]
-                embed, files = await self.rendered_progression(pokemon, move_key=next_move, pending=True)
+                embed, files = await self.rendered_progression(pokemon, move_key=next_move, pending=True,style=conf.get("battle_style"))
                 await interaction.followup.send(embed=embed, files=files, view=MoveLearnView(self, interaction.user.id, pokemon, next_move))
             return
         if pokemon.pending_moves:
-            next_move=pokemon.pending_moves[0];embed,files=await self.rendered_progression(pokemon,move_key=next_move,pending=True)
+            next_move=pokemon.pending_moves[0];embed,files=await self.rendered_progression(pokemon,move_key=next_move,pending=True,style=conf.get("battle_style"))
             await interaction.response.edit_message(embed=embed,attachments=files,view=MoveLearnView(self,interaction.user.id,pokemon,next_move));return
         if learned:
-            embed,files=await self.rendered_progression(pokemon,move_key=new_move)
+            embed,files=await self.rendered_progression(pokemon,move_key=new_move,style=conf.get("battle_style"))
             await interaction.response.edit_message(embed=embed,attachments=files,view=None)
         else:
             embed=discord.Embed(title=f"{SPECIES[pokemon.species_id].name} did not learn {MOVES[new_move].name}.",color=discord.Color.gold())
@@ -2131,13 +2133,15 @@ class Pokemon(PokemonNews,commands.Cog):
     async def send_trade_evolution_cards(self,interaction,record):
         events=record.get("evolutions",[])
         if not events:return
-        collections=[]
-        for user_id in (record["offerer_id"],record["recipient_id"]):collections.extend((await self.config.user_from_id(int(user_id)).all()).get("collection",[]))
-        owned={raw.get("instance_id"):raw for raw in collections}
+        owned = {}
+        for user_id in (record["offerer_id"],record["recipient_id"]):
+            profile = await self.config.user_from_id(int(user_id)).all()
+            for item in profile.get("collection", []):
+                owned[item.get("instance_id")] = (item, profile.get("battle_style"))
         for event in events:
-            raw=owned.get(event.get("instance_id"))
+            raw, style = owned.get(event.get("instance_id"), (None, None))
             if not raw:continue
-            pokemon=OwnedPokemon.from_raw(raw);embed,files=await self.rendered_progression(pokemon,evolved_from=int(event["from"]))
+            pokemon=OwnedPokemon.from_raw(raw);embed,files=await self.rendered_progression(pokemon,evolved_from=int(event["from"]),style=style)
             try:await interaction.followup.send(embed=embed,files=files)
             except discord.HTTPException:log.exception("Trade evolution card could not be delivered",extra={"trade_id":record.get("trade_id")})
 
@@ -2340,7 +2344,7 @@ class Pokemon(PokemonNews,commands.Cog):
         success,message,owned=await self.teach_owned_move(ctx.author,method.casefold(),move,identifier)
         if not success:await ctx.send(message);return
         key=move.casefold().replace("-","_").replace(" ","_");pending=key in owned.pending_moves
-        embed,files=await self.rendered_progression(owned,move_key=key,pending=pending)
+        embed,files=await self.rendered_progression(owned,move_key=key,pending=pending,style=(await self.config.user(ctx.author).all()).get("battle_style"))
         await ctx.send(content=message,embed=embed,files=files,view=MoveLearnView(self,ctx.author.id,owned,key) if pending else None)
 
     @pokemon.command(name="moves")
@@ -2349,7 +2353,7 @@ class Pokemon(PokemonNews,commands.Cog):
         conf=await self.config.user(ctx.author).all()
         pokemon=next((OwnedPokemon.from_raw(raw) for raw in conf.get("collection",[]) if raw.get("pending_moves")),None)
         if not pokemon:await ctx.send("None of your Pokemon are waiting to learn a move.");return
-        move=pokemon.pending_moves[0];embed,files=await self.rendered_progression(pokemon,move_key=move,pending=True)
+        move=pokemon.pending_moves[0];embed,files=await self.rendered_progression(pokemon,move_key=move,pending=True,style=conf.get("battle_style"))
         await ctx.send(embed=embed,files=files,view=MoveLearnView(self,ctx.author.id,pokemon,move))
 
     async def rendered_bag(self,user,conf=None,page=0):
@@ -2529,7 +2533,7 @@ class Pokemon(PokemonNews,commands.Cog):
     async def use_field_stone_interaction(self,interaction,item_key,identifier):
         success,message,pokemon,event=await self.apply_evolution_stone(interaction.user,item_key,identifier)
         if not success:await interaction.response.send_message(message,ephemeral=True);return
-        embed,files=await self.rendered_progression(pokemon,evolved_from=event["from"]);embed.description+=f" {message}"
+        embed,files=await self.rendered_progression(pokemon,evolved_from=event["from"],style=(await self.config.user(interaction.user).all()).get("battle_style"));embed.description+=f" {message}"
         await interaction.response.edit_message(content=None,embed=embed,attachments=files,view=FieldEvolutionResultView(self,interaction.user.id))
 
     @pokemon.command(name="achievements",aliases=["goals"])
@@ -2644,7 +2648,7 @@ class Pokemon(PokemonNews,commands.Cog):
         key=mart_item_key(stone)
         success,message,pokemon,event=await self.apply_evolution_stone(ctx.author,key,identifier)
         if not success:await ctx.send(message);return
-        embed,files=await self.rendered_progression(pokemon,evolved_from=event["from"]);embed.description+=f" {message}";await ctx.send(embed=embed,files=files)
+        embed,files=await self.rendered_progression(pokemon,evolved_from=event["from"],style=(await self.config.user(ctx.author).all()).get("battle_style"));embed.description+=f" {message}";await ctx.send(embed=embed,files=files)
 
     @pokemon_use.command(name="potion")
     async def use_potion(self,ctx,identifier:str):
@@ -2939,6 +2943,7 @@ class Pokemon(PokemonNews,commands.Cog):
                 for owned in party:collection[owned.instance_id]["in_league"]=True;owned.in_league=True
             lead=party[0];first_species,first_level=gym.team[0]
             battle=Battle(eid,user.id,guild.id,channel.id,0,lead,first_species,first_level,Battle.stat(lead,"hp"),1,seed=random.SystemRandom().randrange(1,2**31),battle_kind="gym",gym_key=gym.key,content_generation=REGIONS[gym.region],catalog_version=CATALOG_VERSIONS.for_generation(REGIONS[gym.region],bundled=True).key,trainer_name=str(getattr(user,"display_name",getattr(user,"name","Trainer")))[:24])
+            battle.battle_style = battle_style(conf.get("battle_style"))
             battle.initialize_party(party);battle.initialize_opponents(gym.team,TRAINER_LOADOUTS.get(gym.key));battle.effects["gym_portrait"]=gym_portrait_key(gym)
             if any(member.species_id == 290 for member in party):
                 battle.effects["collection_capacity"] = await self.vip_capacity(user.id)
@@ -2971,6 +2976,48 @@ class Pokemon(PokemonNews,commands.Cog):
         target=user or ctx.author;conf=await self.config.user(target).all()
         embed,files=await self.rendered_trainer_card(target,conf)
         await ctx.send(embed=embed,files=files)
+
+    @pokemon.command(name="battlestyle")
+    async def pokemon_battle_style(self, ctx, choice: str = None, preview: str = None):
+        """View, preview or select your battle graphics.
+
+        Choose gb (monochrome), gbc (limited colors), gba (full color)
+        or ds (landscapes). Try [p]poke battlestyle preview ds first.
+        Shared spawns stay in color. Changes apply to your next battle.
+        """
+        section = self.config.user(ctx.author)
+        choices = " · ".join(f"{key.upper()} ({label})" for key,label in BATTLE_STYLES.items())
+        if choice is None:
+            current = battle_style((await section.all()).get("battle_style"))
+            await ctx.send(f"Battle style: **{current.upper()}**\n{choices}\nTry `{ctx.clean_prefix}poke battlestyle preview ds`.")
+            return
+        testing = choice.casefold() == "preview"
+        style = (preview or "").casefold() if testing else choice.casefold()
+        if style not in BATTLE_STYLES or (preview and not testing):
+            await ctx.send("Choose a battle style: " + choices)
+            return
+        if not testing:
+            async with self.lock(("user",ctx.author.id)):
+                await section.battle_style.set(style)
+            await ctx.send(f"Your next battle will use **{style.upper()}** graphics.")
+            return
+        party = BattleRenderer.trainer_party(await section.all())
+        if not party:
+            await ctx.send("Add a Pokemon to your party to preview battles.")
+            return
+        lead = party[0]
+        hp = pokemon_max_hp(lead)
+        sample = Battle(0,ctx.author.id,0,0,0,lead,lead.species_id,lead.level,hp,hp,
+                        seed=1,wild_shiny=True,battle_style=style)
+        sample.wild_hp = sample.wild_max_hp
+        sample.last_action = "Preview only. The opposing Pokemon is shiny."
+        try:
+            image = await self.renderer.battle(sample)
+        except RenderError:
+            await ctx.send("Could not load the preview sprites. Your setting is unchanged.")
+            return
+        await ctx.send(f"**{style.upper()} preview** · Use `{ctx.clean_prefix}poke battlestyle {style}` to save.",
+                       file=discord.File(image,filename="battle-preview.png"))
 
     @pokemon.command(name="menustyle")
     async def menu_style(self,ctx,style:str=None):
@@ -3159,6 +3206,8 @@ class Pokemon(PokemonNews,commands.Cog):
             else:
                 gym_key=scene if scene in COMPLETED_GYMS else "";wild_id=GYMS[gym_key].species_id if gym_key else pokemon.species_id;wild_level=GYMS[gym_key].level if gym_key else pokemon.level
                 battle=Battle(0,ctx.author.id,ctx.guild.id,ctx.channel.id,0,party[0],wild_id,wild_level,pokemon_max_hp(party[0]),max(1,SPECIES[wild_id].hp+wild_level*2),seed=1,battle_kind="gym" if gym_key else "wild",gym_key=gym_key,trainer_name=ctx.author.display_name)
+                battle.battle_style = battle_style(conf.get("battle_style"))
+                battle.wild_shiny = not gym_key and pokemon.shiny
                 battle.initialize_party(party);battle.participants=[item.instance_id for item in party]
                 if gym_key:
                     battle.initialize_opponents(GYMS[gym_key].team);battle.state="won";battle.wild_hp=0;battle.victory_player_id=battle.player.instance_id;battle.result=f"Gym Leader {GYMS[gym_key].leader} was defeated. Earned the {GYMS[gym_key].badge}!"

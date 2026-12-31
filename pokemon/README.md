@@ -199,6 +199,20 @@ Move metadata and EV yields: [PokeAPI API data](https://github.com/PokeAPI/api-d
 
 All 24 Hoenn/Sinnoh/Unova badges use the regional badge PNGs from [Trainer Cards Studio](https://github.com/jonbarrow/trainercards.studio/tree/master/public/images/badges). Missing Sinnoh/Unova portraits use a static frame from [archived PokéRogue trainer atlases](https://github.com/pagefaultgames/pokerogue/tree/aae40d224658415f394723f8c114b4c5c53b7518/public/images/trainer); extraction coordinates and sources are recorded in `assets/regional-art.json`. Striaton's portrait follows the selected leader; Opelucid shows Drayden and Iris. These are Pokémon artwork, owned by their respective rights holders. Assets are bundled locally, so rendering does not fetch them from those repositories.
 
+### Battle graphics (1.5.21)
+
+Run `[p]poke battlestyle` to see your current choice. Try `[p]poke battlestyle preview ds`
+to see your lead facing a shiny version of its species without saving or starting a fight.
+Use `[p]poke battlestyle ds` to save. Available settings are `gb` (four gray shades),
+`gbc` (limited palette), `gba` (full color, default) and `ds` (landscapes with dark HP panels).
+A four-point star marks shiny combatants even in monochrome.
+
+Shared wild cards stay in color. New wild and Gym battles remember the trainer’s
+choice through switches, results and reloads. Older saved battles use GBA. Menu
+style and campaign progress are independent. Themes use the same cached species
+sprites and original scenery across all five regions. GBA and DS terrain follows
+the first matching type of the opposing species and has no effect on battle rules.
+
 ### Catch results
 
 **Caught** counts catches of that species. **Collection** shows how many Pokémon you own after the catch, including your party, out of 246 slots (486 for VIPs). When the collection is full, the catch still counts toward your records and the card explains that the Pokémon was not stored.

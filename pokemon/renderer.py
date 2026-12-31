@@ -1,4 +1,4 @@
-"""Bounded Pokemon encounter and retro battle rendering."""
+"""Bounded Pokemon encounter and handheld battle rendering."""
 
 import asyncio
 import io
@@ -18,7 +18,7 @@ from .evolution import HELD_ITEMS
 from .gyms import GYM_LEADER_ASSETS,GYMS,REGION_GYMS,earned_badges,gym_leader_image
 from .league import TRAINERS
 from .gyms import gym_region
-from .themes import regional_menu
+from .themes import battlefield, finish_card, regional_menu, sparkle
 from .navigation import MENU_PAGES,menu_page
 
 SPRITE_HOST = "raw.githubusercontent.com"
@@ -293,10 +293,10 @@ class BattleRenderer:
         try:return await self._render(self._pokemon_center_sync,party,data,trainer_name,complete)
         except (OSError,ValueError) as exc:raise RenderError("Pokemon Center rendering failed.") from exc
 
-    async def progression(self,pokemon,evolved_from=None,move_key=None,pending=False):
+    async def progression(self,pokemon,evolved_from=None,move_key=None,pending=False,style="gba"):
         current=await self.get_sprite(pokemon.species_id,shiny=pokemon.shiny)
         previous=await self.get_sprite(evolved_from,shiny=pokemon.shiny) if evolved_from else None
-        try:return await self._render(self._progression_sync,pokemon,current,previous,evolved_from,move_key,pending)
+        try:return await self._render(self._progression_sync,pokemon,current,previous,evolved_from,move_key,pending,style)
         except (OSError,ValueError) as exc:raise RenderError("Progression rendering failed.") from exc
 
     async def battle(self, battle, avatar_data=None):
@@ -673,7 +673,7 @@ class BattleRenderer:
         badge=labels.get(battle.gym_key,"Gym Badge");canvas=Image.new("RGB",(800,450),(229,214,145));draw=ImageDraw.Draw(canvas)
         for y in range(450):
             ratio=y/449;draw.line((0,y,800,y),fill=(int(244-49*ratio),int(232-58*ratio),int(174-69*ratio)))
-        draw.rounded_rectangle((24,20,776,430),22,fill=(250,243,205),outline=RETRO[0],width=5)
+        draw.rounded_rectangle((24,20,776,430),22,fill="#e3f4ff" if battle.battle_style=="ds" else (250,243,205),outline=RETRO[0],width=5)
         title_font=ImageFont.load_default(size=36);draw.text((400-int(draw.textlength(badge,font=title_font))//2,42),badge,fill=RETRO[0],font=title_font)
 
         self._trainer_portrait(canvas,draw,avatar_data,center=(135,145),diameter=108)
@@ -701,7 +701,7 @@ class BattleRenderer:
         if leader:canvas.paste(leader,(665-leader.width//2,322-leader.height),leader)
         draw.rounded_rectangle((48,350,752,410),12,fill=RETRO[5],outline=RETRO[0],width=4)
         self._dialogue(draw,battle.result or f"{badge} earned!",(70,360),width=76,size=16)
-        return self._save(canvas)
+        return self._save(finish_card(canvas, battle.battle_style))
 
     def _battle_result_sync(self,battle,data,avatar_data=None,ball_data=None,participant_data=None):
         wild=SPECIES[battle.wild_species_id];message=self.battle_result_text(battle)
@@ -712,38 +712,39 @@ class BattleRenderer:
             draw.ellipse((465,190,750,255),fill=RETRO[2],outline=RETRO[0],width=4)
             draw.ellipse((55,300,390,390),fill=RETRO[2],outline=RETRO[0],width=4)
             heading="WILD POKEMON ESCAPED!" if getattr(battle,"escape_reason","") else "GOT AWAY SAFELY!";draw.text((400,45),heading,fill=RETRO[0],font=ImageFont.load_default(size=32),anchor="mt")
-            image=self._retro(self._open(data,(220,185),trim=True,upscale=True))
+            image=self._open(data,(220,185),trim=True,upscale=True)
+            if battle.wild_shiny: sparkle(draw,495,122)
             sprite_left=625-image.width//2
             canvas.paste(image,(sprite_left,245-image.height),image)
             draw.rectangle((0,390,800,450),fill=RETRO[5],outline=RETRO[0],width=5)
             self._dialogue(draw,message,(20,400))
-            return self._save(canvas)
+            return self._save(finish_card(canvas, battle.battle_style))
 
         if battle.state=="lost":
             canvas=Image.new("RGB",(800,450),RETRO[5]);draw=ImageDraw.Draw(canvas)
             for y in range(0,360,12):draw.line((0,y,800,y),fill=RETRO[4])
             draw.ellipse((465,190,750,255),fill=RETRO[2],outline=RETRO[0],width=4)
             draw.ellipse((55,300,390,390),fill=RETRO[2],outline=RETRO[0],width=4)
-            image=self._retro(self._open(data,(210,185),trim=True,upscale=True))
+            image=self._open(data,(210,185),trim=True,upscale=True)
             sprite_left=595-image.width//2;sprite_top=220-image.height
             if not battle.gym_key:
                 center_y=min(sprite_top+image.height//2-12,150)
                 for start_y,end_y in ((center_y-16,center_y-8),(center_y,center_y),(center_y+16,center_y+8)):
                     draw.line((sprite_left-70,start_y,sprite_left-10,end_y),fill=RETRO[1],width=5)
             canvas.paste(image,(sprite_left,sprite_top),image)
-            self._status_box(draw,(40,35),wild.name,battle.wild_level,battle.wild_hp,battle.wild_max_hp,battle.wild_status,battle.wild_gender)
+            self._status_box(draw,(40,35),wild.name,battle.wild_level,battle.wild_hp,battle.wild_max_hp,battle.wild_status,battle.wild_gender,shiny=battle.wild_shiny,style=battle.battle_style)
             if battle.state=="lost":
                 draw.rounded_rectangle((430,275,750,345),12,fill=RETRO[7],outline=RETRO[0],width=4)
                 label="CHALLENGE LOST" if battle.gym_key else "ESCAPED"
                 draw.text((474,298),label,fill=RETRO[0],font=ImageFont.load_default(size=20 if battle.gym_key else 24))
             draw.rectangle((0,390,800,450),fill=RETRO[5],outline=RETRO[0],width=5)
             self._dialogue(draw,message,(20,400))
-            return self._save(canvas)
+            return self._save(finish_card(canvas, battle.battle_style))
 
         canvas=Image.new("RGB",(800,450),(229,214,145));draw=ImageDraw.Draw(canvas)
         for y in range(450):
             ratio=y/449;draw.line((0,y,800,y),fill=(int(244-49*ratio),int(232-58*ratio),int(174-69*ratio)))
-        draw.rounded_rectangle((24,20,776,430),22,fill=(250,243,205),outline=RETRO[0],width=5)
+        draw.rounded_rectangle((24,20,776,430),22,fill="#e3f4ff" if battle.battle_style=="ds" else (250,243,205),outline=RETRO[0],width=5)
         has_avatar=self._trainer_portrait(canvas,draw,avatar_data) if battle.state=="caught" else False
         pokemon_x=525 if has_avatar else 400
         if battle.state=="caught":
@@ -751,6 +752,7 @@ class BattleRenderer:
             draw.text((400-int(draw.textlength(heading,font=heading_font))//2,42),heading,fill=RETRO[0],font=heading_font)
             draw.ellipse((pokemon_x-155,225,pokemon_x+155,330),fill=(182,168,89),outline=RETRO[0],width=4)
             image=self._open(data,(230,190),trim=True,upscale=True);canvas.paste(image,(pokemon_x-image.width//2,300-image.height),image)
+            if battle.wild_shiny: sparkle(draw,pokemon_x+128,154)
             ball_center=((295 if has_avatar else 400),290)
             if ball_data:
                 ball=self._open(ball_data,(86,86),trim=True,upscale=True);canvas.paste(ball,(ball_center[0]-ball.width//2,ball_center[1]-ball.height//2),ball)
@@ -789,7 +791,7 @@ class BattleRenderer:
             draw.text((730,358 if battle.collection_usage else 382),caught,fill=RETRO[1],font=count_font,anchor="ra")
             if battle.collection_usage:
                 draw.text((730,382),f"Collection: {battle.collection_usage}",fill=RETRO[1],font=count_font,anchor="ra")
-        return self._save(canvas)
+        return self._save(finish_card(canvas, battle.battle_style))
 
     def _encounter_sync(self,species_id,data,level=5,gender="unknown",backdrop=0,expired=False,shiny=False):
         canvas=Image.new("RGB",(800,450),RETRO[4]);draw=ImageDraw.Draw(canvas)
@@ -799,7 +801,7 @@ class BattleRenderer:
             alpha=pokemon.getchannel("A");pokemon=ImageOps.grayscale(pokemon).convert("RGBA");pokemon.putalpha(alpha)
         canvas.paste(pokemon,(440-pokemon.width//2,300-pokemon.height),pokemon)
         maximum=((2*SPECIES[species_id].hp)*level)//100+level+10
-        self._status_box(draw,(30,28),("Shiny " if shiny else "")+SPECIES[species_id].name,level,maximum,maximum,"",gender)
+        self._status_box(draw,(30,28),SPECIES[species_id].name,level,maximum,maximum,"",gender,shiny=shiny)
         if expired:
             canvas=Image.blend(canvas,Image.new("RGB",canvas.size,(105,105,105)),0.42);draw=ImageDraw.Draw(canvas)
         draw.rounded_rectangle((20,360,780,440),12,fill=RETRO[5],outline=RETRO[0],width=5)
@@ -845,7 +847,8 @@ class BattleRenderer:
         species=SPECIES[pokemon.species_id];trainer=" ".join(str(trainer_name or "Trainer").split())[:24] or "Trainer";canvas=Image.new("RGB",(800,450),RETRO[5]);draw=ImageDraw.Draw(canvas)
         draw.rectangle((28,25,772,340),fill=RETRO[7],outline=RETRO[0],width=6)
         draw.rectangle((48,48,330,315),fill=RETRO[4],outline=RETRO[1],width=4)
-        image=self._retro(self._open(data,(245,225),trim=True,upscale=True));canvas.paste(image,(189-image.width//2,285-image.height),image)
+        image=self._open(data,(245,225),trim=True,upscale=True);canvas.paste(image,(189-image.width//2,285-image.height),image)
+        if pokemon.shiny: sparkle(draw,312,100)
         draw.text((370,62),"POKEDEX REGISTRATION",fill=RETRO[0],font=ImageFont.load_default(size=27))
         draw.text((370,120),f"No. {species.id:03d}  {species.name}",fill=RETRO[1],font=ImageFont.load_default(size=25))
         type_text,ability_text=self.pokedex_registration_details(species)
@@ -1014,36 +1017,33 @@ class BattleRenderer:
         self._dialogue(draw,self.pokemon_center_message(trainer_name,complete),(28,490),width=78,size=21)
         return self._save(canvas)
 
-    def _progression_sync(self,pokemon,current_data,previous_data,evolved_from,move_key,pending):
+    def _progression_sync(self,pokemon,current_data,previous_data,evolved_from,move_key,pending,style="gba"):
         canvas=Image.new("RGB",(800,450),RETRO[4]);draw=ImageDraw.Draw(canvas)
         for y in range(0,360,12):draw.line((0,y,800,y),fill=RETRO[5])
         if evolved_from:
             old=SPECIES[evolved_from];new=SPECIES[pokemon.species_id]
             draw.text((400-int(draw.textlength("EVOLUTION!",font=ImageFont.load_default(size=34)))//2,28),"EVOLUTION!",fill=RETRO[0],font=ImageFont.load_default(size=34))
-            left=self._retro(self._open(previous_data,(230,210),trim=True,upscale=True));right=self._retro(self._open(current_data,(250,225),trim=True,upscale=True))
+            left=self._open(previous_data,(230,210),trim=True,upscale=True);right=self._open(current_data,(250,225),trim=True,upscale=True)
             canvas.paste(left,(205-left.width//2,290-left.height),left);canvas.paste(right,(595-right.width//2,290-right.height),right)
             draw.line((340,205,455,205),fill=RETRO[0],width=7);draw.polygon(((455,205),(430,188),(430,222)),fill=RETRO[0])
             message=f"What? {old.name} evolved into {new.name}!"
         else:
-            species=SPECIES[pokemon.species_id];image=self._retro(self._open(current_data,(245,220),trim=True,upscale=True));canvas.paste(image,(205-image.width//2,300-image.height),image)
+            species=SPECIES[pokemon.species_id];image=self._open(current_data,(245,220),trim=True,upscale=True);canvas.paste(image,(205-image.width//2,300-image.height),image)
             draw.rounded_rectangle((355,40,755,315),14,fill=RETRO[7],outline=RETRO[0],width=5)
             draw.text((380,60),f"{species.name}'s moves",fill=RETRO[0],font=ImageFont.load_default(size=24))
             for index,key in enumerate(pokemon.moves):draw.text((390,110+38*index),f"{index+1}. {MOVES[key].name}  PP {pokemon.move_pp.get(key,MOVES[key].pp)}",fill=RETRO[1],font=ImageFont.load_default(size=19))
             move=MOVES[move_key].name if move_key else "a new move"
             message=f"{species.name} is trying to learn {move}!" if pending else f"{species.name} learned {move}!"
         draw.rectangle((0,360,800,450),fill=RETRO[5],outline=RETRO[0],width=5);self._dialogue(draw,message,(25,382),width=84,size=19)
-        return self._save(canvas)
+        if pokemon.shiny: sparkle(draw,320,90)
+        return self._save(finish_card(canvas, style))
 
     def _battle_sync(self, battle, front_data, back_data, avatar_data=None):
-        canvas = Image.new("RGB", (800, 450), RETRO[4])
+        style = battle.battle_style
+        canvas = battlefield(style, SPECIES[battle.wild_species_id].types)
         draw = ImageDraw.Draw(canvas)
-        draw.rectangle((0, 0, 800, 315), fill=RETRO[5])
-        for y in range(0, 315, 12):
-            draw.line((0, y, 800, y), fill=RETRO[4])
-        draw.ellipse((465, 190, 750, 255), fill=RETRO[2], outline=RETRO[0], width=4)
-        draw.ellipse((55, 300, 390, 390), fill=RETRO[2], outline=RETRO[0], width=4)
-        front = self._retro(self._open(front_data,(210,185),trim=True,upscale=True))
-        back = self._retro(self._open(back_data,(250,220),trim=True,upscale=True))
+        front = self._open(front_data,(210,185),trim=True,upscale=True)
+        back = self._open(back_data,(250,220),trim=True,upscale=True)
         leader=self._gym_leader_sprite(battle.effects.get("gym_portrait",battle.gym_key),(62,72)) if battle.battle_kind=="gym" else None
         if leader:
             draw.ellipse((682,18,772,108),fill=RETRO[5],outline=RETRO[0],width=5)
@@ -1054,13 +1054,17 @@ class BattleRenderer:
         canvas.paste(back, (205 - back.width // 2, 350 - back.height), back)
         wild = SPECIES[battle.effect_species_id(False)]
         player = SPECIES[battle.effect_species_id(True)]
-        self._status_box(draw,(40,35),wild.name,battle.wild_level,battle.wild_hp,battle.wild_max_hp,battle.wild_status,battle.wild_gender)
-        self._status_box(draw,(430,270),player.name,battle.player.level,battle.player_hp,battle.max_hp(battle.player),battle.player_status,battle.player.gender)
+        self._status_box(draw,(40,35),wild.name,battle.wild_level,battle.wild_hp,battle.wild_max_hp,battle.wild_status,battle.wild_gender,shiny=battle.wild_shiny,style=style)
+        self._status_box(draw,(430,270),player.name,battle.player.level,battle.player_hp,battle.max_hp(battle.player),battle.player_status,battle.player.gender,shiny=battle.player.shiny,style=style)
         self._battle_party_markers(draw,battle)
-        draw.rectangle((0, 390, 800, 450), fill=RETRO[5], outline=RETRO[0], width=5)
+        paper, border = {
+            "ds": ("#e9f7ff","#25324b"), "gba": ("#fffdf1","#244355"),
+            "gb": ("white","black"), "gbc": ("#f6ffdc","#345438"),
+        }.get(style, (RETRO[5],RETRO[0]))
+        draw.rectangle((0,390,799,449),fill=paper,outline=border,width=5)
         text = battle.result or battle.last_action or f"What will {player.name} do?"
-        self._dialogue(draw,text,(20,400))
-        return self._save(canvas)
+        self._dialogue(draw,text,(20,398),width=77,size=18)
+        return self._save(finish_card(canvas,style))
 
     @staticmethod
     def _retro(image):
@@ -1076,18 +1080,28 @@ class BattleRenderer:
         return rgb
 
     @staticmethod
-    def _status_box(draw,origin,name,level,hp,maximum,status,gender="unknown"):
+    def _status_box(draw,origin,name,level,hp,maximum,status,gender="unknown",*,shiny=False,style="gba"):
         x, y = origin
-        draw.rounded_rectangle((x, y, x + 320, y + 88), 12, fill=RETRO[7], outline=RETRO[0], width=4)
-        font=ImageFont.load_default(size=18);label_x=x+14;label_y=y+10
-        draw.text((label_x,label_y),name,fill=RETRO[0],font=font)
-        mark_x=label_x+int(draw.textlength(name,font=font))+7
-        BattleRenderer._gender_mark(draw,(mark_x,y+13),gender,RETRO[0])
-        draw.text((mark_x+20,label_y),f"Lv.{level}",fill=RETRO[0],font=font)
-        draw.rectangle((x + 70, y + 45, x + 295, y + 62), outline=RETRO[0], width=2)
-        width = int(221 * max(0, hp) / max(1, maximum))
-        draw.rectangle((x + 72, y + 47, x + 72 + width, y + 60), fill=RETRO[2])
+        dark = style == "ds"
+        ink = "#ffffff" if dark else "#1b303b"
+        draw.rounded_rectangle((x,y,x+320,y+88),20 if dark else 8,
+                               fill="#21304a" if dark else "#fffdf1",
+                               outline="#98def1" if dark else "#263943",width=4)
+        if shiny:
+            sparkle(draw,x+293,y+23)
+        font = ImageFont.load_default(size=20)
+        while draw.textlength(name,font=font)>174 and font.size>13:
+            font = ImageFont.load_default(size=font.size-1)
+        draw.text((x+14,y+12),name,fill=ink,font=font)
+        BattleRenderer._gender_mark(draw,(x+192,y+16),gender,ink,width=2)
+        draw.text((x+216,y+12),f"Lv.{level}",fill=ink,font=ImageFont.load_default(size=18))
+        draw.rounded_rectangle((x+14,y+41,x+305,y+56),6,fill="#4a5960",outline=ink,width=2)
+        fraction = min(1,max(0,hp)/max(1,maximum))
+        if fraction:
+            color = "#2bd399" if fraction>.5 else "#ffbf35" if fraction>.2 else "#ff5656"
+            if style == "gb": color = "white"
+            draw.rectangle((x+17,y+44,x+16+max(1,round(286*fraction)),y+53),color)
         label = f"HP {hp}/{maximum}"
         if status:
             label += f" · {status.upper()}"
-        draw.text((x + 14, y + 67), label, fill=RETRO[0], font=ImageFont.load_default(size=14))
+        draw.text((x + 14, y + 61), label, fill=ink, font=ImageFont.load_default(size=17))

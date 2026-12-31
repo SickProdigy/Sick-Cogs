@@ -1,7 +1,7 @@
 """Original handheld-style landscapes and card layouts. No remote assets."""
 from random import Random
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageColor, ImageDraw, ImageFont
 
 # Shell, highlight, paper, sky, horizon, ground.
 REGIONAL = {
@@ -19,9 +19,9 @@ def panorama(region, size):
     rng = Random(region)
     image = Image.new("RGB", (200, 100), sky)
     d = ImageDraw.Draw(image)
+    blend = tuple(zip(ImageColor.getrgb(sky), ImageColor.getrgb(paper)))
     for y in range(0, 65, 5):
-        d.rectangle((0, y, 199, y + 4), Image.blend(Image.new("RGB",(1,1),sky),
-                    Image.new("RGB",(1,1),paper), y / 100).getpixel((0,0)))
+        d.rectangle((0,y,199,y+4),tuple(a+(b-a)*y//100 for a,b in blend))
     d.ellipse((145, 9, 169, 33), "#fff3bd")
     for x,y in ((4,18),(57,8),(116,29),(176,13)):
         for dx,dy,w in ((0,0,34),(5,-2,22),(10,-5,11)):
@@ -99,3 +99,69 @@ def regional_menu(region, page, pages, user_name):
     d.rounded_rectangle((20,419,780,484),12,paper)
     d.text((42,451),f"{page+1} / {len(pages)}    PREV   /   NEXT",font=font(size=18),anchor="lm",fill=shell)
     return canvas, left+211
+
+
+BATTLE_STYLES = {"gb": "Monochrome", "gbc": "Limited color", "gba": "Full color", "ds": "Wide landscape"}
+
+
+def battle_style(value):
+    return value if isinstance(value,str) and value in BATTLE_STYLES else "gba"
+
+
+def finish_card(canvas, style):
+    if style == "gb":
+        return canvas.convert("L").point(lambda x: round(x / 85) * 85).convert("RGB")
+    if style == "gbc":
+        return canvas.quantize(colors=32, dither=Image.Dither.NONE).convert("RGB")
+    if style == "ds":
+        ImageDraw.Draw(canvas).rounded_rectangle((0,0,799,449),12,outline="#25324b",width=5)
+    return canvas
+
+
+def sparkle(draw, x, y):
+    for r, color in ((13, "#392a25"), (9, "#ffcf26")):
+        q = r // 3
+        draw.polygon([(x,y-r),(x+q,y-q),(x+r,y),(x+q,y+q),
+                      (x,y+r),(x-q,y+q),(x-r,y),(x-q,y-q)],color)
+
+
+def battlefield(style, types):
+    """Use the first terrain affinity of the opponent's original type pair."""
+    affinity = {"water":"hoenn", "ice":"sinnoh", "rock":"sinnoh", "ground":"johto",
+                "fire":"johto", "psychic":"johto", "ghost":"unova", "dark":"unova",
+                "steel":"unova", "electric":"unova", "grass":"kanto", "bug":"kanto"}
+    region = next((affinity[t] for t in types if t in affinity), "kanto")
+    canvas = Image.new("RGB", (800,450), "#fcf9ea")
+    d = ImageDraw.Draw(canvas)
+    if style == "ds":
+        canvas.paste(panorama(region,(800,390)))
+    elif style == "gba":
+        # Layered distant hills and a bright, open arena.
+        _, _, paper, sky, far, ground = REGIONAL[region]
+        d.rectangle((0,0,800,390),ground)
+        blend = tuple(zip(ImageColor.getrgb(sky), ImageColor.getrgb(paper)))
+        for y in range(0,195,9):
+            d.rectangle((0,y,799,y+8),tuple(a+(b-a)*y//245 for a,b in blend))
+        for x,y in ((365,60),(695,109),(248,131)):
+            for dx,dy,w in ((0,0,96),(16,-6,60),(28,-12,32)):
+                d.rectangle((x+dx,y+dy,x+dx+w,y+6),paper)
+        for x in range(-100,850,110):
+            d.ellipse((x,138+x%45,x+190,238),far)
+            d.rectangle((x,190,x+135,241),far)
+        water = region == "hoenn"
+        for y in range(252,389,17):
+            for x in range(y%57,800,103):
+                if water:
+                    d.line((x,y,x+23,y),paper,width=3)
+                else:
+                    d.line((x,y-5,x+6,y,x+10,y-8,x+14,y),far,width=3)
+    else:
+        for y in range(0,390,12):
+            d.line((0,y,800,y),"#cfcfcf" if style=="gb" else "#bbcd9c",width=2)
+    for x,y,w,h in ((599,222,142,32),(206,341,172,41)):
+        for inset, color in ((0,"#243847"),(4,"#6e9066"),(10,"#bfdf89")):
+            if style=="ds":
+                color = ("#15304c" if inset==0 else "#7693a8" if inset==4 else "#c9dfec")
+            d.ellipse((x-w+inset,y-h+inset,x+w-inset,y+h-inset),color)
+        d.ellipse((x-w//2,y-9,x+w//2,y+12),"#647985" if style=="ds" else "#819f62")
+    return canvas
