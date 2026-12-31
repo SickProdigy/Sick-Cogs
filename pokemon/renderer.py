@@ -18,6 +18,7 @@ from .evolution import HELD_ITEMS
 from .gyms import GYM_LEADER_ASSETS,GYMS,REGION_GYMS,earned_badges,gym_leader_image
 from .league import TRAINERS
 from .gyms import gym_region
+from .themes import regional_menu
 from .navigation import MENU_PAGES,menu_page
 
 SPRITE_HOST = "raw.githubusercontent.com"
@@ -855,9 +856,23 @@ class BattleRenderer:
 
     def _main_menu_sync(self,user_name,conf,lead,data,style,cover_label=None,avatar_data=None):
         region=gym_region(conf);page=menu_page(conf.get('_menu_page',0));title,items=MENU_PAGES[page];modern=style=='modern'
+        if not modern:
+            canvas, center = regional_menu(region, page, MENU_PAGES, user_name)
+            draw = ImageDraw.Draw(canvas)
+            self._trainer_portrait(canvas,draw,avatar_data,center=(738,46),diameter=64)
+            if lead and data:
+                image = self._open(data,(236,201),trim=True,upscale=True)
+                draw.ellipse((center-106,302,center+106,343),fill="#42546a")
+                canvas.paste(image,(center-image.width//2,325-image.height),image)
+            label = region.title()+" Journey"
+            if lead:
+                label = ("Shiny " if lead.shiny else "") + (lead.nickname or SPECIES[lead.species_id].name)[:18] + f"   Lv.{lead.level}"
+            draw.text((center,382),label,font=ImageFont.load_default(size=19),fill="#182535",anchor="mm")
+            self._menu_badges(canvas,conf,region)
+            return self._save(canvas)
         colors={'kanto':((205,227,172),(70,121,76)), 'johto':((241,221,169),(165,112,57)), 'hoenn':((190,226,237),(39,131,154)), 'sinnoh':((217,222,242),(104,113,169)), 'unova':((217,225,232),(78,96,120))}
-        paper,accent=colors[region];ink=(238,244,252) if modern else (32,52,43);panel=(30,40,58) if modern else tuple(min(255,c+15) for c in paper)
-        canvas=Image.new('RGB',(800,500),(14,21,34) if modern else paper);draw=ImageDraw.Draw(canvas)
+        paper,accent=colors[region];ink=(238,244,252);panel=(30,40,58)
+        canvas=Image.new('RGB',(800,500),(14,21,34));draw=ImageDraw.Draw(canvas)
         draw.rounded_rectangle((22,20,778,102),14,fill=panel,outline=accent,width=3)
         draw.text((42,33),f'POKEMON - {title.upper()}',fill=ink,font=ImageFont.load_default(size=28))
         draw.text((42,71),str(user_name)[:26],fill=ink,font=ImageFont.load_default(size=18))
@@ -892,11 +907,15 @@ class BattleRenderer:
         draw.rounded_rectangle((22,416,778,478),12,fill=panel,outline=accent,width=3)
         draw.text((40,428),f'{page+1} / {len(MENU_PAGES)} - {title.upper()}',fill=ink,font=ImageFont.load_default(size=18))
         draw.text((40,453),'PREVIOUS / NEXT TO BROWSE',fill=ink,font=ImageFont.load_default(size=13))
+        self._menu_badges(canvas,conf,region)
+        return self._save(canvas)
+
+    def _menu_badges(self,canvas,conf,region):
         earned=set(earned_badges(conf.get('badges',[])))
         for index,gym in enumerate(REGION_GYMS[region]):
             icon=self._badge_slot(gym.key,28,gym.key in earned)
             canvas.paste(icon,(430+index*40,433),icon)
-        return self._save(canvas)
+
 
     def _trainer_card_sync(self,user_name,conf,party,data,style):
         extra=36*max(0,len(REGION_GYMS)-2)

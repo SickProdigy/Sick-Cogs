@@ -36,6 +36,20 @@ class NavigationDataTests(unittest.TestCase):
             with Image.open(renderer._main_menu_sync('Trainer',{'gym_region':region,'badges':[g.key for gyms in REGION_GYMS.values() for g in gyms]},None,None,'retro')) as image:
                 self.assertEqual(image.getpixel((785,365)),image.getpixel((795,365)),region)
 
+    def test_retro_pages_follow_travel_without_changing_modern(self):
+        renderer = BattleRenderer(Path('/tmp/sgb-menu-boundary-tests'))
+        badges = [gym.key for gyms in REGION_GYMS.values() for gym in gyms]
+        screens = set()
+        for region in REGION_GYMS:
+            for page in range(len(MENU_PAGES)):
+                conf = dict(gym_region=region, badges=badges, _menu_page=page)
+                card = renderer._main_menu_sync("Trainer", conf, None, None, "retro")
+                screens.add(card.getvalue())
+        self.assertEqual(len(screens), len(REGION_GYMS)*len(MENU_PAGES))
+        locked = renderer._main_menu_sync("Trainer", {"gym_region":"unova"}, None, None, "retro")
+        first = renderer._main_menu_sync("Trainer", {}, None, None, "retro")
+        self.assertEqual(locked.getvalue(), first.getvalue())
+
     def test_region_cover_pools_do_not_mix_campaigns(self):
         expected={'kanto':'Red Version','johto':'Gold Version','hoenn':'Ruby Version','sinnoh':'Diamond Version','unova':'Black Version'}
         for region,title in expected.items():self.assertIn(title,{entry[0] for entry in REGION_COVERS[region]})
